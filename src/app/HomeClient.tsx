@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { captureAttribution } from '@/lib/attribution'
 
 type Lang = 'en' | 'es'
 
@@ -141,6 +142,7 @@ function LangToggle({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => voi
 }
 
 export default function HomeClient() {
+  useEffect(() => { captureAttribution() }, [])
   const [lang, setLang] = useState<Lang>('en')
   const [menuOpen, setMenuOpen] = useState(false)
   const t = T[lang]
