@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import TimePicker from '@/components/TimePicker'
 import LangToggle, { type Lang } from '@/components/LangToggle'
+import { sanitizeAttribution } from '@/lib/attribution'
 
 const CATEGORIES_EN = ['Barbershop', 'Hair salon', 'Nail salon', 'Spa & wellness', 'Tattoo studio', 'Other']
 const CATEGORIES_ES = ['Barbería', 'Salón de cabello', 'Salón de uñas', 'Spa & bienestar', 'Estudio de tatuajes', 'Otro']
@@ -102,6 +103,13 @@ export default function Onboarding() {
       if (orgError) throw orgError
       const { data: org } = await supabase.from('organizations').select('id').eq('slug', data.slug).single()
       if (org) {
+        // Best-effort marketing attribution; never blocks onboarding.
+        const attribution = sanitizeAttribution(user.user_metadata?.attribution)
+        if (attribution) {
+          await supabase.from('organizations')
+            .update({ signup_source: attribution.utm_source ?? null, utm: attribution })
+            .eq('id', org.id)
+        }
         await supabase.from('onboarding_progress').update({
           step_salon_name: true, step_category: true, step_timezone: true,
           step_first_staff: true, step_working_hours: true, step_preview: true,

@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-server'
+import { sanitizeAttribution } from '@/lib/attribution'
 
 export async function POST(req: NextRequest) {
-  const { email, password, name } = await req.json()
+  const { email, password, name, attribution: rawAttribution } = await req.json()
+  const attribution = sanitizeAttribution(rawAttribution)
   if (!email || !password) return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
 
   // Check if user already exists
@@ -13,6 +15,11 @@ export async function POST(req: NextRequest) {
     const { data: org } = await supabaseAdmin
       .from('organizations').select('id').eq('owner_id', existing.id).maybeSingle()
     if (org) return NextResponse.json({ error: 'already_registered' }, { status: 409 })
+    if (attribution) {
+      await supabaseAdmin.auth.admin.updateUserById(existing.id, {
+        user_metadata: { ...(existing.user_metadata ?? {}), attribution },
+      })
+    }
     return NextResponse.json({ userId: existing.id })
   }
 
@@ -21,7 +28,7 @@ export async function POST(req: NextRequest) {
   const { data, error } = await supabaseAdmin.auth.admin.createUser({
     email,
     password,
-    user_metadata: { full_name: name },
+    user_metadata: { full_name: name, ...(attribution ? { attribution } : {}) },
     email_confirm: true,
   })
 
