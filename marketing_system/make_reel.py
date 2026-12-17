@@ -137,11 +137,25 @@ def main():
         print("  ✗ Composite failed")
         sys.exit(1)
 
-    # Step 3 — copy to reel_final.mp4
+    # Step 3 — rename reel_video_bg.mp4 → reel_final.mp4 (no duplicate copy)
     src  = day_folder / "reel_video_bg.mp4"
     dest = day_folder / "reel_final.mp4"
-    shutil.copy(src, dest)
+    src.rename(dest)
     print(f"  ✓ reel_final.mp4 saved ({dest.stat().st_size // 1024} KB)")
+
+    # Step 4 — cleanup: remove intermediate and old files, keep only what matters
+    KEEP = {
+        "reel_final.mp4", "feed_post.png",
+        "caption.txt", "published.json", "approved.json", "brief.txt",
+        "voiceover.mp3", "hustle_beat.mp3",
+    }
+    removed = []
+    for f in day_folder.iterdir():
+        if f.is_file() and f.name not in KEEP:
+            f.unlink()
+            removed.append(f.name)
+    if removed:
+        print(f"  🧹 Cleaned {len(removed)} old file(s): {', '.join(removed)}")
 
     if args.preview:
         import subprocess

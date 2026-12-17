@@ -155,6 +155,7 @@ Modes:
   design      Asset briefs for Figma/Canva
   visual      Design Agent → AI image prompt + capture
   gemini      Design Agent → Gemini Imagen (prompt + auto-generate image)
+  leonardo    Design Agent → Leonardo AI image (prompt + optional motion/video)
   draft       Save ready post as local draft (open in Finder)
   publish     Instagram Agent → publish image to IG
   analyze     Analyzer (run after posts go live)
@@ -177,7 +178,7 @@ Examples:
         "--mode",
         choices=["week-full", "create", "week", "reels", "reels-only", "posts-only",
                  "template", "animate", "reel-brief", "reel-animate",
-                 "analyze", "moderate", "design", "visual", "gemini",
+                 "analyze", "moderate", "design", "visual", "gemini", "leonardo",
                  "publish", "draft", "full"],
         default="week-full",
     )
@@ -268,6 +269,7 @@ Examples:
     run_design   = args.mode in ("design", "full")
     run_visual   = args.mode in ("visual",)
     run_gemini   = args.mode in ("gemini",)
+    run_leonardo = args.mode in ("leonardo",)
     run_publish  = args.mode in ("publish",)
     run_draft    = args.mode in ("draft",)
     run_analyze   = args.mode in ("analyze", "full")
@@ -481,9 +483,9 @@ Examples:
                 if _src.exists():
                     _dst = MARKETING_WEEK / DAY_FOLDERS_W[_day - 1]
                     _dst.mkdir(parents=True, exist_ok=True)
-                    _shutil.copy(_src, _dst / "reel_video_bg.mp4")
-                    _kb = (_dst / "reel_video_bg.mp4").stat().st_size // 1024
-                    print(f"  → week_content/{DAY_FOLDERS_W[_day-1]}/reel_video_bg.mp4 ({_kb} KB)")
+                    _shutil.copy(_src, _dst / "reel_final.mp4")
+                    _kb = (_dst / "reel_final.mp4").stat().st_size // 1024
+                    print(f"  → week_content/{DAY_FOLDERS_W[_day-1]}/reel_final.mp4 ({_kb} KB)")
             else:
                 _failed_days.append(_day)
 
@@ -892,6 +894,33 @@ Examples:
         print("\nStarting Design Agent + Gemini Imagen...")
         print("  Noble UI screenshot will be used as visual reference.")
         run("Design Agent → Gemini Imagen", ROOT / "designer" / "design_agent.py", agent_args)
+
+        print("\n  ── Image generated ─────────────────────────────────")
+        print(f"  Images saved to: output/images/  and  ~/Desktop/Noble Images/")
+        print("  Next: python orchestrator.py --mode publish --image output/images/<file>.png" +
+              (f" --post {args.post}" if args.post else ""))
+        print("  ─────────────────────────────────────────────────────\n")
+
+    # ── Step 3b-3: Leonardo AI image (prompt → image + optional motion) ──
+    if run_leonardo:
+        if not args.topic and not args.post:
+            print("Error: --mode leonardo requires --topic 'some topic' and/or --post N")
+            sys.exit(1)
+
+        agent_args = ["--model", "generic", "--generate", "--format", args.fmt]
+        if args.topic:
+            agent_args += ["--topic", args.topic]
+        if args.post:
+            agent_args += ["--post", str(args.post)]
+        if args.capture:
+            agent_args.append("--capture")
+            agent_args += ["--url", args.capture_url]
+            if args.selector:
+                agent_args += ["--selector", args.selector]
+
+        print("\nStarting Design Agent + Leonardo AI...")
+        print("  Noble UI screenshot will be used as visual reference.")
+        run("Design Agent → Leonardo AI", ROOT / "designer" / "design_agent.py", agent_args)
 
         print("\n  ── Image generated ─────────────────────────────────")
         print(f"  Images saved to: output/images/  and  ~/Desktop/Noble Images/")
