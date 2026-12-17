@@ -501,12 +501,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
       setBookedSlotsMap(prev => ({ ...prev, [key]: null }))
     }
 
-    const query = supabase
-      .from('bookings')
-      .select('time_slot, duration_min')
-      .eq('master_id', sid)
-      .eq('date', ds)
-      .neq('status', 'cancelled')
+    const query = supabase.rpc('booked_slots', { p_master_id: sid, p_date: ds })
     Promise.resolve(query).then(({ data }) => {
       const dbBooked = expandBookedSlots(data ?? [])
       setBookedSlotsMap(prev => {
@@ -598,14 +593,12 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
     try {
       const ds = toDateStr(selectedDate)
       // BUG-03: pre-check before insert (race condition mitigation)
-      const { data: existing } = await supabase.from('bookings')
-        .select('id').eq('master_id', selectedStaff.id).eq('date', ds)
-        .eq('time_slot', selectedTime).neq('status', 'cancelled').maybeSingle()
+      const { data: busy } = await supabase.rpc('booked_slots', { p_master_id: selectedStaff.id, p_date: ds })
+      const existing = (busy ?? []).some((b: { time_slot: string }) => b.time_slot === selectedTime)
       if (existing) {
         setError(t.slotTaken)
         const key = `${selectedStaff.id}_${ds}`
-        const { data } = await supabase.from('bookings').select('time_slot, duration_min')
-          .eq('master_id', selectedStaff.id).eq('date', ds).neq('status', 'cancelled')
+        const { data } = await supabase.rpc('booked_slots', { p_master_id: selectedStaff.id, p_date: ds })
         setBookedSlotsMap(prev => ({ ...prev, [key]: expandBookedSlots(data ?? []) }))
         setSelectedTime(null); setStep('time'); return
       }
@@ -614,8 +607,10 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
       const durationMin = selectedService.duration_min ?? 30
       const endDate = new Date(startDate.getTime() + durationMin * 60 * 1000)
       const reminderAt = new Date(startDate.getTime() - 2*60*60*1000)
-      const { data: newBooking, error: bookingError } = await supabase.from('bookings').insert({
-        org_id:org.id, master_id:selectedStaff.id, date:ds, time_slot:selectedTime,
+      // Id is generated here: anon may insert but can no longer read bookings back.
+      const newBooking = { id: crypto.randomUUID() }
+      const { error: bookingError } = await supabase.from('bookings').insert({
+        id:newBooking.id, org_id:org.id, master_id:selectedStaff.id, date:ds, time_slot:selectedTime,
         start_time:startDate.toISOString(), end_time:endDate.toISOString(),
         duration_min:durationMin,
         reminder_at:reminderAt.toISOString(), reminder_sent:false,
@@ -623,14 +618,13 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
         // BUG-14 FIX: only store email if it looks valid
         client_email: clientEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail) ? clientEmail : null,
         service_name:selectedService.name, price_cents:selectedService.price_cents, status:'confirmed',
-      }).select('id').single()
+      })
       if (bookingError) {
         // BUG-03: handle DB unique/overlap constraint violation
         if (bookingError.code === '23505' || bookingError.code === '23P01') {
           setError(t.slotTaken)
           const key = `${selectedStaff.id}_${ds}`
-          const { data } = await supabase.from('bookings').select('time_slot, duration_min')
-            .eq('master_id', selectedStaff.id).eq('date', ds).neq('status', 'cancelled')
+          const { data } = await supabase.rpc('booked_slots', { p_master_id: selectedStaff.id, p_date: ds })
           setBookedSlotsMap(prev => ({ ...prev, [key]: expandBookedSlots(data ?? []) }))
           setSelectedTime(null); setStep('time'); return
         }
