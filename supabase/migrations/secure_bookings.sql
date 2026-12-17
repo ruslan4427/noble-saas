@@ -10,7 +10,7 @@
 -- ══ STEP A — run BEFORE deploying the new salon page (harmless on its own) ══
 
 -- 1. Busy slots for one master on one day, no personal data.
-CREATE OR REPLACE FUNCTION public.booked_slots(p_master_id uuid, p_date date)
+CREATE OR REPLACE FUNCTION public.booked_slots(p_master_id uuid, p_date text)
 RETURNS TABLE (time_slot text, duration_min int)
 LANGUAGE sql
 STABLE
@@ -24,8 +24,8 @@ AS $$
     AND b.status <> 'cancelled';
 $$;
 
-REVOKE ALL ON FUNCTION public.booked_slots(uuid, date) FROM public;
-GRANT EXECUTE ON FUNCTION public.booked_slots(uuid, date) TO anon, authenticated;
+REVOKE ALL ON FUNCTION public.booked_slots(uuid, text) FROM public;
+GRANT EXECUTE ON FUNCTION public.booked_slots(uuid, text) TO anon, authenticated;
 
 -- ══ STEP B — run AFTER the new salon page is live on www.noblelink.app ══
 -- (the old page reads bookings directly and would break booking if B ran first)

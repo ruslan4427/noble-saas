@@ -305,7 +305,19 @@ def generate_post(day_plan: dict, ts: str):
     from designer.template_renderer import render_template, FILLERS, TEMPLATE_FILES
     try:
         post_type = day_plan["post_type"]
-        overrides = day_plan["post_overrides"]
+        overrides = dict(day_plan["post_overrides"])
+
+        # Auto-fetch Pexels photo for all post types that support bg_image
+        if not overrides.get("bg_image"):
+            from designer.pexels_photo_fetcher import fetch_photo_for_day
+            pexels_query = day_plan.get("pexels_query")
+            photo = fetch_photo_for_day(day_plan["day"], query=pexels_query)
+            if photo:
+                import base64 as _b64
+                _mime = "image/jpeg" if str(photo).lower().endswith(".jpg") else "image/png"
+                _b64data = _b64.b64encode(photo.read_bytes()).decode()
+                overrides["bg_image"] = f"data:{_mime};base64,{_b64data}"
+
         variables = FILLERS[post_type](None, overrides)
         html = render_template(TEMPLATE_FILES[post_type], variables)
 
@@ -320,9 +332,10 @@ def generate_post(day_plan: dict, ts: str):
 
         with sync_playwright() as p:
             browser = p.chromium.launch()
-            page = browser.new_page(viewport={"width": 1080, "height": 1080})
-            page.set_content(html, wait_until="networkidle")
-            page.screenshot(path=str(out_path), full_page=False)
+            page = browser.new_page(viewport={"width": 1080, "height": 1350})
+            page.set_content(html, wait_until="networkidle", timeout=60000)
+            page.screenshot(path=str(out_path), full_page=False,
+                            clip={"x": 0, "y": 0, "width": 1080, "height": 1350})
             browser.close()
 
         shutil.copy(out_path, laptop_path)
@@ -333,6 +346,16 @@ def generate_post(day_plan: dict, ts: str):
         shutil.copy(out_path, mkt_folder / "feed_post.png")
         print(f"  [POST ✓] Day {day_plan['day']} {day_plan['weekday']}: {filename}")
         print(f"           → {mkt_folder / 'feed_post.png'}")
+
+        # Cleanup old feed post PNGs in Desktop day folder (keep only latest)
+        desktop_folder = WEEK_CONTENT / DAY_FOLDERS[day_plan["day"] - 1]
+        if desktop_folder.exists():
+            old_posts = sorted(desktop_folder.glob("noble_week_*_post_*.png"),
+                               key=lambda p: p.stat().st_mtime, reverse=True)
+            for old in old_posts[1:]:  # keep the newest, delete the rest
+                old.unlink()
+                print(f"  🧹 Removed old: {old.name}")
+
         return out_path
     except Exception as e:
         print(f"  [POST ✗] Day {day_plan['day']}: {e}")
@@ -398,7 +421,7 @@ def generate_carousel(day_plan: dict, ts: str) -> list:
 </body></html>"""
 
             page = browser.new_page(viewport={"width": 1080, "height": 1080})
-            page.set_content(html, wait_until="networkidle")
+            page.set_content(html, wait_until="networkidle", timeout=60000)
             filename = f"noble_week_{day_plan['day']}_{weekday}_carousel_{i:02d}_{ts}.png"
             out_path = OUTPUT_IMAGES / filename
             page.screenshot(path=str(out_path), full_page=False)
@@ -417,6 +440,100 @@ def generate_carousel(day_plan: dict, ts: str) -> list:
     for p in out_paths:
         print(f"               → {p.name}")
     return out_paths
+
+
+def generate_portrait_static(day_plan: dict, ts: str):
+    """Generate 1080×1350 PNG portrait post (type 11 — Noble dark style)."""
+    from designer.template_renderer import render_template, FILLERS, TEMPLATE_FILES
+    try:
+        overrides = day_plan.get("portrait_overrides") or day_plan.get("post_overrides", {})
+        variables = FILLERS["portrait_noble"](None, overrides)
+        html = render_template(TEMPLATE_FILES["portrait_noble"], variables)
+
+        from playwright.sync_api import sync_playwright
+        OUTPUT_IMAGES.mkdir(parents=True, exist_ok=True)
+        LAPTOP_DIR.mkdir(parents=True, exist_ok=True)
+
+        weekday = day_plan["weekday"].lower()
+        filename = f"noble_week_{day_plan['day']}_{weekday}_portrait_noble_{ts}.png"
+        out_path    = OUTPUT_IMAGES / filename
+        laptop_path = LAPTOP_DIR / filename
+
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            page = browser.new_page(viewport={"width": 1080, "height": 1350})
+            page.set_content(html, wait_until="networkidle", timeout=60000)
+            page.screenshot(path=str(out_path), full_page=False)
+            browser.close()
+
+        shutil.copy(out_path, laptop_path)
+
+        # Copy to Desktop day folder + marketing_system/week_content/
+        day_folder = WEEK_CONTENT / DAY_FOLDERS[day_plan["day"] - 1]
+        if day_folder.exists():
+            shutil.copy(out_path, day_folder / "portrait_post.png")
+
+        mkt_folder = MARKETING_WEEK / DAY_FOLDERS[day_plan["day"] - 1]
+        mkt_folder.mkdir(parents=True, exist_ok=True)
+        shutil.copy(out_path, mkt_folder / "portrait_post.png")
+
+        print(f"  [PORTRAIT ✓] Day {day_plan['day']} {day_plan['weekday']}: {filename}")
+        return out_path
+    except Exception as e:
+        print(f"  [PORTRAIT ✗] Day {day_plan['day']}: {e}")
+        return None
+
+
+def generate_portrait_video(day_plan: dict, ts: str, anim_type: str = "portrait_video_anim") -> Path | None:
+    """Generate 1080×1350 MP4 portrait video (type 13/14 — video bg + animated/static text)."""
+    import sys as _sys
+    _sys.path.insert(0, str(ROOT))
+    from designer import css_animator
+    from video_bg_agent import find_bg_video, composite_portrait, add_audio, find_music
+
+    try:
+        day = day_plan["day"]
+        overrides = day_plan.get("portrait_overrides") or day_plan.get("reel_overrides", {})
+
+        # Step 1: Generate alpha animation (1080×1350)
+        anim_path = css_animator.generate(
+            template_type=anim_type,
+            post_number=None,
+            overrides=overrides,
+            alpha=True,
+        )
+
+        # Step 2: Composite with barbershop video at 1350 height
+        bg = find_bg_video(day)
+        if not bg:
+            print(f"  [PORTRAIT VIDEO ✗] Day {day}: no background video found")
+            return None
+
+        day_folder = WEEK_CONTENT / DAY_FOLDERS[day - 1]
+        day_folder.mkdir(parents=True, exist_ok=True)
+        raw_out = day_folder / "portrait_video_bg.mp4"
+
+        if not composite_portrait(bg, anim_path, raw_out):
+            print(f"  [PORTRAIT VIDEO ✗] Day {day}: composite failed")
+            return None
+
+        # Step 3: Add music
+        music = find_music(day_folder, day)
+        final_out = day_folder / "portrait_final.mp4"
+        add_audio(raw_out, None, music, final_out)
+
+        # Copy to marketing_system/week_content/
+        mkt_folder = MARKETING_WEEK / DAY_FOLDERS[day - 1]
+        mkt_folder.mkdir(parents=True, exist_ok=True)
+        shutil.copy(final_out, mkt_folder / "portrait_final.mp4")
+
+        kb = final_out.stat().st_size // 1024
+        print(f"  [PORTRAIT VIDEO ✓] Day {day} {day_plan['weekday']}: {anim_type} ({kb} KB)")
+        return final_out
+    except Exception as e:
+        import traceback; traceback.print_exc()
+        print(f"  [PORTRAIT VIDEO ✗] Day {day_plan['day']}: {e}")
+        return None
 
 
 def print_story_brief(day_plan: dict, ts: str):
@@ -457,6 +574,8 @@ def main():
     parser.add_argument("--posts-only", action="store_true")
     parser.add_argument("--alpha", action="store_true",
                         help="Render reels with transparent background (ProRes 4444 MOV alpha)")
+    parser.add_argument("--day", type=int, default=None, choices=range(1, 8),
+                        help="Generate only this day (1=Mon … 7=Sun)")
     args = parser.parse_args()
 
     do_reels = not args.posts_only
@@ -476,7 +595,8 @@ def main():
     auto_done  = []   # (day, weekday, type, detail)
     manual_todo = []  # (day, weekday, type, note)
 
-    for day in WEEK_PLAN:
+    days_to_run = [d for d in WEEK_PLAN if args.day is None or d["day"] == args.day]
+    for day in days_to_run:
         ctype = day.get("content_type", "reel")
         print(f"\n── Day {day['day']} · {day['weekday']} [{ctype.upper()}] ─────────────")
         print(f"   Pillar: {day.get('pillar','')}  |  Goal: {day.get('goal','')}")
@@ -506,6 +626,24 @@ def main():
                 result = generate_post(day, ts)
                 if result:
                     auto_done.append((day["day"], day["weekday"], "feed_post", result.name))
+
+            elif ctype == "portrait_static":
+                # Type 11 — 1080×1350 PNG Noble dark style
+                result = generate_portrait_static(day, ts)
+                if result:
+                    auto_done.append((day["day"], day["weekday"], "portrait_static", result.name))
+
+            elif ctype == "portrait_video_anim":
+                # Type 13 — 1080×1350 MP4 video bg + animated text
+                result = generate_portrait_video(day, ts, anim_type="portrait_video_anim")
+                if result:
+                    auto_done.append((day["day"], day["weekday"], "portrait_video_anim", result.name))
+
+            elif ctype == "portrait_video_static":
+                # Type 14 — 1080×1350 MP4 video bg + static text
+                result = generate_portrait_video(day, ts, anim_type="portrait_video_static")
+                if result:
+                    auto_done.append((day["day"], day["weekday"], "portrait_video_static", result.name))
 
             else:
                 # reel / feed_post — standard post render
