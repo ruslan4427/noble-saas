@@ -929,8 +929,9 @@ async function saveShops(shops){_mem[K_SHOPS]=shops;try{if(window.storage){await
 async function getShop(slug){
   try {
     var sb = getSB();
-    var res = await sb.from('organizations').select('*').eq('slug', slug).single();
-    if (res.data) return res.data;
+    // Public fields only, via RPC (anon has no direct SELECT on organizations/staff).
+    var res = await sb.rpc('public_salon', { p_slug: slug });
+    if (res.data && res.data.org) { var o = res.data.org; o._staff = res.data.staff || []; return o; }
   } catch(e) {}
   var shops=await getShops();return shops.find(function(s){return s.slug===slug;})||null;
 }
@@ -955,7 +956,7 @@ async function loadShop(slug){
   // Load masters from Supabase
   try {
     var sb=getSB();
-    var mRes=await sb.from('staff').select('*').eq('org_id',shop.id).eq('is_active',true);
+    var mRes=shop._staff?{data:shop._staff}:{data:null};
     if(mRes.data) masters=mRes.data.map(function(m){return{id:m.id,name:m.name,spec:m.role,phone:m.phone||'',pwd:m.pwd_hash||'1234',photo:m.avatar_url||'',emoji:'✂️',rating:'4.9'};});
     else masters=await sGet(K.M,DEF_MASTERS);
     var sRes=await sb.from('services').select('*').eq('org_id',shop.id);

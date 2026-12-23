@@ -29,17 +29,20 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 export default async function SalonPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
 
+  // Only public fields: everything selected here is serialized into the page for the browser.
+  // Never select('*') here (it leaked owner/Stripe/subscription fields). `telegram` is read by
+  // SalonClient but the column does not exist in production yet; add it here once it does.
   const { data: org } = await supabaseAdmin
     .from('organizations')
-    .select('*')
+    .select('id, name, slug, phone, address, timezone, instagram, facebook, tiktok')
     .eq('slug', slug)
     .single()
 
   if (!org) notFound()
 
   const [staffRes, servicesRes, bookingsRes] = await Promise.all([
-    supabaseAdmin.from('staff').select('*').eq('org_id', org.id).eq('is_active', true),
-    supabaseAdmin.from('services').select('*').eq('org_id', org.id).eq('is_active', true),
+    supabaseAdmin.from('staff').select('id, name, role, avatar_url').eq('org_id', org.id).eq('is_active', true),
+    supabaseAdmin.from('services').select('id, name, price_cents, duration_min').eq('org_id', org.id).eq('is_active', true),
     // Fetch bookings for the next 16 days (covers all timezone offsets)
     supabaseAdmin
       .from('bookings')
