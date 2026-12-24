@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { supabaseAdmin as supabase } from '@/lib/supabase-server'
 import { sendSMS, smsConfirmation, smsCancellation, smsReschedule } from '@/lib/sms'
+import { requireBookingOwner } from '@/lib/auth'
+import { logger } from '@/lib/logger'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+// Owner-triggered SMS about one booking (dashboard). Caller must own the booking's org.
 
 export async function POST(req: Request) {
   try {
@@ -13,8 +12,10 @@ export async function POST(req: Request) {
     if (!type || !booking_id) {
       return NextResponse.json({ error: 'Missing type or booking_id' }, { status: 400 })
     }
+    const auth = await requireBookingOwner(req, booking_id)
+    if (!auth.ok) return auth.response
     const { data: booking } = await supabase
-      .from('bookings').select('*').eq('id', booking_id).single()
+      .from('bookings').select('org_id, master_id, client_name, client_phone, service_name, date, time_slot').eq('id', booking_id).single()
     if (!booking) return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
     const { data: consent } = await supabase
       .from('sms_consent').select('consented')
@@ -45,12 +46,12 @@ export async function POST(req: Request) {
         message = smsReschedule({ ...params, oldDate: old_date, oldTime: old_time })
         break
       default:
-        return NextResponse.json({ error: `Unknown type: ${type}` }, { status: 400 })
+        return NextResponse.json({ error: 'Unknown type' }, { status: 400 })
     }
     const result = await sendSMS(booking.client_phone, message)
     return NextResponse.json({ ok: true, sid: result?.sid })
   } catch (err) {
-    console.error('SMS send error:', err)
-    return NextResponse.json({ error: String(err) }, { status: 500 })
+    logger.error({ event: 'sms_send_failed', err })
+    return NextResponse.json({ error: 'SMS failed' }, { status: 500 })
   }
 }

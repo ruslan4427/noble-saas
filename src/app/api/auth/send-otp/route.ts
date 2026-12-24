@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-server'
 import { Resend } from 'resend'
+import { randomInt } from 'crypto'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
 
 export async function POST(req: NextRequest) {
   const { email, userId } = await req.json()
-  if (!email || !userId) return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
+  if (typeof email !== 'string' || typeof userId !== 'string' || !email || !userId) {
+    return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
+  }
+
+  // The code is tied to userId, so userId must really be the account with this email.
+  const { data: target } = await supabaseAdmin.auth.admin.getUserById(userId)
+  if (!target?.user || target.user.email?.toLowerCase() !== email.toLowerCase()) {
+    return NextResponse.json({ error: 'Invalid request' }, { status: 400 })
+  }
 
   // Block if this user already has a registered organization.
   const { data: existingOrg } = await supabaseAdmin
@@ -15,7 +23,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'already_registered' }, { status: 409 })
   }
 
-  const code = String(Math.floor(100000 + Math.random() * 900000))
+  const code = String(randomInt(100000, 1000000))
   const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString()
 
   // Delete any existing code for this email first, then insert fresh.
@@ -27,6 +35,7 @@ export async function POST(req: NextRequest) {
 
   if (dbError) return NextResponse.json({ error: 'Failed to save code' }, { status: 500 })
 
+  const resend = new Resend(process.env.RESEND_API_KEY)
   const { error: emailError } = await resend.emails.send({
     from: 'Noble <notifications@noblelink.app>',
     to: email,
