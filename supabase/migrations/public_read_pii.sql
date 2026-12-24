@@ -13,13 +13,12 @@
 --   /salon/[slug] (main booking page) reads via the service role on the server -> unaffected.
 --   Owner screens (dashboard, billing, analytics, onboarding, TrialBanner, middleware, feedback)
 --   always filter by owner_id = the signed-in user -> covered by owners_manage_own_org / owners_manage_staff.
---   public/barbershop.html (legacy static page) used select('*') with the anon key -> switched to the
---   public_salon() RPC below, which returns public fields only.
+--   public/barbershop.html (legacy static page, select('*') with the anon key) is deleted in the same branch.
 --
--- Why policies + RPC and not column-level grants: column grants are per role, not per row. Owners
+-- Why dropping policies and not column-level grants: column grants are per role, not per row. Owners
 -- are `authenticated` and need all columns of their own row (dashboard/billing select('*')), so
 -- column grants cannot hide Stripe/owner fields from other signed-in users. Removing the public
--- policies closes rows for anon and for non-owner users; the RPC exposes an explicit allow-list.
+-- policies closes rows for anon and for non-owner users.
 
 -- ══ STEP 0 — read-only. Run first, keep the output. ══
 -- 0a. All policies on organizations / staff. Expected: owners_manage_own_org, public_read_org_by_slug,
@@ -68,33 +67,6 @@ DROP POLICY IF EXISTS "public_read_active_staff" ON public.staff;
 REVOKE SELECT, INSERT, UPDATE, DELETE, TRUNCATE ON public.organizations FROM anon;
 REVOKE SELECT, INSERT, UPDATE, DELETE, TRUNCATE ON public.staff         FROM anon;
 
--- 1c. Public salon card: explicit allow-list of fields, active staff without contacts.
-CREATE OR REPLACE FUNCTION public.public_salon(p_slug text)
-RETURNS jsonb
-LANGUAGE sql
-STABLE
-SECURITY DEFINER
-SET search_path = public
-AS $$
-  SELECT jsonb_build_object(
-    'org', jsonb_build_object(
-      'id', o.id, 'name', o.name, 'slug', o.slug,
-      'phone', o.phone, 'address', o.address, 'timezone', o.timezone,
-      'instagram', o.instagram, 'facebook', o.facebook, 'tiktok', o.tiktok,
-      'logo_url', o.logo_url),
-    'staff', COALESCE((
-      SELECT jsonb_agg(jsonb_build_object(
-               'id', s.id, 'name', s.name, 'role', s.role, 'avatar_url', s.avatar_url)
-             ORDER BY s.created_at)
-      FROM public.staff s
-      WHERE s.org_id = o.id AND s.is_active = true), '[]'::jsonb))
-  FROM public.organizations o
-  WHERE o.slug = p_slug
-  LIMIT 1;
-$$;
-REVOKE ALL ON FUNCTION public.public_salon(text) FROM public;
-GRANT EXECUTE ON FUNCTION public.public_salon(text) TO anon, authenticated;
-
 COMMIT;
 
 -- ══ STEP 2 — verify ══
@@ -104,11 +76,8 @@ WHERE schemaname = 'public' AND tablename IN ('organizations', 'staff') ORDER BY
 -- 2b. Expected: false, false.
 SELECT has_table_privilege('anon', 'public.organizations', 'SELECT') AS anon_orgs,
        has_table_privilege('anon', 'public.staff', 'SELECT')         AS anon_staff;
--- 2c. Expected: a jsonb with org (no owner/stripe fields) and staff (id, name, role, avatar_url).
---     Replace the slug with a real one.
--- SELECT public.public_salon('<slug>');
 -- 2d. From outside (anon key): GET /rest/v1/organizations -> 401 permission denied;
---     GET /rest/v1/staff -> 401; POST /rest/v1/rpc/public_salon -> 200.
+--     GET /rest/v1/staff -> 401.
 --     Then open a salon page /salon/<slug> and make one test booking.
 
 -- ══ ROLLBACK (only if booking or the dashboard breaks) ══
@@ -116,6 +85,5 @@ SELECT has_table_privilege('anon', 'public.organizations', 'SELECT') AS anon_org
 -- GRANT SELECT ON public.organizations, public.staff TO anon;
 -- CREATE POLICY "public_read_org_by_slug"  ON public.organizations FOR SELECT TO anon, authenticated USING (true);
 -- CREATE POLICY "public_read_active_staff" ON public.staff FOR SELECT TO anon, authenticated USING (is_active = true);
--- DROP FUNCTION IF EXISTS public.public_salon(text);
 -- COMMIT;
 -- (rollback re-opens the leak; only as a stopgap while the cause is found)

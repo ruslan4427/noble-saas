@@ -47,6 +47,7 @@ export default async function SalonPage({ params }: { params: Promise<{ slug: st
     supabaseAdmin
       .from('bookings')
       .select('master_id, date, time_slot, duration_min')
+      .eq('org_id', org.id)
       .gte('date', (() => { const d = new Date(); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10) })())
       .lte('date', (() => { const d = new Date(); d.setDate(d.getDate() + 16); return d.toISOString().slice(0, 10) })())
       .in('status', ['confirmed', 'pending']),
