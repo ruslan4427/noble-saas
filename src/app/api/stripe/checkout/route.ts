@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import Stripe from 'stripe'
+import { getStripe } from '@/lib/stripe'
 import { supabaseAdmin as supabase } from '@/lib/supabase-server'
 import { requireOrgOwner } from '@/lib/auth'
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
 
 const PRICE_IDS: Record<string, string> = {
   starter:  process.env.STRIPE_STARTER_PRICE_ID!,
@@ -21,6 +19,7 @@ export async function POST(req: NextRequest) {
   }
   const auth = await requireOrgOwner(req, org_id)
   if (!auth.ok) return auth.response
+  const stripe = getStripe()
 
   const { data: org } = await supabase
     .from('organizations')
