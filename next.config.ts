@@ -1,5 +1,14 @@
 import type { NextConfig } from "next";
 
+// Baseline headers. No X-Frame-Options/frame-ancestors yet: salon pages may be embedded
+// on salon websites; decide before adding.
+const securityHeaders = [
+  { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains' },
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+]
+
 const nextConfig: NextConfig = {
   images: {
     remotePatterns: [
@@ -9,6 +18,9 @@ const nextConfig: NextConfig = {
         pathname: '/storage/v1/**',
       },
     ],
+  },
+  async headers() {
+    return [{ source: '/:path*', headers: securityHeaders }]
   },
 };
 
