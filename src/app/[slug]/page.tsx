@@ -1,10 +1,5 @@
 import { redirect } from 'next/navigation'
-import { createClient } from '@supabase/supabase-js'
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+import { supabaseAdmin as supabase } from '@/lib/supabase-server'
 
 // Reserved paths that should NOT be treated as salon slugs
 const RESERVED = new Set([

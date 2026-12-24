@@ -1,19 +1,14 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
+import { supabaseAdmin as supabase } from '@/lib/supabase-server'
 import { sendBookingReminder } from '@/lib/email'
 import { sendSMS, smsReminder, SMS_ENABLED } from '@/lib/sms'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
-
 export async function GET(req: Request) {
   const authHeader = req.headers.get('authorization')
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!process.env.CRON_SECRET || authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -25,6 +20,8 @@ export async function GET(req: Request) {
       .eq('status', 'confirmed')
       .not('reminder_at', 'is', null)
       .lte('reminder_at', new Date().toISOString())
+      // Never remind about an appointment that has already started (cron may run late).
+      .gt('start_time', new Date().toISOString())
 
     if (error) throw error
     if (!bookings || bookings.length === 0) {

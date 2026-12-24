@@ -3,7 +3,6 @@ import { supabaseAdmin } from '@/lib/supabase-server'
 import { Resend } from 'resend'
 import { randomBytes } from 'crypto'
 
-const resend = new Resend(process.env.RESEND_API_KEY)
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.noblelink.app'
 
 export async function POST(req: NextRequest) {
@@ -28,6 +27,7 @@ export async function POST(req: NextRequest) {
 
   const resetUrl = `${APP_URL}/reset-password?token=${token}&email=${encodeURIComponent(email)}`
 
+  const resend = new Resend(process.env.RESEND_API_KEY)
   await resend.emails.send({
     from: 'Noble <notifications@noblelink.app>',
     to: email,

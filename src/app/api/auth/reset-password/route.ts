@@ -4,6 +4,11 @@ import { supabaseAdmin } from '@/lib/supabase-server'
 export async function POST(req: NextRequest) {
   const { email, token, password } = await req.json()
   if (!email || !token || !password) return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
+  // Reset links carry a 64-hex token; 6-digit signup codes live in the same table and must not work here.
+  if (typeof token !== 'string' || !/^[0-9a-f]{64}$/.test(token)) {
+    return NextResponse.json({ error: 'Invalid or expired link' }, { status: 400 })
+  }
+  if (typeof password !== 'string') return NextResponse.json({ error: 'Invalid password' }, { status: 400 })
   if (password.length < 6) return NextResponse.json({ error: 'Password too short' }, { status: 400 })
 
   const { data, error } = await supabaseAdmin

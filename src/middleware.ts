@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextRequest, NextResponse } from 'next/server'
+import { isBillingExempt } from '@/lib/html'
 
 export async function middleware(req: NextRequest) {
   let res = NextResponse.next({ request: req })
@@ -29,8 +30,8 @@ export async function middleware(req: NextRequest) {
   // Allow billing + onboarding regardless of subscription status
   if (path.startsWith('/billing') || path.startsWith('/onboarding')) return res
 
-  // Dev/test account — always allow full access
-  if (user.email === 'rusgrekovua@gmail.com') return res
+  // Support/test accounts listed in BILLING_EXEMPT_EMAILS skip the paywall
+  if (isBillingExempt(user.email)) return res
 
   // Check subscription — block dashboard/analytics if trial expired or payment failed
   const { data: org } = await supabase
