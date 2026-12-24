@@ -1,4 +1,7 @@
 -- Close public read of organizations / staff (2026-12-22, follow-up to incident aide#69)
+-- APPLIED 2026-12-24 (~16:33) in production: step 1a only (DROP POLICY x2). Step 1b (REVOKE ... FROM anon)
+-- was deliberately NOT run, see the note at 1b. Verified after: anon REST organizations/staff -> 200, 0 rows;
+-- calendar_blocks and services still readable; /salon/<slug> opens.
 -- Run in Supabase SQL Editor: https://supabase.com/dashboard/project/ecszrloosntejjawlalv/sql
 --
 -- Problem: enable_rls.sql created
@@ -63,26 +66,35 @@ BEGIN;
 DROP POLICY IF EXISTS "public_read_org_by_slug"  ON public.organizations;
 DROP POLICY IF EXISTS "public_read_active_staff" ON public.staff;
 
--- 1b. Defense in depth: anon needs no direct access to these tables at all.
-REVOKE SELECT, INSERT, UPDATE, DELETE, TRUNCATE ON public.organizations FROM anon;
-REVOKE SELECT, INSERT, UPDATE, DELETE, TRUNCATE ON public.staff         FROM anon;
+-- 1b. NOT APPLIED, do not run. Several policies granted TO public (anon included) on calendar_blocks,
+--     staff_schedule, vacation_blocks, subscriptions, sms_consent, onboarding_progress evaluate a
+--     subquery on organizations/staff. Postgres checks the caller's table privileges inside that
+--     subquery, so revoking SELECT from anon turns every anon read of those tables into a
+--     "permission denied" error (booking page breaks). Without the public policies, anon already
+--     sees 0 rows of organizations/staff, which is the goal. Revisit only after those policies are
+--     rewritten with `TO authenticated`.
+-- REVOKE SELECT, INSERT, UPDATE, DELETE, TRUNCATE ON public.organizations FROM anon;
+-- REVOKE SELECT, INSERT, UPDATE, DELETE, TRUNCATE ON public.staff         FROM anon;
 
 COMMIT;
 
 -- ══ STEP 2 — verify ══
--- 2a. Expected: only owners_manage_own_org and owners_manage_staff.
+-- 2a. Expected: no policy for anon/public with a permissive USING (true). Production also has
+--     organizations.org_owner (ALL, {public}, owner_id = auth.uid()): a harmless duplicate of owners_manage_own_org.
 SELECT tablename, policyname, roles FROM pg_policies
 WHERE schemaname = 'public' AND tablename IN ('organizations', 'staff') ORDER BY 1, 2;
--- 2b. Expected: false, false.
-SELECT has_table_privilege('anon', 'public.organizations', 'SELECT') AS anon_orgs,
-       has_table_privilege('anon', 'public.staff', 'SELECT')         AS anon_staff;
--- 2d. From outside (anon key): GET /rest/v1/organizations -> 401 permission denied;
---     GET /rest/v1/staff -> 401.
+-- 2b. Expected: 0 and 0 (anon keeps the table grant, RLS returns no rows).
+BEGIN;
+SET LOCAL ROLE anon;
+SELECT (SELECT count(*) FROM public.organizations) AS orgs_visible_to_anon,
+       (SELECT count(*) FROM public.staff)         AS staff_visible_to_anon;
+ROLLBACK;
+-- 2c. From outside (anon key): GET /rest/v1/organizations -> 200 with 0 rows;
+--     GET /rest/v1/staff -> 200 with 0 rows (anon keeps the grant; RLS filters everything).
 --     Then open a salon page /salon/<slug> and make one test booking.
 
 -- ══ ROLLBACK (only if booking or the dashboard breaks) ══
 -- BEGIN;
--- GRANT SELECT ON public.organizations, public.staff TO anon;
 -- CREATE POLICY "public_read_org_by_slug"  ON public.organizations FOR SELECT TO anon, authenticated USING (true);
 -- CREATE POLICY "public_read_active_staff" ON public.staff FOR SELECT TO anon, authenticated USING (is_active = true);
 -- COMMIT;
