@@ -41,14 +41,6 @@ const T = {
         { icon: 'link', title: 'Your own link', desc: 'Clean booking URL at noblelink.app/salon/your-name. Share on Instagram, WhatsApp.' },
       ],
     },
-    testimonials: {
-      title: 'Trusted by barbershops',
-      items: [
-        { name: 'Alex Johnson', salon: 'Sharp Cuts Barbershop', text: 'Set up my booking page in 10 minutes. Now clients book online and I get notified instantly.' },
-        { name: 'Maria Garcia', salon: 'Style Studio', text: 'My clients love being able to book anytime. No more back-and-forth messages to schedule appointments.' },
-        { name: 'David Kim', salon: 'The Fade Factory', text: 'The reminder emails alone are worth it. No-shows dropped by half since I started using Noble.' },
-      ],
-    },
     pricing: {
       title: 'Simple pricing',
       sub: '14-day free trial, no credit card required. Cancel anytime.',
@@ -92,14 +84,6 @@ const T = {
         { icon: 'mail', title: 'Notificaciones por email', desc: 'Email instantáneo cuando alguien reserva. El cliente también recibe confirmación.' },
         { icon: 'bell', title: 'Recordatorios', desc: 'Recordatorio automático 2 horas antes de la cita. Reduce las ausencias.' },
         { icon: 'link', title: 'Tu propio enlace', desc: 'URL de reservas en noblelink.app/salon/tu-nombre. Comparte en Instagram, WhatsApp.' },
-      ],
-    },
-    testimonials: {
-      title: 'Barbershops que confían en nosotros',
-      items: [
-        { name: 'Alex Johnson', salon: 'Sharp Cuts Barbershop', text: 'Configuré mi página de reservas en 10 minutos. Ahora los clientes reservan en línea y recibo notificaciones al instante.' },
-        { name: 'Maria Garcia', salon: 'Style Studio', text: 'Mis clientes adoran poder reservar en cualquier momento. Sin más mensajes de ida y vuelta para programar citas.' },
-        { name: 'David Kim', salon: 'The Fade Factory', text: 'Solo los recordatorios por email ya valen la pena. Las ausencias se redujeron a la mitad desde que uso Noble.' },
       ],
     },
     pricing: {
@@ -192,7 +176,7 @@ export default function HomeClient() {
             {/* Two layers: a salon's own booking page in the salon's colour, powered by Noble. Decorative. */}
             <div aria-hidden="true" data-theme="light"
               className="justify-self-center w-[280px] rounded-[28px] border border-border bg-bg p-4 text-ink shadow-dialog"
-              style={{ '--nb-salon-accent': '#c9a84c', '--nb-salon-on-accent': '#16181b', '--nb-salon-accent-ink': '#8c6c00', '--nb-salon-accent-soft': '#f9f5ea' } as React.CSSProperties}>
+              style={{ '--nb-salon-accent': '#1f4e8c', '--nb-salon-on-accent': '#ffffff', '--nb-salon-accent-ink': '#1f4e8c', '--nb-salon-accent-soft': '#e4ebf4' } as React.CSSProperties}>
               <div className="mb-1 text-xl font-semibold leading-[26px] tracking-[-0.02em]">Chop Chop</div>
               <div className="mb-3 text-xs text-ink-muted">Wed, Dec 25 · Marco</div>
               <div className="grid grid-cols-3 gap-2">
@@ -240,25 +224,6 @@ export default function HomeClient() {
                   </div>
                 )
               })}
-            </div>
-          </div>
-        </section>
-
-        <section className="px-6 py-20" aria-labelledby="testimonials">
-          <div className="mx-auto max-w-5xl">
-            <h2 id="testimonials" className={`${H2} mb-12`}>{t.testimonials.title}</h2>
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-              {t.testimonials.items.map(item => (
-                <figure key={item.name} className="rounded-card border border-border bg-surface p-5">
-                  <blockquote>
-                    <p className="mb-4 text-sm leading-[22px] text-ink-secondary">&ldquo;{item.text}&rdquo;</p>
-                  </blockquote>
-                  <figcaption>
-                    <div className="text-sm font-semibold text-ink">{item.name}</div>
-                    <div className="text-xs text-ink-muted">{item.salon}</div>
-                  </figcaption>
-                </figure>
-              ))}
             </div>
           </div>
         </section>
