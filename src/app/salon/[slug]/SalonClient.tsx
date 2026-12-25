@@ -592,51 +592,32 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
     setSubmitting(true); setError('')
     try {
       const ds = toDateStr(selectedDate)
-      // BUG-03: pre-check before insert (race condition mitigation)
-      const { data: busy } = await supabase.rpc('booked_slots', { p_master_id: selectedStaff.id, p_date: ds })
-      const existing = (busy ?? []).some((b: { time_slot: string }) => b.time_slot === selectedTime)
-      if (existing) {
-        setError(t.slotTaken)
-        const key = `${selectedStaff.id}_${ds}`
-        const { data } = await supabase.rpc('booked_slots', { p_master_id: selectedStaff.id, p_date: ds })
-        setBookedSlotsMap(prev => ({ ...prev, [key]: expandBookedSlots(data ?? []) }))
-        setSelectedTime(null); setStep('time'); return
-      }
-      const [h, m] = selectedTime.split(':').map(Number)
-      const startDate = new Date(`${ds}T${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:00`)
-      const durationMin = selectedService.duration_min ?? 30
-      const endDate = new Date(startDate.getTime() + durationMin * 60 * 1000)
-      const reminderAt = new Date(startDate.getTime() - 2*60*60*1000)
-      // Id is generated here: anon may insert but can no longer read bookings back.
-      const newBooking = { id: crypto.randomUUID() }
-      const { error: bookingError } = await supabase.from('bookings').insert({
-        id:newBooking.id, org_id:org.id, master_id:selectedStaff.id, date:ds, time_slot:selectedTime,
-        start_time:startDate.toISOString(), end_time:endDate.toISOString(),
-        duration_min:durationMin,
-        reminder_at:reminderAt.toISOString(), reminder_sent:false,
-        client_name:name, client_phone:phone,
-        // BUG-14 FIX: only store email if it looks valid
-        client_email: clientEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail) ? clientEmail : null,
-        service_name:selectedService.name, price_cents:selectedService.price_cents, status:'confirmed',
+      // Spec 001: the server checks the slot, takes price/duration from the service and
+      // converts the salon-local time to UTC. The browser no longer writes bookings itself.
+      const res = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          org_id: org.id, master_id: selectedStaff.id, service_id: selectedService.id,
+          date: ds, time: selectedTime,
+          client_name: name.trim(), client_phone: phone,
+          // BUG-14 FIX: only send email if it looks valid
+          client_email: clientEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clientEmail) ? clientEmail.trim() : null,
+          sms_consent: smsConsent,
+        }),
       })
-      if (bookingError) {
-        // BUG-03: handle DB unique/overlap constraint violation
-        if (bookingError.code === '23505' || bookingError.code === '23P01') {
+      if (!res.ok) {
+        const payload = await res.json().catch(() => ({})) as { code?: string; error?: string }
+        // BUG-03: slot taken (by a parallel booking, a block or the schedule) -> back to time picker
+        if (res.status === 409) {
           setError(t.slotTaken)
           const key = `${selectedStaff.id}_${ds}`
           const { data } = await supabase.rpc('booked_slots', { p_master_id: selectedStaff.id, p_date: ds })
           setBookedSlotsMap(prev => ({ ...prev, [key]: expandBookedSlots(data ?? []) }))
           setSelectedTime(null); setStep('time'); return
         }
-        throw bookingError
+        throw new Error(payload.error || t.somethingWrong)
       }
-      fetch('/api/email/booking', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({
-        org_id:org.id, client_name:name, client_phone:phone, client_email:clientEmail||null,
-        master_name:selectedStaff.name, service_name:selectedService.name,
-        date:selectedDate.toLocaleDateString('en-US',{day:'numeric',month:'long',year:'numeric'}),
-        time:selectedTime, price_cents:selectedService.price_cents, booking_id:newBooking?.id,
-        sms_consent: smsConsent,
-      }) }).catch(()=>{})
       // After booking: update BOTH caches so the slot is immediately unavailable.
       // bookedSlotsMap drives slotsLoading, localBookedSlots survives API overwrites.
       const bookedKey = `${selectedStaff.id}_${ds}`
