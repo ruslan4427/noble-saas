@@ -3,6 +3,7 @@ import { useState, useEffect, useMemo } from 'react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase'
 import { toAmPm } from '@/lib/time'
+import { AiLookEntry, type AiLookChoice } from './AiLook'
 
 function avatarUrl(url: string): string {
   return url
@@ -490,6 +491,8 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
   const [localBookedSlots, setLocalBookedSlots] = useState<Record<string, string[]>>({})
   const [blocks, setBlocks] = useState<CalendarBlock[]>([])
   const [lang, setLang] = useState<Lang>('en')
+  // Spec 003: optional AI look (not used by the booking submit yet; attach comes in PR 5).
+  const [aiLook, setAiLook] = useState<AiLookChoice | null>(null)
   const supabase = createClient()
 
   const t = TRANSLATIONS[lang]
@@ -969,6 +972,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                 <h2 className={S_H2}>{t.chooseService}</h2>
                 <p className={S_SUB}>{t.serviceSubtitle}</p>
               </div>
+              <AiLookEntry slug={org.slug} salonName={org.name} lang={lang} value={aiLook} onChange={setAiLook} />
               <div className="space-y-2">
                 {services.map(s => (
                   <button
