@@ -12,6 +12,7 @@ import RecentBookings from '@/components/RecentBookings'
 import CalendarBlocks from '@/components/CalendarBlocks'
 import TimePicker from '@/components/TimePicker'
 import FeedbackButton from '@/components/FeedbackButton'
+import { isReservedSlug } from '@/lib/slugs'
 
 const APP_URL = 'https://www.noblelink.app'
 const SUPABASE_URL = 'https://ecszrloosntejjawlalv.supabase.co'
@@ -434,6 +435,7 @@ export default function Dashboard() {
     if (!org || !settingsName.trim() || !settingsSlug.trim()) return
     setSettingsSaving(true); setSettingsError('')
     const slug = generateSlug(settingsSlug)
+    if (isReservedSlug(slug)) { setSettingsError(t.settings.urlTaken); setSettingsSaving(false); return }
     const { error } = await supabase.from('organizations').update({
       name: settingsName.trim(), slug,
       phone: settingsPhone.trim() || null,

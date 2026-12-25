@@ -22,7 +22,7 @@ export async function sendSMS(to: string, body: string): Promise<{ sid: string }
 
   const phone = normalisePhone(to)
   if (!phone) {
-    console.warn('SMS skipped: invalid phone number', to)
+    console.warn('SMS skipped: invalid phone number')
     return null
   }
 

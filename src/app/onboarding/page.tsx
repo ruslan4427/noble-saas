@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import TimePicker from '@/components/TimePicker'
 import LangToggle, { type Lang } from '@/components/LangToggle'
+import { isReservedSlug } from '@/lib/slugs'
 
 const CATEGORIES_EN = ['Barbershop', 'Hair salon', 'Nail salon', 'Spa & wellness', 'Tattoo studio', 'Other']
 const CATEGORIES_ES = ['Barbería', 'Salón de cabello', 'Salón de uñas', 'Spa & bienestar', 'Estudio de tatuajes', 'Otro']
@@ -92,6 +93,7 @@ export default function Onboarding() {
       const { data: existing } = await supabase
         .from('organizations').select('id').eq('owner_id', user.id).maybeSingle()
       if (existing) { router.push('/dashboard'); return }
+      if (isReservedSlug(data.slug)) throw new Error('This link is not available. Please choose another one.')
 
       const { error: orgError } = await supabase.from('organizations').insert({
         slug: data.slug, name: data.name, owner_id: user.id,
