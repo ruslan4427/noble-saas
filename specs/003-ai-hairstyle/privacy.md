@@ -38,6 +38,7 @@ FTC Act §5 (do what we say), COPPA (no under-13 use).
 | Data | Where | Kept for | Who can see |
 |---|---|---|---|
 | Original photo | Server memory only → vendor API | Duration of the request (vendor: per its terms; ZDR = not kept) | Nobody at Noble |
+| Reference photos (path A, often other people) | Server memory only → interpreter + image model | Duration of the request; never stored or logged; no identification | Nobody at Noble |
 | Draft results (not chosen) | Private bucket `ai-drafts` | **24 hours**, then the cron job deletes them (or sooner, when the session ends with a booking) | The client's session only (unguessable ID) |
 | Chosen result | Private bucket `ai-looks` + row `ai_looks` | Until **30 days after the visit date** (P4); at once if the booking is cancelled or the owner/client asks | Owner of that salon |
 | Consent record | Table `ai_consents` | 3 years (proof of consent), **without any image** | Server only |
@@ -68,6 +69,9 @@ Second consent at attach: ☐ "Share this image with [Salon] for my appointment.
   vendor/prompt) + no download button for drafts on the page beyond the client's own view. Residual risk accepted.
 - **NSFW / harmful edits:** free text ≤200 chars, a block-list, the vendor's moderation on input and
   output; the prompt is built by the server from the preset + sanitised text and is limited to hair.
+- **Reference photos of other people (path A):** used only as a haircut guide, never stored, never
+  identified, names stripped; the client confirms the use; the image model is told not to copy the face.
+  Lawyer question: is a transient reference of a third party OK under BIPA and right-of-publicity rules?
 - **Deepfake misuse:** output limited to hairstyle changes, small size (1024px), no API for third parties.
 
 ## Owner (salon) terms

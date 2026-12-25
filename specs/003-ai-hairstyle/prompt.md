@@ -4,9 +4,12 @@ Basis: research.md. Goal: the image looks like **this person with a haircut a ba
 do today**, and the barber gets the same idea in his own words.
 
 ## 0. Principles
-- **Deterministic in v1:** answers + card + text → a template on the server. **No extra LLM call**,
-  so the cost and the risk stay lower and the output is the same every time for the same input. An
-  LLM "consultant chat" is v2, if the pilot asks for it.
+- **Template-based, with one small "interpreter" step for paths A and B.** Path C (card) is fully
+  deterministic. For B (words/vibe) and A (reference), a small text/vision model call turns the
+  words or the reference **hair** into the same structured **cut card** (JSON, fixed schema) that a
+  gallery card has. Then the same template builds the image prompt. The interpreter never sees the
+  client's own photo and never describes faces. The cost is about a cent or less per call (to measure in
+  the spike). A free-form "consultant chat" is still v2.
 - **Self-description only.** We never infer texture, age, ethnicity, face shape or hairline from
   the photo. The client tells us, or the question is skipped.
 - **Change the hair only.** Everything else in the photo stays as it is.
@@ -83,7 +86,54 @@ Trimmed to 200 chars, control characters and links removed, block-list checked (
 hate, "make me look like [person]", "younger/older/thinner", "change face/skin/eyes"). If a blocked
 term is found, the text is dropped and the client sees "We only change hair. Try describing the cut."
 The text is passed in quotes, labelled "hair only", and comes **after** the fixed rules, so it can't
-override them. Celebrity names are dropped (no look-alikes of real people).
+override them. Names of real people never reach the image prompt (the interpreter turns them into
+hair terms or asks for a reference; names are stripped from `notes`).
+
+## (b2) The three paths → one cut card
+| Path | Input | Cut card comes from |
+|---|---|---|
+| C · don't know | card id (one of 10 for the texture) | Card config (deterministic) |
+| B · words/vibe | text ≤300 chars + chips | Interpreter (text) → JSON schema below; shown to the client for confirmation before generating |
+| A · reference | 1–3 reference images (+ optional text) | Interpreter (vision) reads **hair only** → JSON; the image model also gets the reference as a hair guide |
+
+Cut card JSON schema (all paths):
+```json
+{"name": "Classic side part", "top_in": 2.0, "min_top_in": 1.5,
+ "sides": {"type": "taper|fade|scissor|clipper", "height": "low|mid|high|null", "from_guard": "#3", "to": "skin|#0|#1|null"},
+ "back": "tapered|block|rounded", "fringe": "forward|up|side|none", "part": "left|right|middle|none",
+ "sideburns": "short|mid-ear|long|faded", "lineup": false, "finish": "matte, natural texture",
+ "beard": "none|keep|trim|lineup", "notes": "short free text, hair only", "confidence": 0.0}
+```
+
+### Interpreter prompt (paths A and B; system message)
+```
+You convert a client's haircut wish into a barber's cut card (JSON, schema given).
+Use US barber terms. Guards: #1=3mm(1/8"), #2=6mm(1/4"), #3≈10mm(3/8"), #4=13mm(1/2") … #8=25mm(1").
+Describe HAIR ONLY: length on top in inches, sides/back, fade or taper and height, neckline, fringe,
+part, sideburns, texture/finish, beard. Never describe or mention a face, skin, age, ethnicity,
+body or identity. Never identify anyone in an image, and never output a person's name.
+If the text names a person ("like [actor]"), describe that era's or that style's haircut in barber
+terms only if it is a widely known style; otherwise ask for a reference photo (return confidence < 0.5).
+Vibes map to cuts: "classic" → side part or taper with scissor-over-comb; "1930s" → short tapered
+sides, longer slicked or side-parted top, clean neckline; "clean" → low taper or mid fade, short top.
+If the wish is unclear or not about hair, return confidence < 0.5 and a one-line question in "notes".
+```
+Low confidence → the UI asks the one question back (no try is used) or suggests path C.
+
+### Reference path rules (A)
+- The image prompt names the inputs: "Image 1 is the client. Image 2 is a **haircut reference only**."
+  Rule added at the top: *"Use image 2 ONLY for the haircut shape and length. Do NOT copy any face,
+  skin, age, beard (unless asked), expression, clothing or background from image 2. The person must
+  remain exactly the person in image 1."*
+- The interpreter's cut card is also written into the prompt, so the hair is described in words too.
+- Length check: `min_top_in` from the cut card vs. the client's Q3 length → same achievable-length
+  rule as cards (§b). If not achievable: "Your hair is shorter than in the reference. Here's what
+  we can do today. Grow about N weeks to match it."
+- The reference image is kept in memory only, never stored or logged, and deleted after the request.
+  No identification. Names typed by the client are not passed to the image model and not stored
+  in the cut card (they are removed from `notes`).
+- Leakage check: no automatic face comparison (biometric). The spike measures how often the result
+  borrows the reference face (2 reviewers, 30 pairs); the target is 0. Clients see the result before attaching.
 
 ## (c) Negative instructions (always appended; also as `negative_prompt` if the model supports it)
 ```
@@ -97,7 +147,8 @@ studio-model look.
 The spike checks these separately for each texture (research.md §4). If a model keeps drifting
 skin tone or age, it fails, whatever the price.
 
-## (d) What the barber gets: image + cut card
+## (d) What the barber gets: one chosen image + cut card
+The client can attach only one result. The card also says which path was used ("From a reference" / "Described" / "Picked from examples"); the reference itself is never kept.
 Built from the same fields, so the image and the text always agree. Shown in the booking next to
 the thumbnail and copied into the booking note shown to the barber.
 ```

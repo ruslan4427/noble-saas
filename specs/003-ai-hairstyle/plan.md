@@ -32,7 +32,8 @@ If OpenAI does not approve ZDR, go back to the table and decide again.
 
 ## Cost
 Assumptions per active salon per month (to be replaced by pilot data): 200 bookings;
-400 visitors reach step 1; 10% open AI = 40; an average of 2 generations each = 80;
+400 visitors reach step 1; 10% open AI = 40; an average of 2 generations each (max 3) = 80;
++ interpreter calls for paths A/B (≈$0.001–0.01 each, to measure; references add input-image tokens);
 +15% failed or repeated calls → **≈ 92 images × $0.045 ≈ $4.1/month**.
 
 | Scenario | Images/month | Cost/month | Share of $15 |
@@ -54,7 +55,9 @@ Ruslan gets an alert in the existing admin channel. The vendor account also gets
 Client (SalonClient → new <AiLookSheet>)
   1 POST /api/ai-looks/session   {org_slug, consents[3]}       → {session_token} (signed, 2h)
   2 POST /api/ai-looks/generate  {session_token, preset, text?, photo(jpeg ≤1.5MB)}
-        {+ answers Q1–Q6, card_id}
+        {+ answers Q1–Q6, mode: A|B|C, card_id | text | references[1–3] (≤1 MB each, memory only)}
+        A/B: interpreter call (small text/vision model) → cut card JSON (B: shown for confirmation first,
+             via POST /api/ai-looks/interpret, does not count as a try)
         checks: org AI on + plan (trialing|pro) + quota; rate limits; size/type; text block-list
         → achievable-length rule + prompt template (prompt.md, deterministic, no LLM call) → vendor edit call → result → bucket ai-drafts/{session}/{id}.jpg
         → {draft_id, url (signed, 10 min), left}

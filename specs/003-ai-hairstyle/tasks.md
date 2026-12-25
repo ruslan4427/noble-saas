@@ -12,6 +12,7 @@ The frozen-function hash check must stay unchanged. Ruslan merges.
 - [ ] Spike outside the repo (scratchpad): 20 photos from adult volunteers with written consent × 6 presets × 2 models.
   Measure face preservation, hair match, p50/p95 latency and actual cost. Delete all photos after the test
 - [ ] The spike uses the real prompt.md template; score drift (skin tone, age, features) per texture, incl. coily hair
+- [ ] Spike: path A face leakage (30 client/reference pairs, 2 reviewers, target 0) and length honesty; path B interpreter on 30 real phrasings (EN/ES, "1930s", "classic", sideburns)
 - [ ] Validate research.md + the cut card with 3–5 barbers (pilot salons): wording, guard sizes, card list, ES terms
 - [ ] Result: model choice + updated plan.md §Model and §Cost
 
@@ -31,7 +32,8 @@ The frozen-function hash check must stay unchanged. Ruslan merges.
 ## Stage 3 · Client UI (PR B, ≈2–3 days)
 - [ ] `AiLookSheet` component: consent → photo → style → generating → result → attach, all states from spec.md
 - [ ] Browser resize to ≤1024px JPEG, EXIF stripped; `capture="user"` on phones
-- [ ] Questionnaire Q1–Q6 + cards sorted by fit (prompt.md §a); card config with barber specs
+- [ ] Questionnaire Q1–Q6; mode picker A/B/C; "3 tries" notice + counter; reference upload (1–3) with the hair-only checkbox; B confirmation of the cut card
+- [ ] Card library (P10): ~40 synthetic examples (10 per texture) + optional unisex 10; human review for realism, diversity, no look-alikes; card config with barber specs
 - [ ] `src/lib/ai-looks/prompts.ts`: achievable length, template, negative block, cut card, free-text cleaning; unit tests for each card × texture × length
 - [ ] Card illustrations (12; drawn or generated without real people), EN + ES copy
 - [ ] Entry card on the service step; "Look attached" chip
