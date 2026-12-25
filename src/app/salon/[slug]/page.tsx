@@ -1,6 +1,8 @@
+import type { CSSProperties } from 'react'
 import { notFound } from 'next/navigation'
 import { supabaseAdmin } from '@/lib/supabase-server'
 import SalonClient from './SalonClient'
+import { deriveSalonAccent } from '@/lib/salon-accent'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,6 +43,16 @@ export default async function SalonPage({ params }: { params: Promise<{ slug: st
 
   if (!org) notFound()
 
+  // Salon accent (spec 002, stage 6). brand_color is optional: the column may not exist yet
+  // (specs/002-redesign/sql/organizations_brand.sql), so a failed read means the Noble default.
+  // Read separately so the main query above never depends on it.
+  const { data: brand, error: brandError } = await supabaseAdmin
+    .from('organizations')
+    .select('brand_color')
+    .eq('id', org.id)
+    .maybeSingle()
+  const accentVars = brandError ? null : deriveSalonAccent((brand as { brand_color?: unknown } | null)?.brand_color)
+
   const [staffRes, servicesRes, bookingsRes] = await Promise.all([
     supabaseAdmin.from('staff').select('id, name, role, avatar_url').eq('org_id', org.id).eq('is_active', true),
     supabaseAdmin.from('services').select('id, name, price_cents, duration_min').eq('org_id', org.id).eq('is_active', true),
@@ -55,11 +67,13 @@ export default async function SalonPage({ params }: { params: Promise<{ slug: st
   ])
 
   return (
-    <SalonClient
-      org={org}
-      staff={staffRes.data || []}
-      services={servicesRes.data || []}
-      initialBookings={bookingsRes.data || []}
-    />
+    <div className="nb-salon" style={(accentVars ?? undefined) as CSSProperties | undefined}>
+      <SalonClient
+        org={org}
+        staff={staffRes.data || []}
+        services={servicesRes.data || []}
+        initialBookings={bookingsRes.data || []}
+      />
+    </div>
   )
 }
