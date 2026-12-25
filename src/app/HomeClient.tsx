@@ -1,5 +1,6 @@
 'use client'
 import Link from 'next/link'
+import Image from 'next/image'
 import { useState } from 'react'
 import { Bell, CalendarDays, Check, Link2, ListChecks, Mail, Users, type LucideIcon } from 'lucide-react'
 import Logo from '@/components/Logo'
@@ -21,6 +22,8 @@ const T = {
       sub: 'Booking page, staff schedule, client management — all under your own link.',
       cta: 'Create your salon →',
       pricing: 'See pricing',
+      mockAlt: 'Example booking page a barber shares in their bio',
+      justBooked: 'Just booked · Sat 10:30 AM',
     },
     steps: {
       title: 'Online in 3 steps',
@@ -66,6 +69,8 @@ const T = {
       sub: 'Página de reservas, horario del personal, gestión de clientes — todo bajo tu propio enlace.',
       cta: 'Crea tu salón →',
       pricing: 'Ver precios',
+      mockAlt: 'Ejemplo de página de reservas que un barbero comparte en su bio',
+      justBooked: 'Reservado · sáb 10:30 AM',
     },
     steps: {
       title: 'En línea en 3 pasos',
@@ -173,23 +178,23 @@ export default function HomeClient() {
               </div>
             </div>
 
-            {/* Two layers: a salon's own booking page in the salon's colour, powered by Noble. Decorative. */}
-            <div aria-hidden="true" data-theme="light"
-              className="justify-self-center w-[280px] rounded-[28px] border border-border bg-bg p-4 text-ink shadow-dialog"
-              style={{ '--nb-salon-accent': '#1f4e8c', '--nb-salon-on-accent': '#ffffff', '--nb-salon-accent-ink': '#1f4e8c', '--nb-salon-accent-soft': '#e4ebf4' } as React.CSSProperties}>
-              <div className="mb-1 text-xl font-semibold leading-[26px] tracking-[-0.02em]">Chop Chop</div>
-              <div className="mb-3 text-xs text-ink-muted">Wed, Dec 25 · Marco</div>
-              <div className="grid grid-cols-3 gap-2">
-                {[['9:00', 0], ['9:30', 1], ['10:30', 2], ['11:00', 0], ['11:30', 1], ['1:00', 0]].map(([time, st]) => (
-                  <div key={time} className={`flex h-11 items-center justify-center rounded-slot text-sm ${
-                    st === 1 ? 'bg-surface-muted font-medium text-ink-muted line-through'
-                      : st === 2 ? 'bg-salon-accent font-semibold text-salon-on-accent'
-                      : 'border border-border bg-surface font-semibold text-ink'}`}>{time}</div>
-                ))}
+            {/* A picture of a device, not a working control: a real screenshot of a salon booking page
+                (default Noble style) inside a neutral phone frame. The lime chip is the brand signal. */}
+            <figure className="pointer-events-none relative mx-auto select-none md:mx-0 md:justify-self-center">
+              <div className="w-[240px] rounded-[44px] border border-night-700 bg-night-850 p-[9px] shadow-dialog md:w-[290px]">
+                <div className="overflow-hidden rounded-[36px] bg-white">
+                  <div aria-hidden="true" className="relative flex h-8 items-center px-6 text-[11px] font-semibold text-night-950">
+                    <span>9:41</span>
+                    <span className="absolute left-1/2 top-[7px] h-[18px] w-[72px] -translate-x-1/2 rounded-full bg-night-950" />
+                  </div>
+                  <Image src="/marketing/salon-booking-screen.webp" width={600} height={1299} sizes="(min-width: 768px) 272px, 222px"
+                    alt={t.hero.mockAlt} className="block h-auto w-full" draggable={false} />
+                </div>
               </div>
-              <div className="mt-3 flex h-11 items-center justify-center rounded-control bg-salon-accent text-sm font-semibold text-salon-on-accent">Confirm 10:30 AM</div>
-              <div className="pt-3 text-center text-xs font-medium text-ink-muted">Powered by <b className="font-semibold text-ink-secondary">Noble</b></div>
-            </div>
+              <div aria-hidden="true" className="absolute bottom-[15%] left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-signal-400 py-2 pl-2.5 pr-3.5 text-xs font-semibold text-night-950 shadow-overlay">
+                <Check size={14} strokeWidth={2.5} />{t.hero.justBooked}
+              </div>
+            </figure>
           </div>
         </section>
 
