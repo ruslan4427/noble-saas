@@ -1,3 +1,4 @@
+import { aiFeatureOn } from '@/lib/ai-looks/config'
 import { NextRequest, NextResponse } from 'next/server'
 import { InterpretRequest, CutCardSchema } from '@/lib/ai-looks/schema'
 import { getSession, availability } from '@/lib/ai-looks/service'
@@ -12,6 +13,8 @@ export const maxDuration = 30
 
 // Path B: words/vibe → cut card, shown to the client for confirmation. Does NOT use a try.
 export async function POST(req: NextRequest) {
+  // Kill switch first: while the feature is off every route is a plain 404, before any parsing.
+  if (!aiFeatureOn()) return unavailable()
   let body: unknown
   try { body = await req.json() } catch { return fail(400, 'INVALID_DATA') }
   const parsed = InterpretRequest.safeParse(body)

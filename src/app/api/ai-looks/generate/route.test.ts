@@ -34,7 +34,7 @@ function req(fields: unknown, photo: Blob | null = new Blob([new Uint8Array(10)]
   return r
 }
 
-beforeEach(() => { vi.clearAllMocks(); gen.mockResolvedValue({ image: Buffer.from('img'), mime: 'image/jpeg', ms: 5, mock: true }) })
+beforeEach(() => { process.env.AI_LOOKS_ENABLED = 'true'; vi.clearAllMocks(); gen.mockResolvedValue({ image: Buffer.from('img'), mime: 'image/jpeg', ms: 5, mock: true }) })
 
 describe('POST /api/ai-looks/generate', () => {
   it('generates from an example card and reports tries left', async () => {
