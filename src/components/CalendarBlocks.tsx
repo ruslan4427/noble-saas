@@ -45,7 +45,7 @@ function nowPlusHours(h: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-const inputCls = 'w-full bg-surface border border-border rounded-control px-3 py-2 text-ink text-sm outline-none focus:border-accent-ink transition placeholder-ink-muted'
+const inputCls = 'w-full bg-surface border border-border-control rounded-control px-3 py-2 min-h-[44px] text-ink text-[15px] hover:border-ink-secondary focus:border-focus-ring focus:outline-2 focus:outline-offset-1 focus:outline-focus-ring transition placeholder-ink-muted'
 
 export default function CalendarBlocks({ orgId, staff }: Props) {
   const [blocks, setBlocks] = useState<Block[]>([])

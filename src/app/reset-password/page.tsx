@@ -107,7 +107,7 @@ function ResetForm({ lang }: { lang: Lang }) {
           <input id="rp-password" type={showPassword ? 'text' : 'password'} value={password}
             onChange={e => setPassword(e.target.value)} autoComplete="new-password"
             required minLength={6} disabled={!token || !email}
-            className="w-full bg-surface border border-border-control rounded-control px-3 py-3 pr-12 text-ink text-sm outline-none focus:border-accent-ink min-h-[44px] disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed"
+            className="w-full bg-surface border border-border-control rounded-control px-3 py-3 pr-12 text-ink text-[15px] hover:border-ink-secondary focus:border-focus-ring focus:outline-2 focus:outline-offset-1 focus:outline-focus-ring min-h-[44px] disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed"
             placeholder={t.ph} />
           <button type="button" onClick={() => setShowPassword(v => !v)}
             aria-label={showPassword ? 'Hide' : 'Show'}
@@ -125,7 +125,7 @@ function ResetForm({ lang }: { lang: Lang }) {
         <input id="rp-confirm" type={showPassword ? 'text' : 'password'} value={confirm}
           onChange={e => setConfirm(e.target.value)} autoComplete="new-password"
           required minLength={6} disabled={!token || !email}
-          className="w-full bg-surface border border-border-control rounded-control px-3 py-3 text-ink text-sm outline-none focus:border-accent-ink min-h-[44px] disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed"
+          className="w-full bg-surface border border-border-control rounded-control px-3 py-3 text-ink text-[15px] hover:border-ink-secondary focus:border-focus-ring focus:outline-2 focus:outline-offset-1 focus:outline-focus-ring min-h-[44px] disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed"
           placeholder={t.phRepeat} />
       </div>
       <button type="submit" disabled={loading || !token || !email}

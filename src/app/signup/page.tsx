@@ -184,13 +184,13 @@ export default function Signup() {
             <div>
               <label htmlFor="signup-name" className="text-sm text-ink-secondary mb-1 block">{t.name}</label>
               <input id="signup-name" type="text" value={name} onChange={e => setName(e.target.value)}
-                autoComplete="name" required className="w-full bg-surface border border-border-control rounded-control px-3 py-3 text-ink text-sm outline-none focus:border-accent-ink min-h-[44px]"
+                autoComplete="name" required className="w-full bg-surface border border-border-control rounded-control px-3 py-3 text-ink text-[15px] hover:border-ink-secondary focus:border-focus-ring focus:outline-2 focus:outline-offset-1 focus:outline-focus-ring min-h-[44px]"
                 placeholder={t.namePh} />
             </div>
             <div>
               <label htmlFor="signup-email" className="text-sm text-ink-secondary mb-1 block">{t.email}</label>
               <input id="signup-email" type="email" value={email} onChange={e => setEmail(e.target.value)}
-                autoComplete="email" required className="w-full bg-surface border border-border-control rounded-control px-3 py-3 text-ink text-sm outline-none focus:border-accent-ink min-h-[44px]"
+                autoComplete="email" required className="w-full bg-surface border border-border-control rounded-control px-3 py-3 text-ink text-[15px] hover:border-ink-secondary focus:border-focus-ring focus:outline-2 focus:outline-offset-1 focus:outline-focus-ring min-h-[44px]"
                 placeholder="you@example.com" />
             </div>
             <div>
@@ -198,7 +198,7 @@ export default function Signup() {
               <div className="relative">
                 <input id="signup-password" type={showPassword ? 'text' : 'password'} value={password}
                   onChange={e => setPassword(e.target.value)} autoComplete="new-password" required minLength={6}
-                  className="w-full bg-surface border border-border-control rounded-control px-3 py-3 pr-12 text-ink text-sm outline-none focus:border-accent-ink min-h-[44px]"
+                  className="w-full bg-surface border border-border-control rounded-control px-3 py-3 pr-12 text-ink text-[15px] hover:border-ink-secondary focus:border-focus-ring focus:outline-2 focus:outline-offset-1 focus:outline-focus-ring min-h-[44px]"
                   placeholder={t.pwPh} />
                 <button type="button" onClick={() => setShowPassword(v => !v)} aria-label={showPassword ? t.hidePw : t.showPw}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink transition p-1 min-h-[44px] min-w-[44px] flex items-center justify-center">

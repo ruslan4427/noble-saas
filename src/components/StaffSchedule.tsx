@@ -26,7 +26,7 @@ for (let h = 6; h <= 22; h++) {
 }
 
 function inputCls() {
-  return 'bg-surface border border-border rounded-control px-2 py-1 text-ink text-xs outline-none focus:border-accent-ink transition'
+  return 'bg-surface border border-border rounded-control px-2 py-1 text-ink text-xs hover:border-ink-secondary focus:border-focus-ring focus:outline-2 focus:outline-offset-1 focus:outline-focus-ring transition'
 }
 
 // BUG-08 FIX: validate that a schedule row has logically consistent times

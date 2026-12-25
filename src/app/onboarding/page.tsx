@@ -152,7 +152,7 @@ export default function Onboarding() {
               <div>
                 <label className="text-sm text-ink-secondary mb-1 block">{t.salonName}</label>
                 <input value={data.name} onChange={e => update('name', e.target.value)}
-                  className="w-full bg-surface border border-border-control rounded-control px-3 py-2 text-ink text-sm outline-none focus:border-accent-ink"
+                  className="w-full bg-surface border border-border-control rounded-control px-3 py-2 min-h-[44px] text-ink text-[15px] hover:border-ink-secondary focus:border-focus-ring focus:outline-2 focus:outline-offset-1 focus:outline-focus-ring"
                   placeholder={t.salonPh} />
               </div>
               <div>
@@ -196,7 +196,7 @@ export default function Onboarding() {
                 <div>
                   <label className="text-sm text-ink-secondary mb-1 block">{t.yourName}</label>
                   <input value={data.ownerName} onChange={e => update('ownerName', e.target.value)}
-                    className="w-full bg-surface border border-border-control rounded-control px-3 py-2 text-ink text-sm outline-none focus:border-accent-ink"
+                    className="w-full bg-surface border border-border-control rounded-control px-3 py-2 min-h-[44px] text-ink text-[15px] hover:border-ink-secondary focus:border-focus-ring focus:outline-2 focus:outline-offset-1 focus:outline-focus-ring"
                     placeholder={t.namePh} autoComplete="name" />
                 </div>
                 <div className="flex items-center gap-3 bg-accent-soft border border-border rounded-control px-4 py-3">

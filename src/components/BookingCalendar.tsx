@@ -74,7 +74,7 @@ function RescheduleModal({ confirm, staffList, onConfirm, onCancel, saving }: {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-scrim" onClick={onCancel}/>
-      <div className="relative bg-surface-raised border border-border rounded-dialog w-full max-w-sm p-6 shadow-dialog">
+      <div className="relative bg-surface-raised rounded-dialog w-full max-w-sm p-6 shadow-dialog">
         <h2 className="font-bold text-ink text-lg mb-1">Reschedule booking?</h2>
         <p className="text-ink-secondary text-sm mb-4">{confirm.booking.client_name} — {confirm.booking.service_name}</p>
         <div className="bg-surface rounded-card p-4 space-y-3 mb-5 text-sm">
@@ -104,7 +104,7 @@ function BookingModal({ booking, staffList, staffColorMap, onClose, onStatusChan
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" role="dialog" aria-modal="true">
       <div className="absolute inset-0 bg-scrim" onClick={onClose}/>
-      <div className="relative bg-surface-raised border border-border rounded-t-dialog sm:rounded-dialog w-full sm:max-w-md p-6 shadow-dialog">
+      <div className="relative bg-surface-raised rounded-t-dialog sm:rounded-dialog w-full sm:max-w-md p-6 shadow-dialog">
         <div className="absolute top-3 left-1/2 -translate-x-1/2 w-10 h-1 bg-border-control rounded-full sm:hidden"/>
         <div className="flex items-start justify-between mb-5 mt-2 sm:mt-0">
           <div><h2 className="font-bold text-ink text-lg">{booking.client_name}</h2><a href={`tel:${booking.client_phone}`} className="text-ink-secondary text-sm hover:text-ink transition">{booking.client_phone}</a></div>

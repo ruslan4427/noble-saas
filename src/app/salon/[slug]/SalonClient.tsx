@@ -72,6 +72,8 @@ const TRANSLATIONS = {
     withSpecialist: (name: string) => `with ${name}`,
     chooseWhen: 'Choose when to come in',
     today: 'TODAY',
+    stepLabels: ['Service', 'Barber', 'Time', 'Confirm'],
+    stepOf: (n: number, total: number) => `Step ${n} of ${total}`,
     selectDate: 'Select a date to see available times',
     loadingAvail: 'Loading availability…',
     noOpenings: 'No openings this day',
@@ -128,6 +130,8 @@ const TRANSLATIONS = {
     withSpecialist: (name: string) => `con ${name}`,
     chooseWhen: 'Elige cuándo venir',
     today: 'HOY',
+    stepLabels: ['Servicio', 'Barbero', 'Hora', 'Confirmar'],
+    stepOf: (n: number, total: number) => `Paso ${n} de ${total}`,
     selectDate: 'Selecciona una fecha para ver los horarios disponibles',
     loadingAvail: 'Cargando disponibilidad…',
     noOpenings: 'Sin disponibilidad este día',
@@ -847,21 +851,36 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
       {!isHero && (
         <div className="flex-1 max-w-lg mx-auto w-full px-4 py-6">
 
-          {/* Progress bar */}
-          <div className="flex gap-1.5 mb-7">
-            {(['service','staff','time','confirm'] as const).map((s, i) => {
-              const order = ['service','staff','time','confirm']
-              const currentIdx = order.indexOf(step)
-              return (
-                <div
-                  key={s}
-                  className={`flex-1 h-1 rounded-full transition-all duration-300 ${
-                    step === s ? 'bg-salon-accent' : currentIdx > i ? 'bg-ink-muted' : 'bg-cloud-300'
-                  }`}
-                />
-              )
-            })}
-          </div>
+          {/* Booking stepper (visual only; steps follow `step`) */}
+          {(() => {
+            const order = ['service','staff','time','confirm'] as const
+            const currentIdx = order.indexOf(step as typeof order[number])
+            return (
+              <ol className="flex items-center gap-2 mb-7" aria-label={t.stepOf(currentIdx + 1, order.length)}>
+                {order.map((s, i) => {
+                  const done = currentIdx > i
+                  const current = currentIdx === i
+                  return (
+                    <li key={s} className="contents">
+                      {i > 0 && <span aria-hidden="true" className={`flex-1 min-w-3 h-0.5 rounded-full ${done || current ? 'bg-salon-accent' : 'bg-border'}`} />}
+                      <span className={`flex items-center gap-1.5 text-[13px] leading-[18px] whitespace-nowrap ${current ? 'text-ink font-semibold' : 'text-ink-muted font-medium'}`} aria-current={current ? 'step' : undefined}>
+                        <span className={`grid place-items-center w-6 h-6 rounded-full border-[1.5px] text-xs font-semibold tabular-nums ${
+                          current ? 'bg-salon-accent border-salon-accent text-salon-on-accent'
+                            : done ? 'bg-salon-accent-soft border-salon-accent-ink text-salon-accent-ink'
+                            : 'bg-surface border-border-control text-ink-muted'
+                        }`}>
+                          {done
+                            ? <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5" /></svg>
+                            : i + 1}
+                        </span>
+                        <span className={current ? '' : 'max-sm:sr-only'}>{t.stepLabels[i]}</span>
+                      </span>
+                    </li>
+                  )
+                })}
+              </ol>
+            )
+          })()}
 
           {/* Summary bar */}
           {(selectedStaff || selectedService || selectedTime) && (
@@ -970,16 +989,16 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                       aria-pressed={isSel}
                       className={`flex-none flex flex-col items-center justify-center px-3 py-2 rounded-control border transition-colors duration-150 min-w-[56px] min-h-[64px] active:scale-[0.96] ${S_FOCUS} ${
                         unavail
-                          ? 'border-border bg-surface-muted text-ink-muted opacity-50 cursor-not-allowed line-through'
+                          ? 'border-transparent bg-surface-muted text-ink-muted cursor-not-allowed [&>span:nth-child(2)]:line-through'
                           : isSel
                             ? 'border-salon-accent bg-salon-accent text-salon-on-accent'
-                            : 'border-border-control bg-surface text-ink hover:border-salon-accent'
+                            : 'border-border bg-surface text-ink hover:border-border-control'
                       }`}>
                       <span className={`text-[11px] font-medium uppercase tracking-[0.04em] ${isSel ? 'text-salon-on-accent' : 'text-ink-muted'}`}>
                         {d.toLocaleDateString(t.locale, {weekday:'short'})}
                       </span>
                       <span className="font-semibold text-base leading-5 mt-0.5">{d.getDate()}</span>
-                      {isToday && !isSel && <span className="text-[10px] leading-3 text-salon-accent-ink font-semibold mt-0.5">{t.today}</span>}
+                      {isToday && <span className={`text-[10px] leading-3 font-semibold mt-0.5 ${isSel ? 'text-salon-on-accent' : 'text-salon-accent-ink'}`}>{t.today}</span>}
                     </button>
                   )
                 })}
@@ -1023,7 +1042,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                           className={`flex flex-col items-center justify-center gap-0.5 py-2 rounded-slot text-sm font-medium border transition-colors duration-150 min-h-[52px] active:scale-[0.96] ${S_FOCUS} ${
                             selectedTime === time
                               ? 'border-salon-accent bg-salon-accent text-salon-on-accent font-semibold'
-                              : 'border-border-control bg-surface text-ink hover:border-salon-accent'
+                              : 'border-border bg-surface text-ink hover:border-salon-accent-ink hover:text-salon-accent-ink'
                           }`}>
                           <span>{toAmPm(time)}</span>
                         </button>
