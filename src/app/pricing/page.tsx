@@ -3,7 +3,9 @@ export const dynamic = 'force-dynamic'
 import { useState } from 'react'
 import Link from 'next/link'
 import LangToggle, { type Lang } from '@/components/LangToggle'
+import { Check } from 'lucide-react'
 import Logo from '@/components/Logo'
+import { BTN_PRIMARY, BTN_LG, CARD, FOCUS, NAV_LINK } from '@/components/ui'
 
 const T = {
   en: {
@@ -48,66 +50,67 @@ export default function Pricing() {
   const [yearly, setYearly] = useState(false)
 
   return (
-    <main className="min-h-screen bg-[#0F0A00] text-white">
-      <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-        <Link href="/" className="inline-flex items-center shrink-0" aria-label="Noble — home">
-          <Logo variant="mark" height={32} title="" className="sm:hidden" />
-          <Logo height={26} title="" className="hidden sm:block" />
-        </Link>
-        <div className="flex items-center gap-3 sm:gap-4">
-          <LangToggle lang={lang} onChange={setLang} />
-          <Link href="/login" className="text-sm text-white/60 hover:text-white transition whitespace-nowrap">{t.login}</Link>
-          <Link href="/signup" className="bg-[#C9A84C] text-black text-sm font-semibold px-4 py-2 rounded hover:bg-[#e8d08a] transition whitespace-nowrap">
-            {t.cta}
+    <main data-theme="dark" className="min-h-screen bg-bg text-ink">
+      <nav className="border-b border-border">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-5 sm:px-6">
+          <Link href="/" className={`inline-flex shrink-0 items-center rounded-control ${FOCUS}`} aria-label="Noble — home">
+            <Logo variant="mark" height={32} title="" className="sm:hidden" />
+            <Logo height={26} title="" className="hidden sm:block" />
           </Link>
+          <div className="flex items-center gap-2 sm:gap-3">
+            <LangToggle lang={lang} onChange={setLang} />
+            <Link href="/login" className={`${NAV_LINK} whitespace-nowrap`}>{t.login}</Link>
+            <Link href="/signup" className={`${BTN_PRIMARY} h-11 px-4 text-sm`}>{t.cta}</Link>
+          </div>
         </div>
       </nav>
 
-      <section className="text-center px-6 py-16">
-        <h1 className="text-4xl md:text-5xl font-serif font-bold mb-4">{t.title}</h1>
-        <p className="text-white/50 text-lg mb-8">{t.sub}</p>
-        <div className="inline-flex items-center gap-3 bg-white/5 border border-white/10 rounded-full px-4 py-2">
-          <span className={`text-sm ${!yearly ? 'text-white' : 'text-white/40'}`}>{t.monthly}</span>
-          <button onClick={() => setYearly(y => !y)} className={`relative w-10 h-5 rounded-full transition-colors ${yearly ? 'bg-[#C9A84C]' : 'bg-white/20'}`}>
-            <span className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-transform ${yearly ? 'translate-x-5' : 'translate-x-0.5'}`} />
+      <section className="px-6 py-16 text-center">
+        <h1 className="mb-4 text-[36px] font-semibold leading-[42px] tracking-[-0.03em] md:text-[48px] md:leading-[52px]">{t.title}</h1>
+        <p className="mb-8 text-[17px] leading-[26px] text-ink-secondary">{t.sub}</p>
+        <div className="inline-flex items-center gap-3 rounded-full border border-border bg-surface px-4 py-2">
+          <span className={`text-sm ${!yearly ? 'text-ink' : 'text-ink-muted'}`}>{t.monthly}</span>
+          <button type="button" role="switch" aria-checked={yearly} aria-label={`${t.monthly} / ${t.yearly}`} onClick={() => setYearly(y => !y)}
+            className={`relative h-6 w-11 rounded-full transition-colors duration-150 ${FOCUS} ${yearly ? 'bg-accent' : 'bg-surface-muted border border-border-control'}`}>
+            <span className={`absolute top-0.5 h-5 w-5 rounded-full transition-transform duration-150 ${yearly ? 'translate-x-5 bg-on-accent' : 'translate-x-0.5 bg-ink'}`} />
           </button>
-          <span className={`text-sm ${yearly ? 'text-white' : 'text-white/40'}`}>
-            {t.yearly} <span className="text-[#C9A84C] text-xs font-semibold">−17%</span>
+          <span className={`text-sm ${yearly ? 'text-ink' : 'text-ink-muted'}`}>
+            {t.yearly} <span className="text-xs font-semibold text-accent-ink">−17%</span>
           </span>
         </div>
       </section>
 
-      <section className="px-6 pb-20 max-w-sm mx-auto">
-        <div className="rounded-xl p-8 border border-[#C9A84C] bg-[#C9A84C]/5 flex flex-col">
-          <div className="text-[#C9A84C] text-xs font-bold uppercase tracking-wider mb-4">{t.everythingIncluded}</div>
-          <div className="mb-2">
-            <div className="text-2xl font-bold mb-1">{t.planName}</div>
-            <div className="text-white/50 text-sm mb-4">{t.planDesc}</div>
-            <div className="flex items-end gap-1">
-              <span className="text-5xl font-bold">${yearly ? 12 : 15}</span>
-              <span className="text-white/40 text-sm mb-1">/mo</span>
+      <section className="mx-auto max-w-sm px-6 pb-20">
+        <div className="flex flex-col gap-4 rounded-card border-[1.5px] border-accent bg-surface p-6">
+          <div className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-accent-ink">{t.everythingIncluded}</div>
+          <div>
+            <h2 className="text-[22px] font-semibold leading-7 tracking-[-0.015em]">{t.planName}</h2>
+            <p className="mt-1 text-sm text-ink-secondary">{t.planDesc}</p>
+            <div className="mt-4 flex items-baseline gap-1">
+              <b className="text-[44px] font-semibold leading-[48px] tracking-[-0.03em]">${yearly ? 12 : 15}</b>
+              <span className="text-sm text-ink-muted">/mo</span>
             </div>
-            {yearly && <div className="text-[#C9A84C] text-xs mt-1">Billed $150/year</div>}
+            {yearly && <div className="mt-1 text-xs text-ink-muted">Billed $150/year</div>}
           </div>
-          <Link href="/signup" className="w-full text-center bg-[#C9A84C] text-black font-bold py-3 rounded-xl mt-6 mb-8 hover:bg-[#e8d08a] transition shadow-lg shadow-[#C9A84C]/20">
+          <Link href="/signup" className={`${BTN_PRIMARY} ${BTN_LG} w-full`}>
             {t.cta}
           </Link>
-          <div className="text-xs text-white/40 uppercase tracking-wider mb-4">{t.staffNote}</div>
-          <ul className="space-y-3 flex-1">
+          <div className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-ink-muted">{t.staffNote}</div>
+          <ul className="flex flex-col gap-2 text-sm leading-5 text-ink-secondary">
             {t.features.map(f => (
-              <li key={f} className="flex items-center gap-3 text-sm text-white/80">
-                <span className="text-[#C9A84C] font-bold">✓</span> {f}
+              <li key={f} className="flex items-start gap-2">
+                <Check size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden="true" /> {f}
               </li>
             ))}
           </ul>
-          <p className="text-white/20 text-xs text-center mt-8">{t.fine}</p>
+          <p className="mt-2 text-center text-xs text-ink-muted">{t.fine}</p>
         </div>
 
-        <div className="mt-12 space-y-4">
+        <div className="mt-12 space-y-3">
           {t.faq.map(item => (
-            <div key={item.q} className="bg-white/5 border border-white/10 rounded-xl p-5">
-              <div className="font-semibold text-white text-sm mb-2">{item.q}</div>
-              <div className="text-white/50 text-sm leading-relaxed">{item.a}</div>
+            <div key={item.q} className={`${CARD} p-5`}>
+              <h3 className="mb-2 text-sm font-semibold text-ink">{item.q}</h3>
+              <p className="text-sm leading-5 text-ink-secondary">{item.a}</p>
             </div>
           ))}
         </div>

@@ -26,9 +26,9 @@ visible focus) · reduced-motion check (macOS "Reduce motion" on) · Ruslan's "y
 - Risk: old favicon cached by browsers — harmless.
 
 ## PR 3 · Landing, pricing, marketing
-- [ ] `HomeClient.tsx`, `pricing/page.tsx`, `LangToggle.tsx` → dark tokens
-- [ ] `demo-booking`, `legal/**`, `sms-consent` → light tokens
-- [ ] No hex left in these files
+- [x] `HomeClient.tsx`, `pricing/page.tsx`, `LangToggle.tsx` → dark tokens
+- [x] `demo-booking`, `legal/**`, `sms-consent` → light tokens
+- [x] No hex left in these files (except the sample salon colour in the hero mock, which is the barber layer)
 - Check: Lighthouse a11y ≥ 95 on `/` and `/pricing`; CTA contrast; EN/ES toggle visible
 - Risk: conversion of the landing. Mitigation: same copy and structure, only visual layer; compare signups for a week (attribution branch).
 
