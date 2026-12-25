@@ -409,7 +409,7 @@ function SalonFooter({ org }: { org: Org }) {
 function SalonFooterBar({ org }: { org: Org }) {
   const address = org.address?.trim()
   return (
-    <footer className="hidden lg:flex flex-none items-center justify-between gap-6 h-12 px-8 bg-surface border-t border-border text-xs text-ink-muted">
+    <footer className="hidden lg:flex flex-none mt-auto items-center justify-between gap-6 h-12 px-8 bg-surface border-t border-border text-xs text-ink-muted">
       <p className="truncate">
         © {new Date().getFullYear()} <span className="font-semibold text-ink-secondary">{org.name}</span>
         {address && <> · <a href={`https://maps.apple.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" className={`hover:text-ink underline-offset-2 hover:underline rounded-check ${S_FOCUS}`}>{address}</a></>}
@@ -775,7 +775,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
       </header>
 
       {/* ─── Header ─────────────────────────────────────────────────────── */}
-      <div className={`bg-surface border-b border-border ${isHero ? 'pb-8' : 'pl-4 pr-28 py-2'}`}>
+      <div className={`bg-surface border-b border-border ${isHero ? 'pb-8 lg:hidden' : 'pl-4 pr-28 py-2 lg:bg-transparent lg:border-0 lg:pr-4 lg:pt-6 lg:pb-0'}`}>
         {isHero ? (
           <div>
             <div aria-hidden="true" className="h-28 sm:h-36 bg-salon-accent-soft" />
@@ -813,15 +813,17 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
               className={`text-ink-secondary hover:text-ink hover:bg-surface-hover transition-colors rounded-control -ml-1 min-h-[44px] min-w-[44px] flex items-center justify-center ${S_FOCUS}`}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
-            <SalonMark name={org.name} size="sm" />
-            <p className="font-semibold text-ink truncate">{org.name}</p>
+            <span className="contents lg:hidden">
+              <SalonMark name={org.name} size="sm" />
+              <p className="font-semibold text-ink truncate">{org.name}</p>
+            </span>
           </div>
         )}
       </div>
 
       {/* ─── Hero cards ─────────────────────────────────────────────────── */}
       {isHero && hasStaff && hasServices && (
-        <div className="max-w-lg mx-auto w-full px-4 pt-4 pb-10 space-y-3">
+        <div className="max-w-lg mx-auto w-full px-4 pt-4 pb-10 space-y-3 lg:pt-8 lg:pb-4">
 
           {/* Services preview */}
           <div className={`${S_CARD} overflow-hidden`}>
@@ -877,6 +879,15 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
               </div>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Desktop: the hero block is replaced by the top bar, so Book online sits under the lists */}
+      {isHero && hasStaff && hasServices && (
+        <div className="hidden lg:block max-w-lg mx-auto w-full px-4 pb-10">
+          <button onClick={handleBookCTA} className={`${S_BTN_PRIMARY} w-full h-[52px] text-[15px]`}>
+            {t.bookOnline}
+          </button>
         </div>
       )}
 
