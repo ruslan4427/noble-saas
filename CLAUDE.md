@@ -96,6 +96,15 @@ These functions in `SalonClient.tsx` are frozen since commit `6b29244`. They hav
 
 ## Design System
 
+**Migrating to the Noble design system (spec 002, `specs/002-redesign/`).** Tokens are in
+`src/app/globals.css` (`--nb-*` + `@theme` utilities); details in `docs/DESIGN_SYSTEM.md`.
+New or touched UI uses tokens (`bg-surface`, `text-ink-muted`, `border-border`,
+`bg-accent text-on-accent`, `text-accent-ink`, `rounded-card` …), never raw hex.
+Geist everywhere, tabular digits, light theme by default (`data-theme`), dark on landing/pricing.
+Old hex → token map: `specs/002-redesign/hex-map.md`.
+
+**Legacy palette (still in most components until their stage):**
+
 **Colors:**
 - Background: `#f5f0e8` (cream)
 - Header / footer: `#1a1208` (dark brown)

@@ -1,5 +1,33 @@
 # DESIGN_SYSTEM.md — UI Guidelines
 
+## Noble design system (spec 002, migration in progress)
+
+The interface is moving to the Noble design system ("Noble Booking design system" artifact,
+source of truth for tokens and components). Plan: `specs/002-redesign/`.
+
+- **Stage 1 (done in code):** tokens live in `src/app/globals.css`: raw values `--nb-*`,
+  Tailwind utilities from `@theme`. Geist is the font everywhere (`body`), digits are
+  tabular, motion stops under `prefers-reduced-motion`. `<html data-theme="light">`;
+  landing and pricing will set `data-theme="dark"` on their root (stage 3).
+- **New code uses tokens only**, never hex: `bg-bg`, `bg-surface`, `bg-surface-muted`,
+  `bg-surface-inverse`, `text-ink`, `text-ink-secondary`, `text-ink-muted`, `border-border`,
+  `border-border-control`, `bg-accent text-on-accent`, `text-accent-ink`, `bg-accent-soft`,
+  `text-success|warning|danger|info` (+ `-soft`), `bg-staff-1…6`, `bg-salon-accent`.
+  Radii by role: `rounded-check` 6, `rounded-slot` 8, `rounded-control` 10, `rounded-card` 12,
+  `rounded-dialog` 16, `rounded-full`. Shadows only on floating layers: `shadow-overlay`
+  (menus, toasts), `shadow-dialog` (modals). Borders, not shadows, on cards.
+- **Colour:** graphite base, signal lime `#c8f04a` on dark only; on light, text and accents use
+  olive `#4b6200` (`text-accent-ink`) and buttons are graphite (`bg-accent`). Lime is never
+  text on a light background (contrast 1.2:1). Text contrast ≥ 4.5:1 in both themes.
+- **Salon pages:** by default every salon uses the same Noble system style (`salon-*` tokens,
+  graphite accent). A barber's own `brand_color` arrives in stage 6.
+- **Old → new colour map:** `specs/002-redesign/hex-map.md`. The palette below is the
+  **legacy** cream/gold one; it stays in components until their stage replaces it.
+
+---
+
+# Legacy guidelines (cream/gold, being replaced)
+
 ## Design Philosophy
 - Apple-style premium: large white space, clean hierarchy, no decoration for decoration's sake
 - Mobile-first iPhone experience — all touch targets `min-h-[44px]`
@@ -30,7 +58,7 @@
 
 - **Body font**: Geist Sans (`var(--font-geist-sans)`) — loaded via `next/font/google`
 - **Serif accent**: `font-serif` class (Tailwind default serif stack) — used for org name, section branding
-- **No custom serif import** — browser default serif is intentional for elegance
+- **No custom serif import** — browser default serif is intentional for elegance (legacy: the new system drops serif headings, Geist 600 instead)
 
 | Role | Classes |
 |---|---|
