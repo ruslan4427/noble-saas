@@ -1,7 +1,9 @@
 'use client'
 import { useLayoutEffect, useRef } from 'react'
 
-const ITEM_H = 40
+// Row height = band height. Each column is 3 rows tall with a spacer row above and below, so the
+// row at scrollTop = index * ITEM_H sits exactly in the middle row, where the band is.
+export const ITEM_H = 40
 const HOURS = Array.from({ length: 12 }, (_, i) => String(i + 1))
 const MINS  = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, '0'))
 const AMPM  = ['AM', 'PM']
@@ -36,7 +38,8 @@ function DrumColumn({
     <div
       ref={ref}
       onScroll={onScroll}
-      className={`${width} overflow-y-scroll`}
+      data-wheel
+      className={`${width} relative z-10 overflow-y-scroll [&::-webkit-scrollbar]:hidden`}
       style={{ height: ITEM_H * 3, scrollSnapType: 'y mandatory', scrollbarWidth: 'none' }}
     >
       <div style={{ height: ITEM_H, flexShrink: 0 }} />
@@ -44,7 +47,8 @@ function DrumColumn({
         <div
           key={item}
           style={{ height: ITEM_H, scrollSnapAlign: 'center' }}
-          className={`flex items-center justify-center text-sm font-semibold select-none transition-colors ${
+          data-selected={item === value || undefined}
+          className={`flex items-center justify-center text-[15px] leading-none font-semibold tabular-nums select-none transition-colors ${
             item === value ? 'text-ink' : 'text-ink-muted'
           }`}
         >
@@ -73,20 +77,17 @@ export default function TimePicker({ value, onChange }: { value: string; onChang
 
   return (
     <div className="relative flex items-center gap-1 bg-surface border border-border rounded-card px-3 py-1 overflow-hidden">
+      {/* Selection band: behind the columns (they are z-10), centred on the middle row whatever the
+          padding. Neutral fill and a thin border (design system), no accent fill over the digits. */}
       <div
-        className="pointer-events-none absolute inset-x-3"
-        style={{
-          top: ITEM_H,
-          height: ITEM_H,
-          borderTop: '1px solid var(--nb-border-control)',
-          borderBottom: '1px solid var(--nb-border-control)',
-          borderRadius: 6,
-          background: 'var(--nb-accent-soft)',
-        }}
+        data-band
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-2 top-1/2 -translate-y-1/2 rounded-slot border border-border bg-surface-muted"
+        style={{ height: ITEM_H }}
       />
       <DrumColumn items={HOURS} value={h12} width="w-8"
         onChange={v => emit(v, nearestM, isPM ? 'PM' : 'AM')} />
-      <span className="text-ink-muted font-bold text-sm z-10">:</span>
+      <span className="relative z-10 text-ink-muted font-semibold text-[15px]">:</span>
       <DrumColumn items={MINS} value={nearestM} width="w-10"
         onChange={v => emit(h12, v, isPM ? 'PM' : 'AM')} />
       <DrumColumn items={AMPM} value={isPM ? 'PM' : 'AM'} width="w-10"
