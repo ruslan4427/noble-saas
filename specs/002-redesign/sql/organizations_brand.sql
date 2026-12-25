@@ -1,7 +1,10 @@
 -- Spec 002, stage 6: salon brand fields on organizations.
--- DRAFT. Do not run until stage 6 is approved. Moves to supabase/migrations/ in the stage 6 PR.
--- Run by hand in the Supabase SQL Editor, BEFORE merging the stage 6 code
--- (the new salon page selects these columns). Nothing here deletes data.
+-- Not run by the agent. Ruslan runs it by hand in the Supabase SQL Editor, any time: before or
+-- after the stage 6 merge. The stage 6 salon page reads brand_color in a separate query and falls
+-- back to the Noble style when the column is missing, so order does not matter. Nothing here
+-- deletes data. Until then every salon shows the Noble graphite style.
+-- A brand_color can be set by hand after STEP 1 (no dashboard picker yet; that is stage 6b):
+--   UPDATE public.organizations SET brand_color = '#1f4e8c' WHERE slug = '<slug>';
 --
 -- Adds: brand_color (hex accent of the salon), cover_url (cover photo). logo_url already exists.
 -- brand_color stays NULL by default: NULL = the Noble system style (graphite), the same for every
@@ -87,7 +90,7 @@ ORDER BY 1;
 BEGIN;
 UPDATE public.organizations SET brand_color = 'red' WHERE id = (SELECT id FROM public.organizations LIMIT 1);
 ROLLBACK;
--- 2d. Manual: /salon/<slug> opens as before (old code ignores the new columns).
+-- 2d. Manual: /salon/<slug> opens as before (NULL brand_color = the Noble style).
 
 -- ══ ROLLBACK (only if needed; drops the columns only while nobody has set them) ══
 -- BEGIN;

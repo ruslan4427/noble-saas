@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getStripe } from '@/lib/stripe'
 import { supabaseAdmin as supabase } from '@/lib/supabase-server'
 import { requireOrgOwner } from '@/lib/auth'
+import { readJsonObject } from '@/lib/read-json'
 
 const PRICE_IDS: Record<string, string> = {
   starter:  process.env.STRIPE_STARTER_PRICE_ID!,
@@ -12,7 +13,9 @@ const PRICE_IDS: Record<string, string> = {
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.noblelink.app'
 
 export async function POST(req: NextRequest) {
-  const { org_id, plan } = await req.json()
+  const body = await readJsonObject(req)
+  const org_id = typeof body.org_id === 'string' ? body.org_id : ''
+  const plan = typeof body.plan === 'string' ? body.plan : ''
 
   if (!org_id || !plan || !PRICE_IDS[plan]) {
     return NextResponse.json({ error: 'Invalid params' }, { status: 400 })

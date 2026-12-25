@@ -8,6 +8,34 @@ function avatarUrl(url: string): string {
   return url
 }
 
+// Visual layer (spec 002, stage 6): system components on the neutral light base. Every accent comes
+// from the four --nb-salon-* vars (Noble graphite by default, the barber's brand_color when set).
+const S_FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring'
+const S_BTN_PRIMARY = `inline-flex items-center justify-center gap-2 rounded-control font-semibold bg-salon-accent text-salon-on-accent hover:bg-salon-accent-hover transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-50 ${S_FOCUS}`
+const S_CARD = 'rounded-card border border-border bg-surface'
+const S_OPTION = `w-full bg-surface rounded-card border border-border hover:border-salon-accent hover:bg-surface-hover transition-colors duration-150 active:scale-[0.99] ${S_FOCUS}`
+const S_INPUT = 'w-full rounded-control border border-border-control bg-surface px-4 text-[15px] text-ink placeholder:text-ink-muted min-h-[52px] outline-none focus:border-salon-accent-ink transition-colors'
+const S_BACK = `text-sm font-medium text-ink-muted hover:text-ink transition-colors px-1 py-2 min-h-[44px] rounded-control ${S_FOCUS}`
+const S_LABEL = 'block text-sm font-medium text-ink mb-2'
+const S_H2 = 'text-[22px] leading-7 font-semibold tracking-[-0.01em] text-ink'
+const S_SUB = 'text-sm text-ink-muted mt-1'
+const S_OVERLINE = 'text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted'
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return (parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] ?? '').slice(0, 2)).toUpperCase()
+}
+
+/** Salon logo: initials on salon-accent until the barber uploads a logo (spec 002). */
+function SalonMark({ name, size }: { name: string; size: 'sm' | 'lg' }) {
+  return (
+    <div aria-hidden="true" className={`flex-none flex items-center justify-center bg-salon-accent text-salon-on-accent font-semibold ${
+      size === 'lg' ? 'mx-auto w-[72px] h-[72px] rounded-card text-2xl border-4 border-surface' : 'w-8 h-8 rounded-slot text-xs'}`}>
+      {initials(name)}
+    </div>
+  )
+}
+
 interface Org {
   id: string; name: string; slug: string
   phone?: string | null; address?: string | null; timezone?: string
@@ -276,8 +304,8 @@ function detectCountryCode(): string {
 
 function AvatarPlaceholder({ size = 48 }: { size?: number }) {
   return (
-    <div style={{ width: size, height: size }} className="rounded-full bg-[#f5f0e8] border-2 border-[#e8dfc9] flex items-center justify-center flex-none">
-      <svg width={size * 0.45} height={size * 0.45} viewBox="0 0 24 24" fill="none" stroke="#9c8b7a" strokeWidth="1.5">
+    <div style={{ width: size, height: size }} className="rounded-full bg-surface-muted border border-border text-ink-muted flex items-center justify-center flex-none">
+      <svg width={size * 0.45} height={size * 0.45} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75">
         <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
       </svg>
     </div>
@@ -286,7 +314,7 @@ function AvatarPlaceholder({ size = 48 }: { size?: number }) {
 
 function ChevronRight() {
   return (
-    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" strokeWidth="2.5">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="text-ink-muted" aria-hidden="true">
       <polyline points="9 18 15 12 9 6"/>
     </svg>
   )
@@ -294,7 +322,7 @@ function ChevronRight() {
 
 function Spinner({ className = 'w-5 h-5' }: { className?: string }) {
   return (
-    <svg className={`animate-spin text-[#C9A84C] ${className}`} viewBox="0 0 24 24" fill="none">
+    <svg className={`animate-spin text-salon-accent-ink ${className}`} aria-hidden="true" viewBox="0 0 24 24" fill="none">
       <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeDasharray="30 70"/>
     </svg>
   )
@@ -302,25 +330,14 @@ function Spinner({ className = 'w-5 h-5' }: { className?: string }) {
 
 function LangToggle({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => void }) {
   return (
-    <div style={{ position: 'fixed', top: 16, right: 16, zIndex: 9999, display: 'flex', alignItems: 'center', background: '#1a1208', border: '1px solid rgba(255,255,255,0.25)', borderRadius: 999, padding: 3, gap: 2, boxShadow: '0 2px 12px rgba(0,0,0,0.4)' }}>
+    <div role="group" aria-label="Language" className="fixed top-3 right-3 z-[9999] flex items-center gap-0.5 rounded-full border border-border bg-surface p-[3px] shadow-overlay">
       {(['en', 'es'] as Lang[]).map(l => (
         <button
           key={l}
           onClick={() => onChange(l)}
-          style={{
-            padding: '6px 12px',
-            borderRadius: 999,
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: 1,
-            textTransform: 'uppercase',
-            border: 'none',
-            cursor: 'pointer',
-            minHeight: 32,
-            minWidth: 36,
-            background: lang === l ? '#C9A84C' : 'transparent',
-            color: lang === l ? '#000' : 'rgba(255,255,255,0.6)',
-          }}>
+          aria-pressed={lang === l}
+          className={`min-h-[36px] min-w-[40px] rounded-full px-3 text-xs font-semibold uppercase tracking-[0.06em] transition-colors cursor-pointer ${S_FOCUS} ${
+            lang === l ? 'bg-salon-accent text-salon-on-accent' : 'text-ink-muted hover:text-ink'}`}>
           {l}
         </button>
       ))}
@@ -337,19 +354,19 @@ function SalonFooter({ org }: { org: Org }) {
   const hasSocial = !!(instagram || tiktok || telegram)
   const hasContact = !!(phone || address)
   return (
-    <footer className="bg-[#f5f0e8] border-t border-[#e8dfc9] mt-auto">
+    <footer className="bg-surface border-t border-border mt-auto">
       <div className="max-w-lg mx-auto px-6 py-10 text-center space-y-5">
-        <p className="font-serif text-[#C9A84C] font-bold tracking-wide">✂ {org.name}</p>
+        <p className="font-semibold text-ink">{org.name}</p>
         {hasContact && (
           <div className="flex flex-col items-center gap-2">
             {address && (
-              <a href={`https://maps.apple.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" className="text-[#9c8b7a] hover:text-[#1a1208] text-xs flex items-center gap-1.5 transition underline-offset-2 hover:underline">
+              <a href={`https://maps.apple.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" className={`text-ink-muted hover:text-ink text-sm flex items-center gap-1.5 transition-colors underline-offset-2 hover:underline rounded-check ${S_FOCUS}`}>
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 {address}
               </a>
             )}
             {phone && (
-              <a href={`tel:${phone}`} className="text-[#9c8b7a] hover:text-[#1a1208] text-xs flex items-center gap-1.5 transition">
+              <a href={`tel:${phone}`} className={`text-ink-muted hover:text-ink text-sm flex items-center gap-1.5 transition-colors rounded-check ${S_FOCUS}`}>
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.1 6.1l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
                 {phone}
               </a>
@@ -360,25 +377,25 @@ function SalonFooter({ org }: { org: Org }) {
           <div className="flex items-center justify-center gap-3">
             {instagram && (
               <a href={instagram} target="_blank" rel="noopener noreferrer" aria-label="Instagram"
-                className="w-10 h-10 rounded-full bg-[#e8dfc9] hover:bg-[#d4c9b8] flex items-center justify-center text-[#6b5744] hover:text-[#1a1208] transition active:scale-95">
+                className={`w-11 h-11 rounded-full border border-border bg-surface hover:bg-surface-hover flex items-center justify-center text-ink-secondary hover:text-ink transition-colors active:scale-95 ${S_FOCUS}`}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
               </a>
             )}
             {tiktok && (
               <a href={tiktok} target="_blank" rel="noopener noreferrer" aria-label="TikTok"
-                className="w-10 h-10 rounded-full bg-[#e8dfc9] hover:bg-[#d4c9b8] flex items-center justify-center text-[#6b5744] hover:text-[#1a1208] transition active:scale-95">
+                className={`w-11 h-11 rounded-full border border-border bg-surface hover:bg-surface-hover flex items-center justify-center text-ink-secondary hover:text-ink transition-colors active:scale-95 ${S_FOCUS}`}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1V9.01a6.33 6.33 0 00-.79-.05 6.34 6.34 0 00-6.34 6.34 6.34 6.34 0 006.34 6.34 6.34 6.34 0 006.33-6.34V8.69a8.16 8.16 0 004.77 1.52V6.76a4.85 4.85 0 01-1-.07z"/></svg>
               </a>
             )}
             {telegram && (
               <a href={telegram} target="_blank" rel="noopener noreferrer" aria-label="Telegram"
-                className="w-10 h-10 rounded-full bg-[#e8dfc9] hover:bg-[#d4c9b8] flex items-center justify-center text-[#6b5744] hover:text-[#1a1208] transition active:scale-95">
+                className={`w-11 h-11 rounded-full border border-border bg-surface hover:bg-surface-hover flex items-center justify-center text-ink-secondary hover:text-ink transition-colors active:scale-95 ${S_FOCUS}`}>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
               </a>
             )}
           </div>
         )}
-        <p className="text-[#b5a898] text-[10px] tracking-widest uppercase">Powered by Noble</p>
+        <p className="text-ink-muted text-xs">Powered by <span className="font-semibold">Noble</span></p>
       </div>
     </footer>
   )
@@ -386,20 +403,22 @@ function SalonFooter({ org }: { org: Org }) {
 
 function LoadingState() {
   return (
-    <main className="min-h-screen bg-[#f5f0e8]">
-      <div className="bg-[#1a1208] px-6 pt-14 pb-24 text-center">
-        <div className="animate-pulse space-y-3">
-          <div className="h-7 w-44 mx-auto rounded-full bg-white/10" />
-          <div className="h-4 w-28 mx-auto rounded-full bg-white/8" />
-          <div className="h-14 w-48 mx-auto mt-6 rounded-2xl bg-[#C9A84C]/25" />
+    <main className="min-h-screen bg-bg">
+      <div className="bg-surface border-b border-border">
+        <div className="h-28 bg-salon-accent-soft" />
+        <div className="max-w-lg mx-auto px-6 pb-8 -mt-9 text-center motion-safe:animate-pulse space-y-3">
+          <div className="w-[72px] h-[72px] mx-auto rounded-card bg-surface-muted border-4 border-surface" />
+          <div className="h-7 w-44 mx-auto rounded-full bg-surface-muted" />
+          <div className="h-4 w-28 mx-auto rounded-full bg-surface-muted" />
+          <div className="h-[52px] w-48 mx-auto mt-6 rounded-control bg-surface-muted" />
         </div>
       </div>
-      <div className="max-w-lg mx-auto px-4 -mt-8 space-y-3">
-        <div className="bg-white rounded-3xl p-5 shadow-sm">
-          <div className="animate-pulse space-y-3">
-            <div className="h-3 w-20 rounded-full bg-[#e0d8cc]" />
+      <div className="max-w-lg mx-auto px-4 pt-4 space-y-3">
+        <div className={`${S_CARD} p-5`}>
+          <div className="motion-safe:animate-pulse space-y-3">
+            <div className="h-3 w-20 rounded-full bg-surface-muted" />
             {[1,2,3].map(i => (
-              <div key={i} className="h-14 rounded-xl bg-[#f0ebe0]" />
+              <div key={i} className="h-14 rounded-control bg-surface-muted" />
             ))}
           </div>
         </div>
@@ -646,52 +665,55 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
 
   // ─── Done screen ──────────────────────────────────────────────────────────
   if (step === 'done') return (
-    <main className="min-h-screen bg-[#f5f0e8] flex flex-col">
-      <div className="bg-[#1a1208] px-6 py-5 text-center">
-        <p className="font-serif text-[#C9A84C] font-bold tracking-wide">✂ {org.name}</p>
+    <main className="min-h-screen bg-bg flex flex-col">
+      <div className="bg-surface border-b border-border px-6 py-4">
+        <div className="max-w-lg mx-auto flex items-center justify-center gap-2.5">
+          <SalonMark name={org.name} size="sm" />
+          <p className="font-semibold text-ink truncate">{org.name}</p>
+        </div>
       </div>
       <div className="flex-1 flex items-center justify-center px-4 py-12">
-        <div className="bg-white rounded-3xl p-8 max-w-sm w-full text-center shadow-md border border-[#e8dfc9]">
-          <div className="w-20 h-20 bg-green-50 rounded-full flex items-center justify-center mx-auto mb-5">
-            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2"><polyline points="20 6 9 17 4 12"/></svg>
+        <div className={`${S_CARD} p-6 sm:p-8 max-w-sm w-full text-center`}>
+          <div className="w-16 h-16 bg-success-soft text-success rounded-full flex items-center justify-center mx-auto mb-5">
+            <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
           </div>
-          <h1 className="text-2xl font-bold text-[#1a1208] mb-1">{t.youreBooked}</h1>
-          <p className="text-[#6b5744] text-sm mb-6">{t.lookForward}</p>
+          <h1 className="text-2xl font-semibold tracking-[-0.01em] text-ink mb-1">{t.youreBooked}</h1>
+          <p className="text-ink-muted text-sm mb-6">{t.lookForward}</p>
 
-          <div className="bg-[#f5f0e8] rounded-2xl p-5 text-sm text-left space-y-3 mb-6">
+          <div className="bg-surface-muted rounded-card p-5 text-sm text-left space-y-3 mb-6">
             <div className="flex justify-between items-center">
-              <span className="text-[#6b5744]">{t.specialist}</span>
-              <span className="font-semibold text-[#1a1208]">{selectedStaff?.name}</span>
+              <span className="text-ink-muted">{t.specialist}</span>
+              <span className="font-semibold text-ink">{selectedStaff?.name}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-[#6b5744]">{t.service}</span>
-              <span className="font-semibold text-[#1a1208]">{selectedService?.name}</span>
+              <span className="text-ink-muted">{t.service}</span>
+              <span className="font-semibold text-ink">{selectedService?.name}</span>
             </div>
-            <div className="h-px bg-[#e8dfc9]"/>
+            <div className="h-px bg-border"/>
             <div className="flex justify-between items-center">
-              <span className="text-[#6b5744]">{t.date}</span>
-              <span className="font-semibold text-[#1a1208]">
+              <span className="text-ink-muted">{t.date}</span>
+              <span className="font-semibold text-ink">
                 {selectedDate?.toLocaleDateString(t.locale, {weekday:'short',day:'numeric',month:'long'})}
               </span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-[#6b5744]">{t.time}</span>
-              <span className="font-bold text-[#C9A84C] text-base">{toAmPm(selectedTime ?? '')}</span>
+              <span className="text-ink-muted">{t.time}</span>
+              <span className="font-semibold text-salon-accent-ink text-base">{toAmPm(selectedTime ?? '')}</span>
             </div>
             <div className="flex justify-between items-center">
-              <span className="text-[#6b5744]">{t.price}</span>
-              <span className="font-bold text-[#1a1208]">${((selectedService?.price_cents ?? 0)/100).toFixed(0)}</span>
+              <span className="text-ink-muted">{t.price}</span>
+              <span className="font-semibold text-ink">${((selectedService?.price_cents ?? 0)/100).toFixed(0)}</span>
             </div>
           </div>
 
           {clientEmail && (
-            <p className="text-[#6b5744] text-xs mb-5 bg-[#f5f0e8] rounded-xl px-4 py-2.5">
+            <p className="text-ink-secondary text-sm mb-5 bg-surface-muted rounded-control px-4 py-2.5">
               {t.confirmationSent(clientEmail)}
             </p>
           )}
           <button
             onClick={resetBooking}
-            className="w-full bg-[#1a1208] text-[#C9A84C] font-bold py-3.5 rounded-2xl hover:bg-[#2d1f0d] transition min-h-[52px] text-sm tracking-wide active:scale-[0.98]">
+            className={`${S_BTN_PRIMARY} w-full h-[52px] text-[15px]`}>
             {t.bookAnother}
           </button>
         </div>
@@ -703,72 +725,75 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
   const isHero = step === 'hero'
 
   return (
-    <main className="min-h-screen bg-[#f5f0e8] flex flex-col">
+    <main className="min-h-screen bg-bg flex flex-col">
       <LangToggle lang={lang} onChange={setLang} />
 
       {/* ─── Header ─────────────────────────────────────────────────────── */}
-      <div className={`bg-[#1a1208] text-white transition-all ${isHero ? 'px-6 pt-14 pb-24' : 'px-6 py-5'}`}>
+      <div className={`bg-surface border-b border-border ${isHero ? 'pb-8' : 'pl-4 pr-28 py-2'}`}>
         {isHero ? (
-          <div className="max-w-lg mx-auto">
-            <div className="text-center">
-            <div className="inline-flex items-center gap-2 bg-white/10 text-[#C9A84C] text-xs font-medium px-3.5 py-1.5 rounded-full mb-5">
-              <span className="w-1.5 h-1.5 bg-[#C9A84C] rounded-full animate-pulse"/>
+          <div>
+            <div aria-hidden="true" className="h-28 sm:h-36 bg-salon-accent-soft" />
+            <div className="max-w-lg mx-auto px-6 -mt-9 text-center">
+            <SalonMark name={org.name} size="lg" />
+            <div className="inline-flex items-center gap-2 bg-surface-muted text-ink-secondary text-xs font-medium px-3 py-1 rounded-full mt-4 mb-3">
+              <span className="w-1.5 h-1.5 bg-success rounded-full"/>
               {t.onlineBooking}
             </div>
-            <h1 className="font-serif text-4xl sm:text-5xl font-bold mb-3 leading-tight">{org.name}</h1>
+            <h1 className="text-[28px] sm:text-[34px] leading-tight font-semibold tracking-[-0.02em] text-ink mb-2">{org.name}</h1>
             {org.address?.trim() && (
-              <a href={`https://maps.apple.com/?q=${encodeURIComponent(org.address.trim())}`} target="_blank" rel="noopener noreferrer" className="text-white/40 hover:text-white/70 text-sm mb-1 flex items-center justify-center gap-1.5 transition underline-offset-2 hover:underline">
+              <a href={`https://maps.apple.com/?q=${encodeURIComponent(org.address.trim())}`} target="_blank" rel="noopener noreferrer" className={`text-ink-muted hover:text-ink text-sm mb-1 flex w-fit mx-auto items-center justify-center gap-1.5 transition-colors underline-offset-2 hover:underline rounded-check ${S_FOCUS}`}>
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
                 {org.address.trim()}
               </a>
             )}
             {!hasStaff || !hasServices ? (
-              <div className="mt-6 bg-white/10 text-white/50 text-sm px-5 py-3.5 rounded-2xl inline-block">
+              <div className="mt-6 bg-surface-muted text-ink-secondary text-sm px-5 py-3.5 rounded-card inline-block">
                 {t.salonSetup}
               </div>
             ) : (
               <button
                 onClick={handleBookCTA}
-                className="mt-6 bg-[#C9A84C] text-black font-bold px-10 py-4 rounded-2xl hover:bg-[#e8d08a] transition text-base min-h-[56px] shadow-lg shadow-[#C9A84C]/30 active:scale-[0.97]">
+                className={`${S_BTN_PRIMARY} mt-6 w-full sm:w-auto h-[52px] px-10 text-[15px]`}>
                 {t.bookOnline}
               </button>
             )}
             </div>
           </div>
         ) : (
-          <div className="flex items-center justify-between max-w-lg mx-auto">
+          <div className="flex items-center gap-2 max-w-lg mx-auto min-h-[48px]">
             <button
               onClick={resetBooking}
-              className="text-white/40 hover:text-white transition p-1 -ml-1 min-h-[44px] min-w-[44px] flex items-center">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="15 18 9 12 15 6"/></svg>
+              aria-label={t.back}
+              className={`text-ink-secondary hover:text-ink hover:bg-surface-hover transition-colors rounded-control -ml-1 min-h-[44px] min-w-[44px] flex items-center justify-center ${S_FOCUS}`}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
-            <p className="font-serif text-[#C9A84C] font-bold tracking-wide">✂ {org.name}</p>
-            <div className="w-10"/>
+            <SalonMark name={org.name} size="sm" />
+            <p className="font-semibold text-ink truncate">{org.name}</p>
           </div>
         )}
       </div>
 
       {/* ─── Hero cards ─────────────────────────────────────────────────── */}
       {isHero && hasStaff && hasServices && (
-        <div className="max-w-lg mx-auto w-full px-4 -mt-10 pb-10 space-y-3">
+        <div className="max-w-lg mx-auto w-full px-4 pt-4 pb-10 space-y-3">
 
           {/* Services preview */}
-          <div className="bg-white rounded-3xl shadow-md border border-[#e8dfc9] overflow-hidden">
-            <div className="px-5 pt-5 pb-3 border-b border-[#f0e8dc]">
-              <p className="text-[11px] font-bold text-[#9c8b7a] uppercase tracking-widest">{t.services}</p>
+          <div className={`${S_CARD} overflow-hidden`}>
+            <div className="px-5 pt-4 pb-3 border-b border-border">
+              <h2 className={S_OVERLINE}>{t.services}</h2>
             </div>
-            <div className="divide-y divide-[#f5f0e8]">
+            <div className="divide-y divide-border">
               {services.slice(0,5).map(s => (
                 <button
                   key={s.id}
                   onClick={() => handleSelectService(s)}
-                  className="w-full flex items-center justify-between px-5 py-4 hover:bg-[#faf7f2] transition text-left active:bg-[#f5f0e8]">
+                  className={`w-full flex items-center justify-between px-5 py-4 min-h-[60px] hover:bg-surface-hover transition-colors text-left ${S_FOCUS} focus-visible:-outline-offset-2`}>
                   <div>
-                    <div className="font-semibold text-[#1a1208] text-sm">{s.name}</div>
-                    <div className="text-[#9c8b7a] text-xs mt-0.5">{s.duration_min} {t.min}</div>
+                    <div className="font-medium text-ink text-[15px]">{s.name}</div>
+                    <div className="text-ink-muted text-sm mt-0.5">{s.duration_min} {t.min}</div>
                   </div>
                   <div className="flex items-center gap-3 flex-none">
-                    <span className="font-bold text-[#1a1208]">${(s.price_cents/100).toFixed(0)}</span>
+                    <span className="font-semibold text-ink">${(s.price_cents/100).toFixed(0)}</span>
                     <ChevronRight />
                   </div>
                 </button>
@@ -776,7 +801,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
               {services.length > 5 && (
                 <button
                   onClick={handleBookCTA}
-                  className="w-full px-5 py-3.5 text-sm text-[#C9A84C] font-semibold hover:bg-[#faf7f2] transition text-center">
+                  className={`w-full px-5 py-3.5 min-h-[48px] text-sm text-salon-accent-ink font-semibold hover:bg-surface-hover transition-colors text-center ${S_FOCUS} focus-visible:-outline-offset-2`}>
                   {t.moreServices(services.length - 5)}
                 </button>
               )}
@@ -785,22 +810,22 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
 
           {/* Team preview */}
           {staff.length > 0 && (
-            <div className="bg-white rounded-3xl shadow-md border border-[#e8dfc9] overflow-hidden">
-              <div className="px-5 pt-5 pb-3 border-b border-[#f0e8dc]">
-                <p className="text-[11px] font-bold text-[#9c8b7a] uppercase tracking-widest">{t.ourTeam}</p>
+            <div className={`${S_CARD} overflow-hidden`}>
+              <div className="px-5 pt-4 pb-3 border-b border-border">
+                <h2 className={S_OVERLINE}>{t.ourTeam}</h2>
               </div>
               <div className="flex gap-3 md:gap-5 px-3 md:px-5 py-4 md:py-5 overflow-x-auto">
                 {staff.map(m => (
                   <button
                     key={m.id}
                     onClick={() => { handleSelectService(services[0] ?? services[0]); }}
-                    className="flex flex-col items-center gap-2 flex-none focus:outline-none">
+                    className={`flex flex-col items-center gap-2 flex-none rounded-control p-1 ${S_FOCUS}`}>
                     {m.avatar_url
-                      ? <Image src={avatarUrl(m.avatar_url)} alt={m.name} width={64} height={64} className="w-16 h-16 rounded-full object-cover border-2 border-[#e8dfc9]" />
+                      ? <Image src={avatarUrl(m.avatar_url)} alt={m.name} width={64} height={64} className="w-16 h-16 rounded-full object-cover border border-border" />
                       : <AvatarPlaceholder size={64} />
                     }
-                    <span className="text-xs font-semibold text-[#1a1208] whitespace-nowrap">{m.name.split(' ')[0]}</span>
-                    <span className="text-[10px] text-[#9c8b7a] -mt-1 whitespace-nowrap">{m.role}</span>
+                    <span className="text-sm font-medium text-ink whitespace-nowrap">{m.name.split(' ')[0]}</span>
+                    <span className="text-xs text-ink-muted -mt-1.5 whitespace-nowrap">{m.role}</span>
                   </button>
                 ))}
               </div>
@@ -810,10 +835,10 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
       )}
 
       {isHero && (!hasStaff || !hasServices) && (
-        <div className="max-w-lg mx-auto w-full px-4 -mt-10 pb-10">
-          <div className="bg-white rounded-3xl shadow-md border border-[#e8dfc9] p-10 text-center">
-            <p className="font-semibold text-[#1a1208] mb-1">{!hasStaff ? t.noStaff : t.noServices}</p>
-            <p className="text-[#9c8b7a] text-sm">{t.ownerWillAdd}</p>
+        <div className="max-w-lg mx-auto w-full px-4 pt-4 pb-10">
+          <div className={`${S_CARD} p-10 text-center`}>
+            <p className="font-semibold text-ink mb-1">{!hasStaff ? t.noStaff : t.noServices}</p>
+            <p className="text-ink-muted text-sm">{t.ownerWillAdd}</p>
           </div>
         </div>
       )}
@@ -831,7 +856,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                 <div
                   key={s}
                   className={`flex-1 h-1 rounded-full transition-all duration-300 ${
-                    step === s ? 'bg-[#C9A84C]' : currentIdx > i ? 'bg-[#1a1208]' : 'bg-[#d4c9b8]'
+                    step === s ? 'bg-salon-accent' : currentIdx > i ? 'bg-ink-muted' : 'bg-cloud-300'
                   }`}
                 />
               )
@@ -840,18 +865,18 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
 
           {/* Summary bar */}
           {(selectedStaff || selectedService || selectedTime) && (
-            <div className="bg-white border border-[#e8dfc9] rounded-2xl px-4 py-3 mb-5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
+            <div className={`${S_CARD} px-4 py-3 mb-5 flex flex-wrap gap-x-3 gap-y-1 text-sm`}>
               {selectedService && (
-                <span className="font-semibold text-[#1a1208]">{selectedService.name}</span>
+                <span className="font-semibold text-ink">{selectedService.name}</span>
               )}
               {selectedService && (
-                <span className="text-[#C9A84C] font-bold">${(selectedService.price_cents/100).toFixed(0)}</span>
+                <span className="text-salon-accent-ink font-semibold">${(selectedService.price_cents/100).toFixed(0)}</span>
               )}
               {selectedStaff && (
-                <span className="text-[#6b5744]">· {selectedStaff.name}</span>
+                <span className="text-ink-muted">· {selectedStaff.name}</span>
               )}
               {selectedDate && selectedTime && (
-                <span className="text-[#6b5744]">· <strong className="text-[#1a1208]">{selectedDate.toLocaleDateString(t.locale,{day:'numeric',month:'short'})} at {toAmPm(selectedTime)}</strong></span>
+                <span className="text-ink-muted">· <strong className="font-semibold text-ink">{selectedDate.toLocaleDateString(t.locale,{day:'numeric',month:'short'})} at {toAmPm(selectedTime)}</strong></span>
               )}
             </div>
           )}
@@ -860,21 +885,21 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
           {step === 'service' && (
             <section>
               <div className="mb-5">
-                <h2 className="text-xl font-bold text-[#1a1208]">{t.chooseService}</h2>
-                <p className="text-sm text-[#9c8b7a] mt-0.5">{t.serviceSubtitle}</p>
+                <h2 className={S_H2}>{t.chooseService}</h2>
+                <p className={S_SUB}>{t.serviceSubtitle}</p>
               </div>
               <div className="space-y-2">
                 {services.map(s => (
                   <button
                     key={s.id}
                     onClick={() => handleSelectService(s)}
-                    className="w-full bg-white rounded-2xl px-5 py-4 flex items-center justify-between border-2 border-transparent hover:border-[#C9A84C] shadow-sm hover:shadow-md transition active:scale-[0.99]">
+                    className={`${S_OPTION} px-4 py-3.5 min-h-[64px] flex items-center justify-between`}>
                     <div className="text-left">
-                      <div className="font-semibold text-[#1a1208]">{s.name}</div>
-                      <div className="text-[#9c8b7a] text-xs mt-0.5">{s.duration_min} {t.min}</div>
+                      <div className="font-medium text-ink text-[15px]">{s.name}</div>
+                      <div className="text-ink-muted text-sm mt-0.5">{s.duration_min} {t.min}</div>
                     </div>
                     <div className="flex items-center gap-3 flex-none">
-                      <span className="font-bold text-[#1a1208] text-base">${(s.price_cents/100).toFixed(0)}</span>
+                      <span className="font-semibold text-ink text-base">${(s.price_cents/100).toFixed(0)}</span>
                       <ChevronRight />
                     </div>
                   </button>
@@ -882,7 +907,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
               </div>
               <button
                 onClick={resetBooking}
-                className="mt-5 text-sm text-[#9c8b7a] hover:text-[#1a1208] transition px-1 py-2 min-h-[44px]">
+                className={`mt-5 ${S_BACK}`}>
                 {t.back}
               </button>
             </section>
@@ -892,22 +917,22 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
           {step === 'staff' && (
             <section>
               <div className="mb-5">
-                <h2 className="text-xl font-bold text-[#1a1208]">{t.chooseSpecialist}</h2>
-                <p className="text-sm text-[#9c8b7a] mt-0.5">{t.specialistSubtitle}</p>
+                <h2 className={S_H2}>{t.chooseSpecialist}</h2>
+                <p className={S_SUB}>{t.specialistSubtitle}</p>
               </div>
               <div className="space-y-2">
                 {staff.map(m => (
                   <button
                     key={m.id}
                     onClick={() => handleSelectStaff(m)}
-                    className="w-full bg-white rounded-2xl px-5 py-4 flex items-center gap-4 border-2 border-transparent hover:border-[#C9A84C] shadow-sm hover:shadow-md transition active:scale-[0.99]">
+                    className={`${S_OPTION} px-4 py-3 flex items-center gap-4`}>
                     {m.avatar_url
-                      ? <Image src={avatarUrl(m.avatar_url)} alt={m.name} width={56} height={56} className="w-14 h-14 rounded-full object-cover flex-none border-2 border-[#e8dfc9]" />
+                      ? <Image src={avatarUrl(m.avatar_url)} alt={m.name} width={56} height={56} className="w-14 h-14 rounded-full object-cover flex-none border border-border" />
                       : <AvatarPlaceholder size={56} />
                     }
                     <div className="flex-1 text-left">
-                      <div className="font-semibold text-[#1a1208]">{m.name}</div>
-                      <div className="text-[#9c8b7a] text-xs mt-0.5">{m.role}</div>
+                      <div className="font-medium text-ink text-[15px]">{m.name}</div>
+                      <div className="text-ink-muted text-sm mt-0.5">{m.role}</div>
                     </div>
                     <ChevronRight />
                   </button>
@@ -915,7 +940,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
               </div>
               <button
                 onClick={() => setStep('service')}
-                className="mt-5 text-sm text-[#9c8b7a] hover:text-[#1a1208] transition px-1 py-2 min-h-[44px]">
+                className={`mt-5 ${S_BACK}`}>
                 {t.back}
               </button>
             </section>
@@ -925,8 +950,8 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
           {step === 'time' && (
             <section>
               <div className="mb-5">
-                <h2 className="text-xl font-bold text-[#1a1208]">{t.pickDateTime}</h2>
-                <p className="text-sm text-[#9c8b7a] mt-0.5">
+                <h2 className={S_H2}>{t.pickDateTime}</h2>
+                <p className={S_SUB}>
                   {selectedStaff ? t.withSpecialist(selectedStaff.name) : t.chooseWhen}
                 </p>
               </div>
@@ -942,18 +967,19 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                       key={d.toISOString()}
                       onClick={() => { if (!unavail) handleSelectDate(d) }}
                       disabled={unavail}
-                      className={`flex-none flex flex-col items-center px-3 py-2.5 rounded-2xl border-2 transition min-w-[54px] active:scale-[0.96] ${
+                      aria-pressed={isSel}
+                      className={`flex-none flex flex-col items-center justify-center px-3 py-2 rounded-control border transition-colors duration-150 min-w-[56px] min-h-[64px] active:scale-[0.96] ${S_FOCUS} ${
                         unavail
-                          ? 'border-[#e8dfc9] bg-[#f5f0e8] opacity-35 cursor-not-allowed'
+                          ? 'border-border bg-surface-muted text-ink-muted opacity-50 cursor-not-allowed line-through'
                           : isSel
-                            ? 'border-[#C9A84C] bg-[#1a1208] text-white shadow-md'
-                            : 'border-[#d4c9b8] bg-white text-[#1a1208] hover:border-[#C9A84C] shadow-sm'
+                            ? 'border-salon-accent bg-salon-accent text-salon-on-accent'
+                            : 'border-border-control bg-surface text-ink hover:border-salon-accent'
                       }`}>
-                      <span className={`text-[10px] font-semibold uppercase tracking-wide ${isSel ? 'text-[#C9A84C]' : 'text-[#9c8b7a]'}`}>
+                      <span className={`text-[11px] font-medium uppercase tracking-[0.04em] ${isSel ? 'text-salon-on-accent' : 'text-ink-muted'}`}>
                         {d.toLocaleDateString(t.locale, {weekday:'short'})}
                       </span>
-                      <span className="font-bold text-sm mt-0.5">{d.getDate()}</span>
-                      {isToday && !isSel && <span className="text-[8px] text-[#C9A84C] font-semibold mt-0.5">{t.today}</span>}
+                      <span className="font-semibold text-base leading-5 mt-0.5">{d.getDate()}</span>
+                      {isToday && !isSel && <span className="text-[10px] leading-3 text-salon-accent-ink font-semibold mt-0.5">{t.today}</span>}
                     </button>
                   )
                 })}
@@ -961,22 +987,22 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
 
               {/* Slot area */}
               {!selectedDate ? (
-                <div className="bg-white rounded-2xl p-6 text-center shadow-sm border border-[#e8dfc9]">
-                  <p className="text-sm text-[#9c8b7a]">{t.selectDate}</p>
+                <div className={`${S_CARD} p-6 text-center`}>
+                  <p className="text-sm text-ink-muted">{t.selectDate}</p>
                 </div>
               ) : slotsLoading ? (
-                <div className="bg-white rounded-2xl p-8 text-center shadow-sm border border-[#e8dfc9]">
+                <div className={`${S_CARD} p-8 text-center`}>
                   <Spinner className="w-6 h-6 mx-auto" />
-                  <p className="text-xs text-[#9c8b7a] mt-3">{t.loadingAvail}</p>
+                  <p className="text-sm text-ink-muted mt-3">{t.loadingAvail}</p>
                 </div>
               ) : allSlots.length === 0 ? (
-                <div className="bg-white rounded-2xl p-6 text-center shadow-sm border border-[#e8dfc9] space-y-1">
-                  <p className="font-semibold text-[#1a1208] text-sm">{t.noOpenings}</p>
-                  <p className="text-xs text-[#9c8b7a]">{t.tryDifferent}</p>
+                <div className={`${S_CARD} p-6 text-center space-y-1`}>
+                  <p className="font-semibold text-ink text-sm">{t.noOpenings}</p>
+                  <p className="text-sm text-ink-muted">{t.tryDifferent}</p>
                 </div>
               ) : (
                 <>
-                  <p className="text-xs text-[#9c8b7a] mb-3 font-medium">
+                  <p className="text-sm text-ink-muted mb-3">
                     {freeCount > 0 ? t.openings(freeCount) : t.allTaken}
                   </p>
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
@@ -985,19 +1011,19 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                         <div
                           key={time}
                           aria-disabled="true"
-                          style={{ background:'#c8bfb0', color:'#8a8078', borderColor:'#b8b0a4', boxShadow:'none' }}
-                          className="flex flex-col items-center justify-center gap-0.5 py-2 rounded-xl text-sm font-semibold border min-h-[52px] select-none">
-                          <span style={{ textDecoration:'line-through' }}>{toAmPm(time)}</span>
-                          <span style={{ fontSize:'10px', fontWeight:'400', letterSpacing:'0.05em', lineHeight:'1' }}>{t.unavailable}</span>
+                          className="slot-booked flex flex-col items-center justify-center gap-0.5 py-2 rounded-slot text-sm font-medium border min-h-[52px] select-none">
+                          <span>{toAmPm(time)}</span>
+                          <span className="text-[10px] font-normal leading-none tracking-[0.02em]">{t.unavailable}</span>
                         </div>
                       ) : (
                         <button
                           key={time}
                           onClick={() => setSelectedTime(time)}
-                          className={`flex flex-col items-center justify-center gap-0.5 py-2 rounded-xl text-sm font-semibold border transition min-h-[52px] ${
+                          aria-pressed={selectedTime === time}
+                          className={`flex flex-col items-center justify-center gap-0.5 py-2 rounded-slot text-sm font-medium border transition-colors duration-150 min-h-[52px] active:scale-[0.96] ${S_FOCUS} ${
                             selectedTime === time
-                              ? 'border-[#C9A84C] bg-[#C9A84C] text-black shadow-md active:scale-[0.96]'
-                              : 'border-[#d4c9b8] bg-white text-[#1a1208] hover:border-[#C9A84C] shadow-sm active:scale-[0.96]'
+                              ? 'border-salon-accent bg-salon-accent text-salon-on-accent font-semibold'
+                              : 'border-border-control bg-surface text-ink hover:border-salon-accent'
                           }`}>
                           <span>{toAmPm(time)}</span>
                         </button>
@@ -1010,13 +1036,13 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
               <div className="flex items-center justify-between mt-6">
                 <button
                   onClick={() => setStep(staff.length === 1 ? 'service' : 'staff')}
-                  className="text-sm text-[#9c8b7a] hover:text-[#1a1208] transition px-1 py-2 min-h-[44px]">
+                  className={S_BACK}>
                   {t.back}
                 </button>
                 {selectedDate && selectedTime && !slotsLoading && (
                   <button
                     onClick={() => setStep('confirm')}
-                    className="bg-[#C9A84C] text-black font-bold px-7 py-3 rounded-2xl hover:bg-[#e8d08a] transition min-h-[44px] shadow-md shadow-[#C9A84C]/20 active:scale-[0.97]">
+                    className={`${S_BTN_PRIMARY} h-12 px-7 text-[15px]`}>
                     {t.continue}
                   </button>
                 )}
@@ -1028,35 +1054,35 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
           {step === 'confirm' && (
             <section>
               <div className="mb-5">
-                <h2 className="text-xl font-bold text-[#1a1208]">{t.confirmBooking}</h2>
-                <p className="text-sm text-[#9c8b7a] mt-0.5">{t.confirmSubtitle}</p>
+                <h2 className={S_H2}>{t.confirmBooking}</h2>
+                <p className={S_SUB}>{t.confirmSubtitle}</p>
               </div>
 
               {/* Booking summary card */}
-              <div className="bg-white rounded-2xl border border-[#e8dfc9] shadow-sm p-5 mb-5">
+              <div className={`${S_CARD} p-5 mb-5`}>
                 <div className="space-y-3 text-sm">
                   <div className="flex justify-between items-center">
-                    <span className="text-[#9c8b7a]">{t.specialist}</span>
-                    <span className="font-semibold text-[#1a1208]">{selectedStaff?.name}</span>
+                    <span className="text-ink-muted">{t.specialist}</span>
+                    <span className="font-semibold text-ink">{selectedStaff?.name}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-[#9c8b7a]">{t.service}</span>
-                    <span className="font-semibold text-[#1a1208]">{selectedService?.name}</span>
+                    <span className="text-ink-muted">{t.service}</span>
+                    <span className="font-semibold text-ink">{selectedService?.name}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-[#9c8b7a]">{t.price}</span>
-                    <span className="font-bold text-[#1a1208]">${((selectedService?.price_cents ?? 0)/100).toFixed(0)}</span>
+                    <span className="text-ink-muted">{t.price}</span>
+                    <span className="font-semibold text-ink">${((selectedService?.price_cents ?? 0)/100).toFixed(0)}</span>
                   </div>
-                  <div className="h-px bg-[#f0e8dc]"/>
+                  <div className="h-px bg-border"/>
                   <div className="flex justify-between items-center">
-                    <span className="text-[#9c8b7a]">{t.date}</span>
-                    <span className="font-semibold text-[#1a1208]">
+                    <span className="text-ink-muted">{t.date}</span>
+                    <span className="font-semibold text-ink">
                       {selectedDate?.toLocaleDateString(t.locale, {weekday:'short',day:'numeric',month:'long'})}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-[#9c8b7a]">{t.time}</span>
-                    <span className="font-bold text-[#C9A84C] text-base">{toAmPm(selectedTime ?? '')}</span>
+                    <span className="text-ink-muted">{t.time}</span>
+                    <span className="font-semibold text-salon-accent-ink text-base">{toAmPm(selectedTime ?? '')}</span>
                   </div>
                 </div>
               </div>
@@ -1064,8 +1090,8 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
               {/* Contact fields */}
               <div className="space-y-4 mb-5">
                 <div>
-                  <label htmlFor="client-name" className="block text-sm font-semibold text-[#1a1208] mb-2">
-                    {t.yourName} <span className="text-red-500 font-normal">*</span>
+                  <label htmlFor="client-name" className={S_LABEL}>
+                    {t.yourName} <span className="text-danger font-normal" aria-hidden="true">*</span>
                   </label>
                   <input
                     id="client-name"
@@ -1074,20 +1100,20 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                     onChange={e => setName(e.target.value)}
                     autoComplete="name"
                     placeholder={t.namePlaceholder}
-                    className="w-full border border-[#c8bfb0] rounded-2xl px-4 py-3.5 text-sm text-[#1a1208] outline-none focus:border-[#C9A84C] focus:ring-2 focus:ring-[#C9A84C]/15 bg-white placeholder-[#b5a898] min-h-[52px] transition"
+                    className={S_INPUT}
                   />
                 </div>
                 <div>
-                  <label htmlFor="client-phone" className="block text-sm font-semibold text-[#1a1208] mb-2">
-                    {t.phone} <span className="text-red-500 font-normal">*</span>
+                  <label htmlFor="client-phone" className={S_LABEL}>
+                    {t.phone} <span className="text-danger font-normal" aria-hidden="true">*</span>
                   </label>
-                  <div className={`flex rounded-2xl border bg-white overflow-hidden transition ${
-                    phoneError ? 'border-red-400' : 'border-[#c8bfb0] focus-within:border-[#C9A84C] focus-within:ring-2 focus-within:ring-[#C9A84C]/15'
+                  <div className={`flex rounded-control border bg-surface overflow-hidden transition-colors ${
+                    phoneError ? 'border-danger' : 'border-border-control focus-within:border-salon-accent-ink'
                   }`}>
                     <select
                       value={countryCode}
                       onChange={e => setCountryCode(e.target.value)}
-                      className="bg-[#f5f0e8] border-r border-[#e8dfc9] px-2.5 text-sm text-[#1a1208] outline-none cursor-pointer min-h-[52px] flex-none"
+                      className="bg-surface-muted border-r border-border px-2.5 text-[15px] text-ink cursor-pointer min-h-[52px] flex-none focus-visible:-outline-offset-2"
                       aria-label="Country code"
                     >
                       {COUNTRIES.map(c => (
@@ -1101,14 +1127,15 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                       onChange={e => { setPhoneLocal(e.target.value); if (phoneError) setPhoneError('') }}
                       autoComplete="tel-national"
                       placeholder="555 000 0000"
-                      className="flex-1 px-4 py-3.5 text-sm text-[#1a1208] outline-none bg-transparent placeholder-[#b5a898] min-h-[52px]"
+                      aria-invalid={phoneError ? true : undefined}
+                      className="flex-1 min-w-0 px-4 text-[15px] text-ink bg-transparent placeholder:text-ink-muted min-h-[52px] focus-visible:-outline-offset-2"
                     />
                   </div>
-                  {phoneError && <p className="text-red-500 text-xs mt-1.5">{phoneError}</p>}
+                  {phoneError && <p className="text-danger text-sm mt-1.5">{phoneError}</p>}
                 </div>
                 <div>
-                  <label htmlFor="client-email" className="block text-sm font-semibold text-[#1a1208] mb-2">
-                    {t.email} <span className="text-[#9c8b7a] font-normal text-xs">{t.emailOptional}</span>
+                  <label htmlFor="client-email" className={S_LABEL}>
+                    {t.email} <span className="text-ink-muted font-normal text-sm">{t.emailOptional}</span>
                   </label>
                   <input
                     id="client-email"
@@ -1117,7 +1144,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                     onChange={e => setClientEmail(e.target.value)}
                     autoComplete="email"
                     placeholder={t.emailPlaceholder}
-                    className="w-full border border-[#c8bfb0] rounded-2xl px-4 py-3.5 text-sm text-[#1a1208] outline-none focus:border-[#C9A84C] focus:ring-2 focus:ring-[#C9A84C]/15 bg-white placeholder-[#b5a898] min-h-[52px] transition"
+                    className={S_INPUT}
                   />
                 </div>
 
@@ -1126,20 +1153,20 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                     type="checkbox"
                     checked={smsConsent}
                     onChange={e => setSmsConsent(e.target.checked)}
-                    className="mt-0.5 w-4 h-4 rounded border-[#c8bfb0] accent-[#C9A84C] flex-none cursor-pointer"
+                    className="mt-0.5 w-5 h-5 rounded-check border-border-control accent-salon-accent flex-none cursor-pointer"
                   />
-                  <span className="text-xs text-[#6b5744] leading-relaxed">{t.smsConsent}</span>
+                  <span className="text-sm text-ink-secondary leading-relaxed">{t.smsConsent}</span>
                 </label>
 
-                <div className="flex items-center gap-2 text-xs text-[#9c8b7a] bg-[#f5f0e8] border border-[#e8dfc9] rounded-xl px-3 py-2.5">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A84C" strokeWidth="2" className="flex-none"><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                <div className="flex items-center gap-2 text-sm text-ink-secondary bg-surface-muted rounded-control px-3 py-2.5">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" className="flex-none text-ink-muted" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
                   <span>{t.emailNotice}</span>
                 </div>
               </div>
 
               <div role="alert" aria-live="assertive">
                 {error && (
-                  <div className="text-red-700 text-sm mb-4 bg-red-50 border border-red-200 px-4 py-3 rounded-2xl">
+                  <div className="text-danger text-sm mb-4 bg-danger-soft border border-danger/30 px-4 py-3 rounded-card">
                     {error}
                   </div>
                 )}
@@ -1149,14 +1176,14 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                 <button
                   onClick={handleConfirm}
                   disabled={submitting}
-                  className="w-full bg-[#C9A84C] text-black font-bold py-4 rounded-2xl hover:bg-[#e8d08a] transition min-h-[56px] text-base disabled:opacity-50 active:scale-[0.98] shadow-lg shadow-[#C9A84C]/20">
+                  className={`${S_BTN_PRIMARY} w-full h-[52px] text-[15px]`}>
                   {submitting
                     ? <span className="flex items-center justify-center gap-2"><Spinner className="w-4 h-4" />{t.bookingProgress}</span>
                     : t.confirmBtn}
                 </button>
                 <button
                   onClick={() => setStep('time')}
-                  className="w-full text-sm text-[#9c8b7a] hover:text-[#1a1208] py-2 min-h-[44px] transition hover:underline">
+                  className={`w-full ${S_BACK}`}>
                   {t.back}
                 </button>
               </div>

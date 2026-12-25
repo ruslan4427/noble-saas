@@ -95,6 +95,7 @@
   --color-salon-on-accent: var(--nb-salon-on-accent);
   --color-salon-accent-ink: var(--nb-salon-accent-ink);
   --color-salon-accent-soft: var(--nb-salon-accent-soft);
+  --color-salon-accent-hover: var(--nb-salon-accent-hover);
   /* radii by role (artifact radius-xs…xl); named so they do not change Tailwind's rounded-sm…xl */
   --radius-check: 6px;    /* radius-xs: checkbox, small badge, tooltip */
   --radius-slot: 8px;     /* radius-sm: time slots, small buttons, menu items */
@@ -144,6 +145,7 @@
   --nb-salon-on-accent: var(--nb-white);
   --nb-salon-accent-ink: var(--nb-slate-950);
   --nb-salon-accent-soft: #e8e9eb;
+  --nb-salon-accent-hover: color-mix(in oklab, var(--nb-salon-accent) 88%, var(--nb-salon-on-accent));
   --nb-staff-1: #a8862f;
   --nb-staff-2: #2f7f73;
   --nb-staff-3: #b5532f;
@@ -267,11 +269,18 @@ body {
   animation: fade-in 0.2s ease-out;
 }
 
+/* Salon page root (spec 002, stage 6). The page sets the four --nb-salon-* vars inline from
+   brand_color; hover and the focus ring are derived here so they follow those overrides. */
+.nb-salon {
+  --nb-salon-accent-hover: color-mix(in oklab, var(--nb-salon-accent) 88%, var(--nb-salon-on-accent));
+  --nb-focus-ring: var(--nb-salon-accent-ink);
+}
+
 /* Unavailable booking slots — !important overrides WebView (Instagram/Telegram) UA defaults */
 .slot-booked {
-  background: #c8bfb0 !important;
-  color: #8a8078 !important;
-  border-color: #b8b0a4 !important;
+  background: var(--nb-cloud-200) !important;
+  color: var(--nb-slate-600) !important;
+  border-color: var(--nb-cloud-300) !important;
   pointer-events: none !important;
   cursor: default !important;
   box-shadow: none !important;

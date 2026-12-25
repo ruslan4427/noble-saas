@@ -49,15 +49,17 @@ visible focus) · reduced-motion check (macOS "Reduce motion" on) · Ruslan's "y
 - Risk: size (≈ 3,100 lines). Mitigation: two commits, reviewed separately.
 
 ## PR 6 · Salon page
-- [ ] Ruslan runs `organizations_brand.sql` STEP 0 (send output) → STEP 1 → STEP 2
-- [ ] `salon-accent.ts` + tests: on-accent choice, ≥ 4.5:1 for on-accent and ink on white/cloud-100/soft, empty/invalid input → the Noble system default (graphite), 3 reference colours (gold, red, blue) match the artifact values
-- [ ] `page.tsx`: select `brand_color, logo_url, cover_url`; inline `--salon-*` on the root with `nb-salon`
-- [ ] `SalonClient.tsx`: classes only; frozen functions untouched (diff reviewed for them)
-- [ ] Dashboard settings: accent picker (presets + hex), live preview with auto text colour, logo and cover upload
+- [ ] Ruslan runs `organizations_brand.sql` STEP 0 (send output) → STEP 1 → STEP 2 (any time: the code works with or without the columns)
+- [x] `salon-accent.ts` + tests: on-accent choice, ≥ 4.5:1 for on-accent and ink on white/cloud-100/soft, empty/invalid input → the Noble system default (graphite), 3 reference colours (gold, red, blue) match the artifact values
+- [x] `page.tsx`: reads `brand_color` in a separate query (missing column or invalid value → Noble default); inline `--nb-salon-*` on the `nb-salon` root. `logo_url`/`cover_url` display → 6b (needs Storage + image domains)
+- [x] `SalonClient.tsx`: classes only; frozen functions untouched (diff reviewed for them)
+- [ ] **6b** Dashboard settings: accent picker (presets + hex), live preview with auto text colour, logo and cover upload. Deferred: it writes a column that does not exist until the SQL runs
 - [ ] CI grep: no new hex in `src/app`, `src/components` (Lexora/FieldMark excluded)
 - Check: book on the preview for 3 salons with different colours; Instagram in-app browser (WebView) and Safari iOS; `slot-booked` still unclickable
 - Risk: a barber picks an unreadable colour → handled by the auto text colour and ink; Risk: Storage policy too open → STEP 0 checks bucket policies first.
 - Rollback: revert the PR; SQL ROLLBACK only if the columns are still empty.
+
+- [x] `/api/stripe/cancel` + `checkout`: no 500 on a missing/malformed body (session first → 401, then 400), with tests
 
 ## Not in this spec
 - Email templates (`src/lib/email.ts`) — follow-up spec.
