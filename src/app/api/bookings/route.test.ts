@@ -21,6 +21,12 @@ const notify = vi.fn()
 vi.mock('@/lib/booking/notify', () => ({ notifyNewBooking: (...a: unknown[]) => notify(...a) }))
 vi.mock('next/server', async (orig) => ({ ...(await orig<typeof import('next/server')>()), after: (fn: () => void) => fn() }))
 
+const allowMock = vi.fn(async () => true)
+vi.mock('@/lib/rate-limit', () => ({
+  allow: () => allowMock(), clientIp: () => '203.0.113.5',
+  tooMany: () => Response.json({ code: 'RATE_LIMITED' }, { status: 429 }),
+}))
+
 import { POST } from './route'
 
 const body = {
@@ -79,6 +85,12 @@ describe('POST /api/bookings', () => {
     const res = await call({ ...body, date: futureDate() })
     expect(res.status).toBe(409)
     expect(notify).not.toHaveBeenCalled()
+  })
+
+  it('returns 429 when rate limited, without touching the database', async () => {
+    allowMock.mockResolvedValueOnce(false)
+    expect((await call({ ...body, date: futureDate() })).status).toBe(429)
+    expect(db.inserted).toHaveLength(0)
   })
 
   it('rejects past slots and invalid input', async () => {

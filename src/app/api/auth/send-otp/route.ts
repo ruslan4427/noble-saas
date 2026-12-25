@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-server'
 import { Resend } from 'resend'
 import { randomInt } from 'crypto'
+import { allow, clientIp, tooMany } from '@/lib/rate-limit'
 
 
 export async function POST(req: NextRequest) {
@@ -9,6 +10,11 @@ export async function POST(req: NextRequest) {
   if (typeof email !== 'string' || typeof userId !== 'string' || !email || !userId) {
     return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
   }
+
+  if (!(await allow([
+    { scope: 'otp:email', value: email,         limit: 5,  windowSeconds: 3600 },
+    { scope: 'otp:ip',    value: clientIp(req), limit: 20, windowSeconds: 3600 },
+  ]))) return tooMany()
 
   // The code is tied to userId, so userId must really be the account with this email.
   const { data: target } = await supabaseAdmin.auth.admin.getUserById(userId)

@@ -1,13 +1,16 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-server'
+import { findUserIdByEmail } from '@/lib/auth-users'
+import { allow, clientIp, tooMany } from '@/lib/rate-limit'
 
 export async function POST(req: NextRequest) {
   const { email, password, name } = await req.json()
   if (!email || !password) return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
+  if (!(await allow([{ scope: 'signup:ip', value: clientIp(req), limit: 10, windowSeconds: 3600 }]))) return tooMany()
 
   // Check if user already exists
-  const { data: listData } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 })
-  const existing = listData?.users?.find((u: { email?: string }) => u.email === email)
+  const existingId = await findUserIdByEmail(email)
+  const existing = existingId ? { id: existingId } : null
 
   if (existing) {
     const { data: org } = await supabaseAdmin

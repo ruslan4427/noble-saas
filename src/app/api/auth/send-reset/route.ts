@@ -1,18 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-server'
+import { findUserIdByEmail } from '@/lib/auth-users'
 import { Resend } from 'resend'
 import { randomBytes } from 'crypto'
+import { allow, clientIp, tooMany } from '@/lib/rate-limit'
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.noblelink.app'
 
 export async function POST(req: NextRequest) {
   const { email } = await req.json()
-  if (!email) return NextResponse.json({ error: 'Email required' }, { status: 400 })
+  if (!email || typeof email !== 'string') return NextResponse.json({ error: 'Email required' }, { status: 400 })
+  if (!(await allow([
+    { scope: 'reset:email', value: email,         limit: 3,  windowSeconds: 3600 },
+    { scope: 'reset:ip',    value: clientIp(req), limit: 10, windowSeconds: 3600 },
+  ]))) return tooMany()
 
   // Look up user — always return success to avoid leaking account existence
-  const { data: { users } } = await supabaseAdmin.auth.admin.listUsers({ perPage: 1000 })
-  const user = users.find(u => u.email === email)
-  if (!user) return NextResponse.json({ success: true })
+  const userId = await findUserIdByEmail(email)
+  if (!userId) return NextResponse.json({ success: true })
+  const user = { id: userId }
 
   const token = randomBytes(32).toString('hex')
   const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString() // 1h

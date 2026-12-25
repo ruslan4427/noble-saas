@@ -5,6 +5,7 @@ import { validateBookingSlot } from '@/lib/booking-validation'
 import { BookingRequest, slotTimes, isSlotConflict } from '@/lib/booking/request'
 import { notifyNewBooking } from '@/lib/booking/notify'
 import { logger } from '@/lib/logger'
+import { allow, clientIp, tooMany } from '@/lib/rate-limit'
 
 // The only way to create a booking from the public page (spec 001).
 // Everything except the visitor's own details is taken from the database:
@@ -20,6 +21,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ code: 'INVALID_DATA', error: 'Please check your details.' }, { status: 400 })
   }
   const d = parsed.data
+
+  if (!(await allow([
+    { scope: 'book:ip',    value: clientIp(req),  limit: 10, windowSeconds: 600 },
+    { scope: 'book:phone', value: d.client_phone, limit: 5,  windowSeconds: 86400 },
+  ]))) return tooMany()
 
   const [orgRes, masterRes, serviceRes] = await Promise.all([
     supabaseAdmin.from('organizations').select('id, timezone').eq('id', d.org_id).maybeSingle(),

@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-server'
+import { allow, clientIp, tooMany } from '@/lib/rate-limit'
 
 export async function POST(req: NextRequest) {
   const { email, token, password } = await req.json()
   if (!email || !token || !password) return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
+  if (!(await allow([{ scope: 'resetpw:ip', value: clientIp(req), limit: 20, windowSeconds: 3600 }]))) return tooMany()
   // Reset links carry a 64-hex token; 6-digit signup codes live in the same table and must not work here.
   if (typeof token !== 'string' || !/^[0-9a-f]{64}$/.test(token)) {
     return NextResponse.json({ error: 'Invalid or expired link' }, { status: 400 })
