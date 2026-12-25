@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase'
 import { toAmPm } from '@/lib/time'
+import { STATUS_STYLE, ACTION_STYLE } from '@/components/status'
 
 interface Booking {
   id: string
@@ -27,23 +28,23 @@ interface Props {
 
 // ── Status config ──────────────────────────────────────────────────────────
 const STATUS_CONFIG: Record<string, { label: string; style: string }> = {
-  pending:   { label: 'Pending',   style: 'bg-yellow-500/10 border-yellow-500/30 text-yellow-400' },
-  confirmed: { label: 'Confirmed', style: 'bg-green-500/10 border-green-500/30 text-green-400' },
-  completed: { label: 'Completed', style: 'bg-blue-500/10 border-blue-500/30 text-blue-400' },
-  cancelled: { label: 'Cancelled', style: 'bg-red-500/10 border-red-500/30 text-red-400' },
-  no_show:   { label: 'No-show',   style: 'bg-orange-500/10 border-orange-500/30 text-orange-400' },
+  pending:   { label: 'Pending',   style: STATUS_STYLE.pending.chip },
+  confirmed: { label: 'Confirmed', style: STATUS_STYLE.confirmed.chip },
+  completed: { label: 'Completed', style: STATUS_STYLE.completed.chip },
+  cancelled: { label: 'Cancelled', style: STATUS_STYLE.cancelled.chip },
+  no_show:   { label: 'No-show',   style: STATUS_STYLE.no_show.chip },
 }
 
 // Quick actions available per status
 const STATUS_ACTIONS: Record<string, { action: string; label: string; style: string }[]> = {
   pending: [
-    { action: 'confirmed', label: 'Confirm', style: 'text-green-400 hover:bg-green-500/10 border-green-500/30' },
-    { action: 'cancelled', label: 'Cancel',  style: 'text-red-400 hover:bg-red-500/10 border-red-500/30' },
+    { action: 'confirmed', label: 'Confirm', style: ACTION_STYLE.confirmed },
+    { action: 'cancelled', label: 'Cancel',  style: ACTION_STYLE.cancelled },
   ],
   confirmed: [
-    { action: 'completed', label: 'Complete', style: 'text-blue-400 hover:bg-blue-500/10 border-blue-500/30' },
-    { action: 'no_show',   label: 'No-show',  style: 'text-orange-400 hover:bg-orange-500/10 border-orange-500/30' },
-    { action: 'cancelled', label: 'Cancel',   style: 'text-red-400 hover:bg-red-500/10 border-red-500/30' },
+    { action: 'completed', label: 'Complete', style: ACTION_STYLE.completed },
+    { action: 'no_show',   label: 'No-show',  style: ACTION_STYLE.no_show },
+    { action: 'cancelled', label: 'Cancel',   style: ACTION_STYLE.cancelled },
   ],
   completed: [],
   cancelled: [],
@@ -80,31 +81,31 @@ function BookingRow({ booking, staffMap, onStatusChange }: {
   }
 
   return (
-    <div className="border-b border-white/5 last:border-0">
+    <div className="border-b border-border last:border-0">
       <button
         onClick={() => setExpanded(v => !v)}
-        className="w-full px-5 py-3 flex items-center gap-3 hover:bg-white/3 transition text-left"
+        className="w-full px-5 py-3 flex items-center gap-3 hover:bg-surface-hover transition text-left"
         aria-expanded={expanded}>
         {/* Date badge */}
         <div className="flex-none text-center w-10">
-          <p className="text-[#C9A84C] text-xs font-bold leading-none">{formatDate(booking.date)}</p>
-          <p className="text-white/40 text-xs mt-0.5">{toAmPm(booking.time_slot)}</p>
+          <p className="text-accent-ink text-xs font-bold leading-none">{formatDate(booking.date)}</p>
+          <p className="text-ink-muted text-xs mt-0.5">{toAmPm(booking.time_slot)}</p>
         </div>
-        <div className="w-px h-8 bg-white/10 flex-none" aria-hidden="true" />
+        <div className="w-px h-8 bg-surface flex-none" aria-hidden="true" />
         <div className="flex-1 min-w-0">
-          <p className="text-white font-medium text-sm truncate">{booking.client_name}</p>
-          <p className="text-white/40 text-xs truncate">
+          <p className="text-ink font-medium text-sm truncate">{booking.client_name}</p>
+          <p className="text-ink-muted text-xs truncate">
             {booking.service_name}
             {staffMap.get(booking.master_id) && ` · ${staffMap.get(booking.master_id)}`}
           </p>
         </div>
         <div className="flex items-center gap-2 flex-none">
-          <span className="text-[#C9A84C] text-sm font-semibold">${(booking.price_cents / 100).toFixed(0)}</span>
+          <span className="text-accent-ink text-sm font-semibold">${(booking.price_cents / 100).toFixed(0)}</span>
           <span className={`text-xs font-medium px-2 py-0.5 rounded-full border capitalize ${statusCfg.style}`}>
             {statusCfg.label}
           </span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-            className={`text-white/20 transition-transform flex-none ${expanded ? 'rotate-180' : ''}`}>
+            className={`text-ink-muted transition-transform flex-none ${expanded ? 'rotate-180' : ''}`}>
             <polyline points="6 9 12 15 18 9"/>
           </svg>
         </div>
@@ -112,24 +113,24 @@ function BookingRow({ booking, staffMap, onStatusChange }: {
 
       {/* Expanded */}
       {expanded && (
-        <div className="px-5 pb-4 pt-1 bg-white/3 border-t border-white/5">
+        <div className="px-5 pb-4 pt-1 bg-surface-hover border-t border-border">
           {/* Details */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-xs mb-3 mt-1">
             <div>
-              <p className="text-white/30">Phone</p>
-              <a href={`tel:${booking.client_phone}`} className="text-white/70 hover:text-white transition">{booking.client_phone}</a>
+              <p className="text-ink-muted">Phone</p>
+              <a href={`tel:${booking.client_phone}`} className="text-ink-secondary hover:text-ink transition">{booking.client_phone}</a>
             </div>
             <div>
-              <p className="text-white/30">Date</p>
-              <p className="text-white/70">{new Date(booking.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })} at {toAmPm(booking.time_slot)}</p>
+              <p className="text-ink-muted">Date</p>
+              <p className="text-ink-secondary">{new Date(booking.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short' })} at {toAmPm(booking.time_slot)}</p>
             </div>
             <div>
-              <p className="text-white/30">Service</p>
-              <p className="text-white/70">{booking.service_name}</p>
+              <p className="text-ink-muted">Service</p>
+              <p className="text-ink-secondary">{booking.service_name}</p>
             </div>
             <div>
-              <p className="text-white/30">Master</p>
-              <p className="text-white/70">{staffMap.get(booking.master_id) || '—'}</p>
+              <p className="text-ink-muted">Master</p>
+              <p className="text-ink-secondary">{staffMap.get(booking.master_id) || '—'}</p>
             </div>
           </div>
 
@@ -141,7 +142,7 @@ function BookingRow({ booking, staffMap, onStatusChange }: {
                   key={action}
                   onClick={() => handleAction(action)}
                   disabled={!!updating}
-                  className={`text-xs font-semibold px-3 py-1.5 rounded-lg border transition disabled:opacity-50 ${style}`}>
+                  className={`text-xs font-semibold px-3 py-1.5 rounded-control border transition disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed ${style}`}>
                   {updating === action ? (
                     <span className="flex items-center gap-1.5">
                       <svg className="animate-spin w-3 h-3" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeDasharray="30 70"/></svg>
@@ -211,22 +212,22 @@ export default function RecentBookings({ orgId, staff }: Props) {
   const otherBookings = bookings.filter(b => b.date !== todayStr)
 
   return (
-    <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
+    <div className="bg-surface border border-border rounded-card overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-border">
         <div>
-          <h3 className="font-semibold text-white">Bookings</h3>
+          <h3 className="font-semibold text-ink">Bookings</h3>
           {!loading && filter === 'upcoming' && (
-            <p className="text-white/30 text-xs mt-0.5">
+            <p className="text-ink-muted text-xs mt-0.5">
               {todayBookings.length > 0 ? `${todayBookings.length} today` : 'No bookings today'}
               {otherBookings.length > 0 && ` · ${otherBookings.length} upcoming`}
             </p>
           )}
         </div>
-        <div className="flex bg-white/5 border border-white/10 rounded-lg overflow-hidden">
+        <div className="flex bg-surface border border-border rounded-control overflow-hidden">
           {(['upcoming', 'recent'] as const).map(f => (
             <button key={f} onClick={() => setFilter(f)}
-              className={`px-3 py-1.5 text-xs font-medium transition capitalize ${filter === f ? 'bg-[#C9A84C] text-black' : 'text-white/40 hover:text-white'}`}>
+              className={`px-3 py-1.5 text-xs font-medium transition capitalize ${filter === f ? 'bg-accent text-on-accent' : 'text-ink-muted hover:text-ink'}`}>
               {f === 'upcoming' ? 'Upcoming' : 'Recent'}
             </button>
           ))}
@@ -236,21 +237,21 @@ export default function RecentBookings({ orgId, staff }: Props) {
       {/* Body */}
       {loading ? (
         <div className="flex items-center justify-center py-10">
-          <svg className="animate-spin w-5 h-5 text-[#C9A84C]" viewBox="0 0 24 24" fill="none">
+          <svg className="animate-spin w-5 h-5 text-accent-ink" viewBox="0 0 24 24" fill="none">
             <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeDasharray="30 70"/>
           </svg>
         </div>
       ) : bookings.length === 0 ? (
         <div className="px-5 py-10 text-center">
-          <p className="text-white/30 text-sm">{filter === 'upcoming' ? 'No upcoming bookings' : 'No recent bookings'}</p>
-          <p className="text-white/20 text-xs mt-1">Bookings will appear here when clients book online</p>
+          <p className="text-ink-muted text-sm">{filter === 'upcoming' ? 'No upcoming bookings' : 'No recent bookings'}</p>
+          <p className="text-ink-muted text-xs mt-1">Bookings will appear here when clients book online</p>
         </div>
       ) : (
         <div>
           {filter === 'upcoming' && todayBookings.length > 0 && (
             <>
-              <div className="px-5 py-2 bg-[#C9A84C]/5 border-b border-white/5">
-                <p className="text-[#C9A84C] text-xs font-semibold uppercase tracking-wide">Today</p>
+              <div className="px-5 py-2 bg-accent-soft border-b border-border">
+                <p className="text-accent-ink text-xs font-semibold uppercase tracking-wide">Today</p>
               </div>
               {todayBookings.map(b => (
                 <BookingRow key={b.id} booking={b} staffMap={staffMap} onStatusChange={handleStatusChange} />
@@ -260,8 +261,8 @@ export default function RecentBookings({ orgId, staff }: Props) {
           {otherBookings.length > 0 && (
             <>
               {filter === 'upcoming' && todayBookings.length > 0 && (
-                <div className="px-5 py-2 bg-white/3 border-b border-white/5">
-                  <p className="text-white/30 text-xs font-semibold uppercase tracking-wide">Upcoming</p>
+                <div className="px-5 py-2 bg-surface-hover border-b border-border">
+                  <p className="text-ink-muted text-xs font-semibold uppercase tracking-wide">Upcoming</p>
                 </div>
               )}
               {otherBookings.map(b => (
@@ -270,8 +271,8 @@ export default function RecentBookings({ orgId, staff }: Props) {
             </>
           )}
           {bookings.length >= 20 && (
-            <div className="px-5 py-3 border-t border-white/10 text-center">
-              <p className="text-white/30 text-xs">Showing 20 most recent. Use Calendar tab to see all.</p>
+            <div className="px-5 py-3 border-t border-border text-center">
+              <p className="text-ink-muted text-xs">Showing 20 most recent. Use Calendar tab to see all.</p>
             </div>
           )}
         </div>
