@@ -200,8 +200,8 @@ export default function Onboarding() {
                     placeholder={t.namePh} autoComplete="name" />
                 </div>
                 <div className="flex items-center gap-3 bg-accent-soft border border-border rounded-control px-4 py-3">
-                  <div className="w-9 h-9 rounded-full bg-surface-inverse flex items-center justify-center flex-none">
-                    <span className="text-accent-on-inverse text-sm font-bold">
+                  <div className="w-9 h-9 rounded-full bg-accent flex items-center justify-center flex-none">
+                    <span className="text-on-accent text-sm font-bold">
                       {data.ownerName.trim() ? data.ownerName.trim().split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase() : '?'}
                     </span>
                   </div>
@@ -241,8 +241,8 @@ export default function Onboarding() {
               </div>
               {data.ownerName && (
                 <div className="flex items-center justify-center gap-2 text-ink-secondary text-sm">
-                  <div className="w-6 h-6 rounded-full bg-surface-inverse flex items-center justify-center">
-                    <span className="text-accent-on-inverse text-[10px] font-bold">{data.ownerName.trim().split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase()}</span>
+                  <div className="w-6 h-6 rounded-full bg-accent flex items-center justify-center">
+                    <span className="text-on-accent text-[10px] font-bold">{data.ownerName.trim().split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase()}</span>
                   </div>
                   <span>{data.ownerName} · {pv.manager}</span>
                 </div>

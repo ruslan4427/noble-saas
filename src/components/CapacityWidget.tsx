@@ -34,7 +34,7 @@ interface CapacityData {
 }
 
 function UtilBar({ pct }: { pct: number }) {
-  const color = pct >= 75 ? 'bg-success' : pct >= 40 ? 'bg-accent-mark' : 'bg-border-control'
+  const color = pct >= 75 ? 'bg-success' : pct >= 40 ? 'bg-accent' : 'bg-border-control'
   return (
     <div className="h-1.5 w-full bg-surface rounded-full overflow-hidden">
       <div
@@ -170,7 +170,7 @@ export default function CapacityWidget({ orgId }: { orgId: string }) {
               >
                 {/* booked */}
                 <div
-                  className="w-full bg-accent-mark group-hover:bg-accent-ink transition-colors rounded-sm"
+                  className="w-full bg-accent group-hover:bg-accent-hover transition-colors rounded-sm"
                   style={{ height: `${(d.booked_slots / maxAvail) * 80}px` }}
                 />
                 {/* remaining capacity */}
@@ -188,7 +188,7 @@ export default function CapacityWidget({ orgId }: { orgId: string }) {
           </div>
           <div className="flex items-center gap-4 mt-2.5">
             <div className="flex items-center gap-1.5">
-              <div className="w-2.5 h-2.5 rounded-sm bg-accent-mark" />
+              <div className="w-2.5 h-2.5 rounded-sm bg-accent" />
               <span className="text-ink-muted text-xs">Booked</span>
             </div>
             <div className="flex items-center gap-1.5">
