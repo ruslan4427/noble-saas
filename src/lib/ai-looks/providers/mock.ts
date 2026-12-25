@@ -1,0 +1,40 @@
+// Spec 003 · MockProvider: no network, no cost. Used by default (no key) for UI work and tests.
+// generate(): returns the client's own photo unchanged after a short delay; the UI labels it "Demo".
+// interpret(): a small keyword mapping, so path B can be tried end to end.
+import type { ImageProvider, GenerateInput, GenerateOutput, InterpretInput } from '../provider'
+import type { CutCard } from '../types'
+
+export class MockProvider implements ImageProvider {
+  readonly name = 'mock' as const
+  constructor(private delayMs = 1500) {}
+
+  async generate(input: GenerateInput): Promise<GenerateOutput> {
+    const t0 = Date.now()
+    if (this.delayMs > 0) await new Promise((r) => setTimeout(r, this.delayMs))
+    return { image: input.photo, mime: 'image/jpeg', ms: Date.now() - t0, mock: true }
+  }
+
+  async interpret(input: InterpretInput): Promise<CutCard> {
+    return mockInterpret(input.text, input.references.length > 0)
+  }
+}
+
+export function mockInterpret(text: string, hasReference: boolean): CutCard {
+  const t = text.toLowerCase()
+  const card: CutCard = {
+    name: 'Low taper, textured top', top_in: 2, min_top_in: 1,
+    sides: { type: 'taper', height: 'low', from_guard: '#3', to: '#1' },
+    back: 'tapered', fringe: 'forward', sideburns: 'faded', finish: 'matte, natural texture', confidence: 0.7,
+  }
+  if (/\b(30s|1930|classic|clásic|clasico|side part)\b/.test(t)) {
+    Object.assign(card, { name: 'Classic side part', top_in: 2.5, min_top_in: 1.5, sides: { type: 'scissor', from_guard: '#4' },
+      back: 'rounded', fringe: 'side', part: 'left', finish: 'neat, combed, light natural shine' })
+  }
+  if (/\b(fade|degradado)\b/.test(t)) card.sides = { type: 'fade', height: /\bhigh|alto\b/.test(t) ? 'high' : /\blow|bajo\b/.test(t) ? 'low' : 'mid', from_guard: '#2', to: 'skin' }
+  if (/\b(buzz|rapado)\b/.test(t)) Object.assign(card, { name: 'Buzz cut', top_in: 0.25, min_top_in: 0.2, sides: { type: 'clipper', from_guard: '#2', to: '#1' }, fringe: 'none', finish: 'even all over' })
+  const sb = t.match(/sideburns?\s*(?:to\s*)?(short|mid|long)|patillas?\s*(cortas|medias|largas)/)
+  if (sb) card.sideburns = /short|cortas/.test(sb[0]) ? 'short' : /long|largas/.test(sb[0]) ? 'long' : 'mid-ear'
+  if (/shorter|más corto|mas corto/.test(t)) card.top_in = Math.max(0.5, card.top_in - 0.5)
+  if (!t.trim() && !hasReference) { card.confidence = 0.2; card.notes = 'What would you like to change: the top, the sides, or both?' }
+  return card
+}

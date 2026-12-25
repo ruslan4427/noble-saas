@@ -1,0 +1,33 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { SessionRequest } from '@/lib/ai-looks/schema'
+import { availability, createSession, triesToday } from '@/lib/ai-looks/service'
+import { AI_LIMITS } from '@/lib/ai-looks/config'
+import { allow, clientIp, tooMany } from '@/lib/rate-limit'
+import { deviceId, fail, setDeviceCookie, unavailable } from '@/lib/ai-looks/http'
+import { logger } from '@/lib/logger'
+
+export const dynamic = 'force-dynamic'
+
+// Step 1 of the client flow: consent (3 boxes) → anonymous AI session. No photo yet.
+export async function POST(req: NextRequest) {
+  let body: unknown
+  try { body = await req.json() } catch { return fail(400, 'INVALID_DATA') }
+  const parsed = SessionRequest.safeParse(body)
+  if (!parsed.success) return fail(400, 'CONSENT_REQUIRED')
+
+  const ip = clientIp(req)
+  if (!(await allow([{ scope: 'ai:session:ip', value: ip, limit: 10, windowSeconds: 3600 }]))) return tooMany()
+
+  const a = await availability({ slug: parsed.data.slug })
+  if (!a.ok) return unavailable()
+
+  const device = deviceId(req)
+  const session = await createSession(a.org, device.id, ip)
+  if (!session) { logger.error({ event: 'ai_session_failed', orgId: a.org.id }); return fail(503, 'UNAVAILABLE') }
+  const today = await triesToday(session)
+  const triesLeft = Math.max(0, Math.min(AI_LIMITS.triesPerClient, AI_LIMITS.triesPerDevicePerDay - today.device))
+
+  logger.info({ event: 'ai_session_created', orgId: a.org.id })
+  const res = NextResponse.json({ session_id: session.id, tries_left: triesLeft, tries_per_client: AI_LIMITS.triesPerClient })
+  return device.isNew ? setDeviceCookie(res, device.id) : res
+}
