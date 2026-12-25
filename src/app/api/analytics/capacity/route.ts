@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-server'
+import { requireOrgOwner } from '@/lib/auth'
 import { toMinutes, toDateStr } from '@/lib/slots'
 import { DEFAULT_WORK_START, DEFAULT_WORK_END } from '@/constants'
 import type { DaySchedule } from '@/types'
@@ -30,10 +31,12 @@ function dowFromDateStr(dateStr: string): number {
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url)
   const orgId = searchParams.get('org_id')
-  if (!orgId) return NextResponse.json({ error: 'Missing org_id' }, { status: 400 })
+  const auth = await requireOrgOwner(req, orgId)
+  if (!auth.ok) return auth.response
 
   // Accept today from the client so the date range reflects the browser's local timezone.
-  const todayParam = searchParams.get('today')
+  const rawToday = searchParams.get('today')
+  const todayParam = rawToday && /^\d{4}-\d{2}-\d{2}$/.test(rawToday) ? rawToday : null
   const todayDate  = todayParam ? new Date(todayParam + 'T12:00:00Z') : new Date()
   const todayStr   = todayParam ?? toDateStr(todayDate)
   const fromDate   = new Date(todayDate)

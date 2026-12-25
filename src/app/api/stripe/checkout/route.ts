@@ -1,13 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
-import Stripe from 'stripe'
-import { createClient } from '@supabase/supabase-js'
-
-const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!)
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-)
+import { getStripe } from '@/lib/stripe'
+import { supabaseAdmin as supabase } from '@/lib/supabase-server'
+import { requireOrgOwner } from '@/lib/auth'
 
 const PRICE_IDS: Record<string, string> = {
   starter:  process.env.STRIPE_STARTER_PRICE_ID!,
@@ -15,7 +9,7 @@ const PRICE_IDS: Record<string, string> = {
   business: process.env.STRIPE_BUSINESS_PRICE_ID!,
 }
 
-const APP_URL = 'https://www.noblelink.app'
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL || 'https://www.noblelink.app'
 
 export async function POST(req: NextRequest) {
   const { org_id, plan } = await req.json()
@@ -23,6 +17,9 @@ export async function POST(req: NextRequest) {
   if (!org_id || !plan || !PRICE_IDS[plan]) {
     return NextResponse.json({ error: 'Invalid params' }, { status: 400 })
   }
+  const auth = await requireOrgOwner(req, org_id)
+  if (!auth.ok) return auth.response
+  const stripe = getStripe()
 
   const { data: org } = await supabase
     .from('organizations')

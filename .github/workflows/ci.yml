@@ -1,0 +1,46 @@
+name: CI (app)
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'marketing_system/**'
+      - 'promo-video/**'
+      - '**.md'
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests
+        run: npm test
+      # No secrets on purpose: the build must not depend on server keys.
+      # Client pages are prerendered, so they need *public* Supabase values; placeholders suffice.
+      - name: Build
+        run: npm run build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
+      - name: Audit (production deps, high+)
+        run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true

@@ -44,7 +44,9 @@ export function localToUtcMs(dateStr: string, minutes: number, tz: string): numb
   const get = (t: string) => parseInt(parts.find(p => p.type === t)!.value, 10)
   const offsetMs = utcMs - Date.UTC(get('year'), get('month') - 1, get('day'), get('hour') % 24, get('minute'), get('second'))
 
-  return utcMs - offsetMs
+  // offsetMs = (wall clock read as UTC) - (clock in tz). E.g. New York in winter: +5h,
+  // so 10:00 local is 15:00Z. (Was `utcMs - offsetMs`, which shifted the wrong way.)
+  return utcMs + offsetMs
 }
 
 interface CalendarBlock {
