@@ -177,3 +177,53 @@ export async function cleanup(now = new Date()): Promise<{ skipped?: true; draft
   res.consents = c.data?.length ?? 0
   return res
 }
+
+// ── Owner side (PR 4) ─────────────────────────────────────────────────────────────────
+export interface OwnerState {
+  enabled: boolean
+  terms_version: string | null
+  terms_accepted_at: string | null
+  usage: { generations: number; cap: number }
+  looks: string[]
+}
+
+export async function ownerState(orgId: string): Promise<OwnerState | null> {
+  const { data: org, error } = await db.from('organizations').select('ai_looks_enabled, ai_terms_version, ai_terms_accepted_at').eq('id', orgId).maybeSingle()
+  if (error || !org) return null
+  const [usage, looks] = await Promise.all([
+    db.from('ai_usage').select('generations').eq('org_id', orgId).eq('month', monthStart()).maybeSingle(),
+    db.from('ai_looks').select('booking_id').eq('org_id', orgId).order('created_at', { ascending: false }).limit(500),
+  ])
+  return {
+    enabled: !!org.ai_looks_enabled, terms_version: org.ai_terms_version, terms_accepted_at: org.ai_terms_accepted_at,
+    usage: { generations: usage.data?.generations ?? 0, cap: AI_LIMITS.perSalonPerMonth },
+    looks: (looks.data ?? []).map((l) => l.booking_id),
+  }
+}
+
+/** Turn on (needs the current terms version accepted now or earlier) or off. */
+export async function setOwnerAi(orgId: string, enabled: boolean, acceptVersion: string | undefined, current: OwnerState, termsVersion: string): Promise<'ok' | 'terms' | 'failed'> {
+  const patch: Record<string, unknown> = { ai_looks_enabled: enabled }
+  if (enabled) {
+    if (acceptVersion === termsVersion) { patch.ai_terms_version = termsVersion; patch.ai_terms_accepted_at = new Date().toISOString() }
+    else if (current.terms_version !== termsVersion || !current.terms_accepted_at) return 'terms'
+  }
+  const { error } = await db.from('organizations').update(patch).eq('id', orgId)
+  return error ? 'failed' : 'ok'
+}
+
+export async function lookForBooking(bookingId: string): Promise<{ url: string; stored: StoredCutCard; created_at: string; delete_after: string } | null> {
+  const { data } = await db.from('ai_looks').select('storage_path, cut_card, created_at, delete_after').eq('booking_id', bookingId).maybeSingle()
+  if (!data) return null
+  const signed = await db.storage.from(LOOKS).createSignedUrl(data.storage_path, 600)
+  if (signed.error || !signed.data) return null
+  return { url: signed.data.signedUrl, stored: data.cut_card as StoredCutCard, created_at: data.created_at, delete_after: data.delete_after }
+}
+
+export async function deleteLookForBooking(bookingId: string): Promise<boolean> {
+  const { data } = await db.from('ai_looks').select('id, storage_path').eq('booking_id', bookingId).maybeSingle()
+  if (!data) return false
+  await db.storage.from(LOOKS).remove([data.storage_path])
+  await db.from('ai_looks').delete().eq('id', data.id)
+  return true
+}

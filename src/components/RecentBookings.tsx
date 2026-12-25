@@ -4,6 +4,8 @@ import { createClient } from '@/lib/supabase'
 import { toAmPm } from '@/lib/time'
 import { STATUS_STYLE, ACTION_STYLE, STAFF_COLORS } from '@/components/status'
 import { SEG_TRACK, seg, CHIP } from '@/components/ui'
+import { AiLookPanel } from '@/components/AiLookPanel'
+import { aiLookIds } from '@/components/aiLooksApi'
 
 interface Booking {
   id: string
@@ -78,7 +80,15 @@ export function formatPhone(raw: string): string {
 const TABLE_COLS = 'lg:grid lg:grid-cols-[96px_minmax(200px,1.3fr)_minmax(0,1fr)_minmax(120px,0.7fr)_64px_128px_20px] lg:gap-4'
 
 // ── Booking Row ────────────────────────────────────────────────────────────
-function BookingRow({ booking, staffMap, staffIndex, onStatusChange }: {
+// Small marker: the client attached an AI look (spec 003).
+const LookMark = () => (
+  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-label="AI look attached" role="img" className="inline-block flex-none text-accent-ink">
+    <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z" />
+  </svg>
+)
+
+function BookingRow({ booking, staffMap, staffIndex, onStatusChange, hasLook = false }: {
+  hasLook?: boolean
   booking: Booking
   staffMap: Map<string, string>
   staffIndex: Map<string, number>
@@ -123,7 +133,7 @@ function BookingRow({ booking, staffMap, staffIndex, onStatusChange }: {
           <p className="text-ink-muted text-xs leading-4 whitespace-nowrap">{formatDate(booking.date)}</p>
         </div>
         <div className="flex-1 min-w-0">
-          <p className="text-ink font-medium text-sm truncate">{booking.client_name}</p>
+          <p className="text-ink font-medium text-sm truncate">{booking.client_name}{hasLook && <> <LookMark /></>}</p>
           <p className="text-ink-muted text-xs truncate">
             {booking.service_name}
             {staffMap.get(booking.master_id) && ` · ${staffMap.get(booking.master_id)}`}
@@ -145,7 +155,7 @@ function BookingRow({ booking, staffMap, staffIndex, onStatusChange }: {
           <span className="flex items-center gap-3 min-w-0">
             <span aria-hidden="true" className="grid place-items-center flex-none w-8 h-8 rounded-full bg-accent-soft text-accent-ink text-xs font-semibold">{initials(booking.client_name)}</span>
             <span className="min-w-0">
-              <span className="block text-ink font-semibold truncate leading-5">{booking.client_name}</span>
+              <span className="block text-ink font-semibold truncate leading-5">{booking.client_name}{hasLook && <> <LookMark /></>}</span>
               <span className="block text-ink-muted text-xs font-mono whitespace-nowrap leading-4">{formatPhone(booking.client_phone)}</span>
             </span>
           </span>
@@ -187,6 +197,8 @@ function BookingRow({ booking, staffMap, staffIndex, onStatusChange }: {
             </div>
           </div>
 
+          {hasLook && <div className="mb-3"><AiLookPanel bookingId={booking.id} /></div>}
+
           {/* Quick actions */}
           {actions.length > 0 && (
             <div className="flex gap-2 flex-wrap mt-2">
@@ -218,6 +230,8 @@ export default function RecentBookings({ orgId, staff }: Props) {
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<'upcoming' | 'recent'>('upcoming')
   const supabase = createClient()
+  const [lookIds, setLookIds] = useState<Set<string>>(new Set())
+  useEffect(() => { let alive = true; aiLookIds(orgId).then((s) => { if (alive) setLookIds(s) }); return () => { alive = false } }, [orgId])
 
   const staffMap = new Map(staff.map(s => [s.id, s.name]))
   const staffIndex = new Map(staff.map((s, i) => [s.id, i]))
@@ -311,7 +325,7 @@ export default function RecentBookings({ orgId, staff }: Props) {
                 <p className="text-ink-muted text-xs font-semibold uppercase tracking-[0.08em]">Today</p>
               </div>
               {todayBookings.map(b => (
-                <BookingRow key={b.id} booking={b} staffMap={staffMap} staffIndex={staffIndex} onStatusChange={handleStatusChange} />
+                <BookingRow key={b.id} booking={b} staffMap={staffMap} staffIndex={staffIndex} onStatusChange={handleStatusChange} hasLook={lookIds.has(b.id)} />
               ))}
             </>
           )}
@@ -323,7 +337,7 @@ export default function RecentBookings({ orgId, staff }: Props) {
                 </div>
               )}
               {otherBookings.map(b => (
-                <BookingRow key={b.id} booking={b} staffMap={staffMap} staffIndex={staffIndex} onStatusChange={handleStatusChange} />
+                <BookingRow key={b.id} booking={b} staffMap={staffMap} staffIndex={staffIndex} onStatusChange={handleStatusChange} hasLook={lookIds.has(b.id)} />
               ))}
             </>
           )}
