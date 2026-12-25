@@ -187,7 +187,7 @@ export default function HomeClient() {
                     <span>9:41</span>
                     <span className="absolute left-1/2 top-[7px] h-[18px] w-[72px] -translate-x-1/2 rounded-full bg-night-950" />
                   </div>
-                  <Image src="/marketing/salon-booking-screen-v2.webp" width={600} height={1299} sizes="(min-width: 768px) 272px, 222px"
+                  <Image src="/marketing/salon-booking-screen.webp" width={600} height={1299} sizes="(min-width: 768px) 272px, 222px"
                     alt={t.hero.mockAlt} className="block h-auto w-full" draggable={false} />
                 </div>
               </div>

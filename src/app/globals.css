@@ -139,12 +139,12 @@
   --nb-cloud-100: #f4f5f6;
   --nb-cloud-50: #f8f9fa;
   --nb-white: #ffffff;
-  /* salon layer default = Noble lime + graphite text for every salon (Ruslan 25.12; was graphite);
+  /* salon layer default = the Noble system style for every salon (spec 002, decision 1);
      stage 6 overrides these on the salon page root from organizations.brand_color */
-  --nb-salon-accent: var(--nb-signal-400);
-  --nb-salon-on-accent: var(--nb-slate-950);
-  --nb-salon-accent-ink: var(--nb-olive-700);
-  --nb-salon-accent-soft: var(--nb-signal-100);
+  --nb-salon-accent: var(--nb-slate-950);
+  --nb-salon-on-accent: var(--nb-white);
+  --nb-salon-accent-ink: var(--nb-slate-950);
+  --nb-salon-accent-soft: #e8e9eb;
   --nb-salon-accent-hover: color-mix(in oklab, var(--nb-salon-accent) 88%, var(--nb-salon-on-accent));
   --nb-staff-1: #a8862f;
   --nb-staff-2: #2f7f73;
@@ -171,16 +171,15 @@
   --nb-border-inverse: var(--nb-night-700);
   --nb-border: var(--nb-cloud-300);
   --nb-border-control: var(--nb-slate-500);
-  /* lime is the primary accent on light screens too (Ruslan, 25.12): lime fill + graphite text 13.6:1 */
-  --nb-accent: var(--nb-signal-400);
-  --nb-accent-hover: var(--nb-signal-500);
-  --nb-accent-pressed: #a3c923;
-  --nb-on-accent: var(--nb-slate-950);
+  --nb-accent: var(--nb-slate-950);
+  --nb-accent-hover: #2b2f36;
+  --nb-accent-pressed: #000000;
+  --nb-on-accent: var(--nb-white);
   --nb-accent-soft: var(--nb-signal-100);
   --nb-accent-ink: var(--nb-olive-700);
   --nb-accent-ink-hover: var(--nb-olive-800);
   --nb-accent-mark: var(--nb-signal-600);
-  --nb-focus-ring: var(--nb-slate-950);
+  --nb-focus-ring: var(--nb-olive-700);
   --nb-success: #1f6b5c;
   --nb-success-soft: #e4f1ec;
   --nb-warning: #8a5a00;
@@ -275,7 +274,6 @@ body {
 .nb-salon {
   --nb-salon-accent-hover: color-mix(in oklab, var(--nb-salon-accent) 88%, var(--nb-salon-on-accent));
   --nb-focus-ring: var(--nb-salon-accent-ink);
-  --nb-focus-halo: var(--nb-salon-accent);
 }
 
 /* Unavailable booking slots — !important overrides WebView (Instagram/Telegram) UA defaults */
@@ -291,11 +289,9 @@ body {
   text-decoration: line-through !important;
 }
 
-/* One focus style for the design system (spec 002): keyboard focus only. Double ring: a 2px
-   lime halo in the offset gap and a 2px focus-ring outline outside it (graphite on light ≥3:1,
-   lime on dark). <html> carries data-theme, so this covers every page. */
+/* One focus style for the design system (spec 002): 2px focus-ring outline, 2px offset, keyboard
+   focus only. <html> carries data-theme, so this covers every page. */
 [data-theme] :where(a, button, input, select, textarea, [role="switch"]):focus-visible {
   outline: 2px solid var(--nb-focus-ring);
   outline-offset: 2px;
-  box-shadow: 0 0 0 2px var(--nb-focus-halo, var(--nb-signal-400));
 }

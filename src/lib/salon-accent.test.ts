@@ -54,17 +54,3 @@ describe('deriveSalonAccent', () => {
     expect(contrast(ink, soft)).toBeGreaterThanOrEqual(4.5)
   })
 })
-
-describe('Noble default (lime) salon tokens', () => {
-  // must match --nb-salon-* defaults in globals.css (used when brand_color is NULL)
-  const DEFAULT = { accent: '#c8f04a', onAccent: '#16181b', ink: '#4b6200', soft: '#eef7d2' }
-  it('lime fill with graphite text is at least 7:1', () => {
-    expect(contrast(DEFAULT.accent, DEFAULT.onAccent)).toBeGreaterThanOrEqual(7)
-  })
-  it('olive accent-ink reads at 4.5:1 on white, cloud-100 and the soft tint', () => {
-    for (const bg of [WHITE, CLOUD_100, DEFAULT.soft]) expect(contrast(DEFAULT.ink, bg)).toBeGreaterThanOrEqual(4.5)
-  })
-  it('a barber who picks the same lime gets the same text colour', () => {
-    expect(deriveSalonAccent(DEFAULT.accent)!['--nb-salon-on-accent']).toBe(DEFAULT.onAccent)
-  })
-})
