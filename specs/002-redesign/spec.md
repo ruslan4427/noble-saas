@@ -1,6 +1,6 @@
 # Spec 002: interface redesign on the Noble design system
 
-Status: draft 2026-12-25, waiting for Ruslan's "yes" · Class: L (ShipLoop)
+Status: approved 2026-12-25 (Ruslan), stage 1 in progress · Class: L (ShipLoop)
 Source of truth: the design-system artifact **"Noble Booking design system"**
 (b71a3a23…, https://claude.ai/artifact/PcPxDKHVwdS7KkG6Xkvhw3): brand platform, tokens,
 components, migration map, official logo 1d ("a link over a held slot").
@@ -56,7 +56,8 @@ One visual system in code, equal to the artifact:
   (the rule from the artifact README → "Salon accent": on-accent = white or `#16181b`,
   whichever is higher; nudge OKLCH lightness until ≥ 4.5:1; soft = 12 % over white;
   ink = darkened until ≥ 4.5:1 on white, `cloud-100` and soft). Invalid or empty
-  `brand_color` falls back to the default (see open question 1).
+  `brand_color` falls back to the default: the Noble system style (graphite accent,
+  the same for every salon; decision 1).
 
 ## Data (stage 6)
 - `organizations.brand_color text NULL` with `CHECK (brand_color ~ '^#[0-9a-f]{6}$')`
@@ -97,18 +98,17 @@ One visual system in code, equal to the artifact:
 Six PRs in order (plan.md). Each: branch → Vercel preview → Ruslan's review of the preview
 → "yes" → merge → smoke on prod. Stage 1 has no intended visual change except the body font
 (Arial → Geist). The dashboard change (stage 5) is the one owners will notice: see open
-question 2. SQL runs only before stage 6.
+decision 2. SQL runs only before stage 6.
 Rollback: revert the PR (no data migration except stage 6; its ROLLBACK drops the two
 columns only if empty, see the SQL).
 
-## Open questions (for Ruslan)
-1. Default salon accent when `brand_color` is empty: keep gold `#c9a84c` for existing
-   salons (their clients see no surprise; recommended) or neutral graphite?
-2. Dashboard dark → light: (a) ship with a one-time "New look" notice in the dashboard
-   (recommended, no email); (b) plus a Light/Dark switch in settings for one release
-   (tokens make it cheap: about +0.5 day); (c) email owners before (needs your "yes" to send).
-3. Lime on graphite is a common tech pattern (the artifact flags it). Colour is still
-   marked "proposed": confirm before stage 1, because every later stage depends on it.
+## Decisions (Ruslan, 2026-12-25)
+1. Default salon accent: **one style for all salons**: the Noble system style (graphite
+   `#16181b` accent with white text), not gold. `brand_color = NULL` means this default.
+   A barber can still choose a `brand_color` (two layers, approved).
+2. Dashboard dark → light: a dismissible **"New look" banner** in the dashboard. No
+   Light/Dark switch, no email to owners.
+3. Colour approved: signal lime `#c8f04a` on dark, olive `#4b6200` for text and accents on light.
 4. Pending branches (rate-limit, review-leftovers, signup-attribution) touch
    `dashboard`, `onboarding`, `signup`, `HomeClient`, `salon/[slug]/page.tsx`: merge them
    before stage 3 to avoid conflicts.

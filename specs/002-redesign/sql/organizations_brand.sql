@@ -4,6 +4,8 @@
 -- (the new salon page selects these columns). Nothing here deletes data.
 --
 -- Adds: brand_color (hex accent of the salon), cover_url (cover photo). logo_url already exists.
+-- brand_color stays NULL by default: NULL = the Noble system style (graphite), the same for every
+-- salon (decision 1, 25.12). No backfill.
 -- Public read is unchanged: /salon/[slug] reads organizations via the service role with an
 -- explicit column list (public_read_pii, 24.12). Owners write their own row through the existing
 -- owners_manage_own_org policy; guard_org_billing_fields still protects billing columns.

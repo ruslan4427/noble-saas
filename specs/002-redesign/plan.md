@@ -75,10 +75,12 @@ schedule) if review gets heavy.
   EmptyState, Skeleton, Banner (trial), Pagination.
 - Staff colours → `staff-1…6`; status → `success`/`warning`/`danger`/`info`/cancelled
   struck through.
-- Owner notice (open question 2): one-time dismissible "New look" banner (localStorage),
-  optional Light/Dark switch (+0.5 day). An email to owners only with Ruslan's "yes".
+- Owner notice (decision 2): one-time dismissible "New look" banner (localStorage).
+  No Light/Dark switch, no email.
 
 ## PR 6 · Salon page with the barber's colour (≈ 3 days, L)
+Default (decision 1): `brand_color` empty → the Noble system style (graphite accent, white
+text), the same for every salon; gold only if a barber picks it.
 Code: `salon/[slug]/page.tsx` (select list + accent), `salon/[slug]/SalonClient.tsx`
 (1171 lines; classes and markup only, frozen functions untouched), `[slug]/page.tsx`
 (24, redirect), new `src/lib/salon-accent.ts` + `salon-accent.test.ts`,
@@ -97,5 +99,5 @@ SQL and before the merge.
   (Lexora/FieldMark excluded).
 
 ## Total
-≈ 11–12 agent days across six PRs; Ruslan's time: review six previews, three decisions
-(open questions), run one SQL, swap the Instagram avatar.
+≈ 11–12 agent days across six PRs; Ruslan's time: review six previews, run one SQL,
+swap the Instagram avatar.

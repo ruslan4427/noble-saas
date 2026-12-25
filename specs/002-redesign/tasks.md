@@ -43,14 +43,14 @@ visible focus) · reduced-motion check (macOS "Reduce motion" on) · Ruslan's "y
 - [ ] Lists: DataTable / ListRow / StatusChip / Pagination / EmptyState / Skeleton
 - [ ] Calendar, blocks, schedule, capacity: staff and status colours from tokens
 - [ ] Billing and trial banner
-- [ ] "New look" notice (+ optional Light/Dark switch, decision 2)
+- [ ] "New look" dismissible banner (decision 2; no switch, no email)
 - Check: owner day on the preview with a copy-safe test org (create, reschedule, cancel, block, edit schedule); 360 px
 - Risk: owners notice the change most here. Mitigation: notice, same layout and navigation, Ruslan's own salon first.
 - Risk: size (≈ 3,100 lines). Mitigation: two commits, reviewed separately.
 
 ## PR 6 · Salon page
 - [ ] Ruslan runs `organizations_brand.sql` STEP 0 (send output) → STEP 1 → STEP 2
-- [ ] `salon-accent.ts` + tests: on-accent choice, ≥ 4.5:1 for on-accent and ink on white/cloud-100/soft, invalid input → default, 3 reference colours (gold, red, blue) match the artifact values
+- [ ] `salon-accent.ts` + tests: on-accent choice, ≥ 4.5:1 for on-accent and ink on white/cloud-100/soft, empty/invalid input → the Noble system default (graphite), 3 reference colours (gold, red, blue) match the artifact values
 - [ ] `page.tsx`: select `brand_color, logo_url, cover_url`; inline `--salon-*` on the root with `nb-salon`
 - [ ] `SalonClient.tsx`: classes only; frozen functions untouched (diff reviewed for them)
 - [ ] Dashboard settings: accent picker (presets + hex), live preview with auto text colour, logo and cover upload
