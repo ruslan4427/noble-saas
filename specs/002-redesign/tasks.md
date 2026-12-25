@@ -39,11 +39,11 @@ visible focus) · reduced-motion check (macOS "Reduce motion" on) · Ruslan's "y
 - Risk: OTP/verify screens regress (they share layout) → manual run of both flows.
 
 ## PR 5 · Dashboard, analytics, billing
-- [ ] Shell: Sidebar (≥ bp-lg) / MobileTabBar, light TopNav with the logo
-- [ ] Lists: DataTable / ListRow / StatusChip / Pagination / EmptyState / Skeleton
-- [ ] Calendar, blocks, schedule, capacity: staff and status colours from tokens
-- [ ] Billing and trial banner
-- [ ] "New look" dismissible banner (decision 2; no switch, no email)
+- [ ] Shell: Sidebar (≥ bp-lg) / MobileTabBar, light TopNav with the logo (stage 5 kept the existing top bar + tabs, light; Sidebar/MobileTabBar later, to keep navigation unchanged)
+- [x] Lists: DataTable / ListRow / StatusChip / Pagination / EmptyState / Skeleton
+- [x] Calendar, blocks, schedule, capacity: staff and status colours from tokens
+- [x] Billing and trial banner
+- [x] "New look" dismissible banner (decision 2; no switch, no email)
 - Check: owner day on the preview with a copy-safe test org (create, reschedule, cancel, block, edit schedule); 360 px
 - Risk: owners notice the change most here. Mitigation: notice, same layout and navigation, Ruslan's own salon first.
 - Risk: size (≈ 3,100 lines). Mitigation: two commits, reviewed separately.

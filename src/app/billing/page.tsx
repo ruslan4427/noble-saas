@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import LangToggle, { type Lang } from '@/components/LangToggle'
+import { Check } from 'lucide-react'
 import Logo from '@/components/Logo'
 
 interface Org {
@@ -15,7 +16,7 @@ interface Org {
 const T = {
   en: {
     back: '← Back to dashboard',
-    trialExpired: '⚠️ Your free trial has expired. Choose a plan to continue.',
+    trialExpired: 'Your free trial has expired. Choose a plan to continue.',
     paymentSuccess: '✓ Payment successful! Your plan is now active.',
     cancelSuccess: 'Your subscription has been cancelled. Access continues until the end of the billing period.',
     currentSub: 'Current subscription',
@@ -34,7 +35,7 @@ const T = {
   },
   es: {
     back: '← Volver al panel',
-    trialExpired: '⚠️ Tu prueba gratuita expiró. Elige un plan para continuar.',
+    trialExpired: 'Tu prueba gratuita expiró. Elige un plan para continuar.',
     paymentSuccess: '✓ ¡Pago exitoso! Tu plan ya está activo.',
     cancelSuccess: 'Tu suscripción fue cancelada. El acceso continúa hasta el final del período de facturación.',
     currentSub: 'Suscripción actual',
@@ -118,20 +119,20 @@ function BillingContent({ lang }: { lang: Lang }) {
   const days = trialDaysLeft()
   const isCurrent = org?.plan_id === 'starter' && org?.sub_status === 'active'
 
-  if (loading) return <div className="flex items-center justify-center min-h-screen"><div className="text-[#C9A84C] font-serif text-lg">{t.loading}</div></div>
+  if (loading) return <div className="flex items-center justify-center min-h-screen"><div className="text-accent-ink tracking-[-0.02em] text-lg">{t.loading}</div></div>
 
   return (
     <div className="max-w-lg mx-auto px-4 md:px-6 py-8 md:py-12">
       {reason === 'trial_expired' && (
-        <div className="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-xl mb-8">{t.trialExpired}</div>
+        <div className="bg-danger-soft border border-danger/30 text-danger px-4 py-3 rounded-card mb-8">{t.trialExpired}</div>
       )}
       {success && (
-        <div className="bg-green-500/10 border border-green-500/30 text-green-400 px-4 py-3 rounded-xl mb-8">{t.paymentSuccess}</div>
+        <div className="bg-success-soft border border-success/30 text-success px-4 py-3 rounded-card mb-8">{t.paymentSuccess}</div>
       )}
       {cancelled && (
-        <div className="bg-yellow-500/10 border border-yellow-500/30 text-yellow-400 px-4 py-3 rounded-xl mb-8">{t.cancelSuccess}</div>
+        <div className="bg-warning-soft border border-warning/30 text-warning px-4 py-3 rounded-card mb-8">{t.cancelSuccess}</div>
       )}
-      <div className="bg-white/5 border border-white/10 rounded-xl p-6 mb-8">
+      <div className="bg-surface border border-border rounded-card p-6 mb-8">
         <h2 className="font-semibold mb-4">{t.currentSub}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:gap-4">
           {[
@@ -141,29 +142,29 @@ function BillingContent({ lang }: { lang: Lang }) {
             { label: t.stats[3], value: org?.stripe_subscription_id ? t.yesNo[1] : t.yesNo[0] },
           ].map(s => (
             <div key={s.label}>
-              <div className="text-white/40 text-xs mb-1">{s.label}</div>
+              <div className="text-ink-muted text-xs mb-1">{s.label}</div>
               <div className="font-semibold capitalize">{String(s.value)}</div>
             </div>
           ))}
         </div>
       </div>
       <h2 className="font-semibold text-xl mb-6">{t.choosePlan}</h2>
-      <div className="rounded-xl p-6 border border-[#C9A84C] bg-[#C9A84C]/5 flex flex-col mb-8">
+      <div className="rounded-card p-6 border border-accent-ink bg-accent-soft flex flex-col mb-8">
         <div className="text-xl font-bold mb-1">Starter</div>
-        <div className="text-white/50 text-sm mb-3">{t.planDesc}</div>
-        <div className="text-3xl font-bold mb-4">$15<span className="text-sm font-normal text-white/40">/mo</span></div>
+        <div className="text-ink-secondary text-sm mb-3">{t.planDesc}</div>
+        <div className="text-3xl font-bold mb-4">$15<span className="text-sm font-normal text-ink-muted">/mo</span></div>
         <ul className="space-y-2 mb-6 flex-1">
           {t.features.map(f => (
-            <li key={f} className="flex items-center gap-2 text-sm text-white/70">
-              <span className="text-[#C9A84C]">✓</span> {f}
+            <li key={f} className="flex items-center gap-2 text-sm text-ink-secondary">
+              <Check size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden="true" /> {f}
             </li>
           ))}
         </ul>
         {isCurrent ? (
-          <div className="w-full text-center py-2 rounded text-sm border border-green-500/30 text-green-400">{t.currentPlan}</div>
+          <div className="w-full text-center py-2 rounded-control text-sm border border-success/30 text-success">{t.currentPlan}</div>
         ) : (
           <button onClick={() => handleCheckout('starter')} disabled={!!checkoutLoading}
-            className="w-full py-2 rounded font-semibold text-sm bg-[#C9A84C] text-black hover:bg-[#e8d08a] transition disabled:opacity-40">
+            className="w-full py-2 rounded-control font-semibold text-sm bg-accent text-on-accent hover:bg-accent-hover transition disabled:opacity-40">
             {checkoutLoading === 'starter' ? '...' : t.upgrade('Starter')}
           </button>
         )}
@@ -171,12 +172,12 @@ function BillingContent({ lang }: { lang: Lang }) {
       {org?.stripe_subscription_id && !cancelled && (
         <div className="mt-4 mb-6 text-center">
           <button onClick={handleCancel} disabled={cancelling}
-            className="text-sm text-white/30 hover:text-red-400 transition underline underline-offset-2 disabled:opacity-40">
+            className="text-sm text-ink-muted hover:text-danger transition underline underline-offset-2 disabled:opacity-40">
             {cancelling ? t.cancelling : t.cancelSub}
           </button>
         </div>
       )}
-      <p className="text-white/30 text-xs text-center">{t.footer}</p>
+      <p className="text-ink-muted text-xs text-center">{t.footer}</p>
     </div>
   )
 }
@@ -185,15 +186,15 @@ export default function Billing() {
   const [lang, setLang] = useState<Lang>('en')
   const t = T[lang]
   return (
-    <main className="min-h-screen bg-[#0F0A00] text-white">
-      <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10 sticky top-0 bg-[#0F0A00]/95 backdrop-blur z-50">
-        <Link href="/dashboard" className="inline-flex items-center" aria-label="Noble — dashboard"><Logo height={22} title="" /></Link>
+    <main className="min-h-screen bg-bg text-ink">
+      <nav className="flex items-center justify-between px-6 py-4 border-b border-border sticky top-0 bg-surface/95 backdrop-blur z-50">
+        <Link href="/dashboard" className="inline-flex items-center" aria-label="Noble — dashboard"><Logo height={22} title="" tone="light" /></Link>
         <div className="flex items-center gap-4">
-          <LangToggle lang={lang} onChange={setLang} />
-          <Link href="/dashboard" className="text-sm text-white/50 hover:text-white transition">{t.back}</Link>
+          <LangToggle lang={lang} onChange={setLang} tone="light" />
+          <Link href="/dashboard" className="text-sm text-ink-secondary hover:text-ink transition">{t.back}</Link>
         </div>
       </nav>
-      <Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="text-[#C9A84C]">...</div></div>}>
+      <Suspense fallback={<div className="flex items-center justify-center min-h-screen"><div className="text-accent-ink">...</div></div>}>
         <BillingContent lang={lang} />
       </Suspense>
     </main>

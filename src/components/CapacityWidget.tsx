@@ -34,9 +34,9 @@ interface CapacityData {
 }
 
 function UtilBar({ pct }: { pct: number }) {
-  const color = pct >= 75 ? 'bg-green-500' : pct >= 40 ? 'bg-[#C9A84C]' : 'bg-white/25'
+  const color = pct >= 75 ? 'bg-success' : pct >= 40 ? 'bg-accent' : 'bg-border-control'
   return (
-    <div className="h-1.5 w-full bg-white/10 rounded-full overflow-hidden">
+    <div className="h-1.5 w-full bg-surface rounded-full overflow-hidden">
       <div
         className={`h-full rounded-full transition-all duration-700 ${color}`}
         style={{ width: `${Math.min(100, pct)}%` }}
@@ -47,10 +47,10 @@ function UtilBar({ pct }: { pct: number }) {
 
 function StatCard({ label, value, sub }: { label: string; value: string; sub?: string }) {
   return (
-    <div className="bg-white/5 border border-white/10 rounded-xl p-4">
-      <p className="text-white/40 text-xs mb-1">{label}</p>
-      <p className="text-2xl font-bold text-white leading-none">{value}</p>
-      {sub && <p className="text-white/30 text-xs mt-1.5">{sub}</p>}
+    <div className="bg-surface border border-border rounded-card p-4">
+      <p className="text-ink-muted text-xs mb-1">{label}</p>
+      <p className="text-2xl font-bold text-ink leading-none">{value}</p>
+      {sub && <p className="text-ink-muted text-xs mt-1.5">{sub}</p>}
     </div>
   )
 }
@@ -70,8 +70,8 @@ export default function CapacityWidget({ orgId }: { orgId: string }) {
   }, [orgId])
 
   if (loading) return (
-    <div className="bg-white/5 border border-white/10 rounded-xl p-8 flex items-center justify-center">
-      <svg className="animate-spin w-5 h-5 text-[#C9A84C]" viewBox="0 0 24 24" fill="none">
+    <div className="bg-surface border border-border rounded-card p-8 flex items-center justify-center">
+      <svg className="animate-spin w-5 h-5 text-accent-ink" viewBox="0 0 24 24" fill="none">
         <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeDasharray="30 70"/>
       </svg>
     </div>
@@ -95,20 +95,20 @@ export default function CapacityWidget({ orgId }: { orgId: string }) {
   })()
 
   return (
-    <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
+    <div className="bg-surface border border-border rounded-card overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-white/10">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-border">
         <div>
-          <h3 className="font-semibold text-white">Capacity</h3>
-          <p className="text-white/30 text-xs mt-0.5">Last 30 days · {data.period.from} – {data.period.to}</p>
+          <h3 className="font-semibold text-ink">Capacity</h3>
+          <p className="text-ink-muted text-xs mt-0.5">Last 30 days · {data.period.from} – {data.period.to}</p>
         </div>
         <div className="flex items-center gap-1.5 text-xs">
           <span className={`px-2 py-0.5 rounded-full border font-medium ${
             data.totals.utilization_pct >= 75
-              ? 'border-green-500/30 text-green-400 bg-green-500/10'
+              ? 'border-success/30 text-success bg-success-soft'
               : data.totals.utilization_pct >= 40
-              ? 'border-[#C9A84C]/30 text-[#C9A84C] bg-[#C9A84C]/10'
-              : 'border-white/10 text-white/40'
+              ? 'border-border text-accent-ink bg-accent-soft'
+              : 'border-border text-ink-muted'
           }`}>
             {data.totals.utilization_pct}% utilized
           </span>
@@ -141,18 +141,18 @@ export default function CapacityWidget({ orgId }: { orgId: string }) {
         </div>
 
         {/* Today */}
-        <div className="bg-[#C9A84C]/5 border border-[#C9A84C]/20 rounded-xl px-5 py-3 flex items-center gap-5">
+        <div className="bg-accent-soft border border-border rounded-card px-5 py-3 flex items-center gap-5">
           <div className="flex-none">
-            <p className="text-[#C9A84C] text-xs font-semibold uppercase tracking-wide">Today</p>
-            <p className="text-white text-sm font-bold mt-0.5">
+            <p className="text-accent-ink text-xs font-semibold uppercase tracking-wide">Today</p>
+            <p className="text-ink text-sm font-bold mt-0.5">
               {data.today.booked_slots}
-              <span className="text-white/30 font-normal"> / {data.today.available_slots} slots</span>
+              <span className="text-ink-muted font-normal"> / {data.today.available_slots} slots</span>
             </p>
           </div>
           <div className="flex-1 space-y-1">
             <div className="flex justify-between text-xs">
-              <span className="text-white/40">Utilization</span>
-              <span className="text-white font-semibold">{data.today.utilization_pct}%</span>
+              <span className="text-ink-muted">Utilization</span>
+              <span className="text-ink font-semibold">{data.today.utilization_pct}%</span>
             </div>
             <UtilBar pct={data.today.utilization_pct} />
           </div>
@@ -160,7 +160,7 @@ export default function CapacityWidget({ orgId }: { orgId: string }) {
 
         {/* Daily bar chart */}
         <div>
-          <p className="text-white/40 text-xs mb-3">Daily bookings vs capacity</p>
+          <p className="text-ink-muted text-xs mb-3">Daily bookings vs capacity</p>
           <div className="flex items-end gap-px h-20">
             {data.daily.map(d => (
               <div
@@ -170,30 +170,30 @@ export default function CapacityWidget({ orgId }: { orgId: string }) {
               >
                 {/* booked */}
                 <div
-                  className="w-full bg-[#C9A84C] group-hover:bg-[#e8d08a] transition-colors rounded-sm"
+                  className="w-full bg-accent group-hover:bg-accent-hover transition-colors rounded-sm"
                   style={{ height: `${(d.booked_slots / maxAvail) * 80}px` }}
                 />
                 {/* remaining capacity */}
                 <div
-                  className="w-full bg-white/10 rounded-sm"
+                  className="w-full bg-surface rounded-sm"
                   style={{ height: `${((d.available_slots - d.booked_slots) / maxAvail) * 80}px` }}
                 />
               </div>
             ))}
           </div>
-          <div className="flex justify-between text-white/25 text-[10px] mt-1.5 select-none">
+          <div className="flex justify-between text-ink-muted text-[10px] mt-1.5 select-none">
             <span>{labelDates.from}</span>
             <span>{labelDates.mid}</span>
             <span>{labelDates.to}</span>
           </div>
           <div className="flex items-center gap-4 mt-2.5">
             <div className="flex items-center gap-1.5">
-              <div className="w-2.5 h-2.5 rounded-sm bg-[#C9A84C]" />
-              <span className="text-white/35 text-xs">Booked</span>
+              <div className="w-2.5 h-2.5 rounded-sm bg-accent" />
+              <span className="text-ink-muted text-xs">Booked</span>
             </div>
             <div className="flex items-center gap-1.5">
-              <div className="w-2.5 h-2.5 rounded-sm bg-white/10" />
-              <span className="text-white/35 text-xs">Available</span>
+              <div className="w-2.5 h-2.5 rounded-sm bg-surface" />
+              <span className="text-ink-muted text-xs">Available</span>
             </div>
           </div>
         </div>
@@ -201,7 +201,7 @@ export default function CapacityWidget({ orgId }: { orgId: string }) {
         {/* Staff utilization */}
         {data.staff.length > 0 && (
           <div>
-            <p className="text-white/40 text-xs mb-3">Staff utilization</p>
+            <p className="text-ink-muted text-xs mb-3">Staff utilization</p>
             <div className="space-y-3">
               {data.staff
                 .slice()
@@ -209,13 +209,13 @@ export default function CapacityWidget({ orgId }: { orgId: string }) {
                 .map(s => (
                   <div key={s.id}>
                     <div className="flex justify-between items-baseline mb-1">
-                      <span className="text-white text-sm">{s.name}</span>
-                      <div className="flex items-center gap-2 text-xs text-white/40">
+                      <span className="text-ink text-sm">{s.name}</span>
+                      <div className="flex items-center gap-2 text-xs text-ink-muted">
                         <span>{s.booked_slots}/{s.available_slots}</span>
                         <span className={`font-semibold ${
-                          s.utilization_pct >= 75 ? 'text-green-400'
-                          : s.utilization_pct >= 40 ? 'text-[#C9A84C]'
-                          : 'text-white/50'
+                          s.utilization_pct >= 75 ? 'text-success'
+                          : s.utilization_pct >= 40 ? 'text-accent-ink'
+                          : 'text-ink-secondary'
                         }`}>{s.utilization_pct}%</span>
                       </div>
                     </div>

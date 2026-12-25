@@ -45,7 +45,7 @@ function nowPlusHours(h: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
 }
 
-const inputCls = 'w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-white text-sm outline-none focus:border-[#C9A84C] transition placeholder-white/20'
+const inputCls = 'w-full bg-surface border border-border rounded-control px-3 py-2 text-ink text-sm outline-none focus:border-accent-ink transition placeholder-ink-muted'
 
 export default function CalendarBlocks({ orgId, staff }: Props) {
   const [blocks, setBlocks] = useState<Block[]>([])
@@ -170,48 +170,48 @@ export default function CalendarBlocks({ orgId, staff }: Props) {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="font-semibold text-white">Time blocks</h3>
-          <p className="text-white/30 text-xs mt-0.5">Block calendar time — prevents client bookings during these periods</p>
+          <h3 className="font-semibold text-ink">Time blocks</h3>
+          <p className="text-ink-muted text-xs mt-0.5">Block calendar time — prevents client bookings during these periods</p>
         </div>
         <button onClick={openAddForm}
-          className="bg-[#C9A84C] text-black text-sm font-bold px-4 py-2 rounded-lg hover:bg-[#e8d08a] transition">
+          className="bg-accent text-on-accent text-sm font-bold px-4 py-2 rounded-control hover:bg-accent-hover transition">
           + Add block
         </button>
       </div>
 
       {/* Add/Edit Form */}
       {showForm && (
-        <div className="bg-white/5 border border-[#C9A84C]/30 rounded-xl p-5 space-y-4">
-          <h4 className="text-sm font-semibold text-[#C9A84C]">
+        <div className="bg-surface border border-border rounded-card p-5 space-y-4">
+          <h4 className="text-sm font-semibold text-accent-ink">
             {editingBlock ? 'Edit block' : 'New block'}
           </h4>
 
           {/* Type toggle */}
-          <div className="flex gap-1 bg-black/20 rounded-lg p-1 w-fit">
+          <div className="flex gap-1 bg-surface-muted rounded-control p-1 w-fit">
             <button
               type="button"
               onClick={() => setFormType('time')}
-              className={`px-3 py-1.5 rounded text-xs font-medium transition ${formType === 'time' ? 'bg-[#C9A84C] text-black' : 'text-white/40 hover:text-white'}`}>
+              className={`px-3 py-1.5 rounded-control text-xs font-medium transition ${formType === 'time' ? 'bg-accent text-on-accent' : 'text-ink-muted hover:text-ink'}`}>
               Time range
             </button>
             <button
               type="button"
               onClick={() => setFormType('full_day')}
-              className={`px-3 py-1.5 rounded text-xs font-medium transition ${formType === 'full_day' ? 'bg-[#C9A84C] text-black' : 'text-white/40 hover:text-white'}`}>
+              className={`px-3 py-1.5 rounded-control text-xs font-medium transition ${formType === 'full_day' ? 'bg-accent text-on-accent' : 'text-ink-muted hover:text-ink'}`}>
               Full day
             </button>
           </div>
 
           {formType === 'full_day' ? (
             <div>
-              <label className="text-white/40 text-xs mb-1 block">Date</label>
+              <label className="text-ink-muted text-xs mb-1 block">Date</label>
               <input type="date" value={formDate} onChange={e => setFormDate(e.target.value)}
                 className={inputCls} />
             </div>
           ) : (
             <div className="space-y-3">
               <div>
-                <label className="text-white/40 text-xs mb-1 block">Start</label>
+                <label className="text-ink-muted text-xs mb-1 block">Start</label>
                 <div className="grid grid-cols-2 gap-2">
                   <input type="date" value={formStart.split('T')[0] || ''}
                     onChange={e => setFormStart(e.target.value + 'T' + (formStart.split('T')[1] || '09:00'))}
@@ -221,7 +221,7 @@ export default function CalendarBlocks({ orgId, staff }: Props) {
                 </div>
               </div>
               <div>
-                <label className="text-white/40 text-xs mb-1 block">End</label>
+                <label className="text-ink-muted text-xs mb-1 block">End</label>
                 <div className="grid grid-cols-2 gap-2">
                   <input type="date" value={formEnd.split('T')[0] || ''}
                     onChange={e => setFormEnd(e.target.value + 'T' + (formEnd.split('T')[1] || '18:00'))}
@@ -234,7 +234,7 @@ export default function CalendarBlocks({ orgId, staff }: Props) {
           )}
 
           <div>
-            <label className="text-white/40 text-xs mb-1 block">Staff (leave empty to block all)</label>
+            <label className="text-ink-muted text-xs mb-1 block">Staff (leave empty to block all)</label>
             <select value={formStaffId} onChange={e => setFormStaffId(e.target.value)} className={inputCls}>
               <option value="all">All staff</option>
               {staff.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
@@ -242,25 +242,25 @@ export default function CalendarBlocks({ orgId, staff }: Props) {
           </div>
 
           <div>
-            <label className="text-white/40 text-xs mb-1 block">Reason</label>
+            <label className="text-ink-muted text-xs mb-1 block">Reason</label>
             <input type="text" value={formReason} onChange={e => setFormReason(e.target.value)}
               placeholder="e.g. Staff meeting, Lunch break, Holiday..."
               className={inputCls} />
           </div>
 
           {formError && (
-            <div className="text-red-400 text-xs bg-red-500/10 border border-red-500/20 rounded-lg px-3 py-2">
+            <div className="text-danger text-xs bg-danger-soft border border-danger/30 rounded-control px-3 py-2">
               {formError}
             </div>
           )}
 
           <div className="flex gap-2">
             <button onClick={handleSave} disabled={saving}
-              className="bg-[#C9A84C] text-black text-sm font-bold px-4 py-2 rounded-lg hover:bg-[#e8d08a] transition disabled:opacity-50">
+              className="bg-accent text-on-accent text-sm font-bold px-4 py-2 rounded-control hover:bg-accent-hover transition disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed">
               {saving ? 'Saving...' : editingBlock ? 'Save changes' : 'Add block'}
             </button>
             <button onClick={() => { setShowForm(false); setEditingBlock(null) }}
-              className="border border-white/20 text-white/60 text-sm px-4 py-2 rounded-lg hover:border-white/40 hover:text-white transition">
+              className="border border-border-control text-ink-secondary text-sm px-4 py-2 rounded-control hover:border-ink-muted hover:text-ink transition">
               Cancel
             </button>
           </div>
@@ -270,24 +270,24 @@ export default function CalendarBlocks({ orgId, staff }: Props) {
       {/* Blocks list */}
       {loading ? (
         <div className="flex items-center justify-center py-8">
-          <svg className="animate-spin w-5 h-5 text-[#C9A84C]" viewBox="0 0 24 24" fill="none">
+          <svg className="animate-spin w-5 h-5 text-accent-ink" viewBox="0 0 24 24" fill="none">
             <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeDasharray="30 70"/>
           </svg>
         </div>
       ) : blocks.length === 0 ? (
-        <div className="bg-white/5 border border-white/10 rounded-xl p-8 text-center">
-          <p className="text-white/30 text-sm">No time blocks yet.</p>
-          <p className="text-white/20 text-xs mt-1">Add a block to prevent bookings during specific times.</p>
+        <div className="bg-surface border border-border rounded-card p-8 text-center">
+          <p className="text-ink-muted text-sm">No time blocks yet.</p>
+          <p className="text-ink-muted text-xs mt-1">Add a block to prevent bookings during specific times.</p>
         </div>
       ) : (
         <div className="space-y-3">
           {/* Upcoming */}
           {upcoming.length > 0 && (
-            <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden">
-              <div className="px-4 py-2 border-b border-white/10">
-                <p className="text-xs font-semibold text-white/40 uppercase tracking-wide">Upcoming</p>
+            <div className="bg-surface border border-border rounded-card overflow-hidden">
+              <div className="px-4 py-2 border-b border-border">
+                <p className="text-xs font-semibold text-ink-muted uppercase tracking-wide">Upcoming</p>
               </div>
-              <div className="divide-y divide-white/5">
+              <div className="divide-y divide-border">
                 {upcoming.map(block => (
                   <BlockRow
                     key={block.id}
@@ -305,11 +305,11 @@ export default function CalendarBlocks({ orgId, staff }: Props) {
 
           {/* Past */}
           {past.length > 0 && (
-            <div className="bg-white/5 border border-white/10 rounded-xl overflow-hidden opacity-50">
-              <div className="px-4 py-2 border-b border-white/10">
-                <p className="text-xs font-semibold text-white/40 uppercase tracking-wide">Past</p>
+            <div className="bg-surface border border-border rounded-card overflow-hidden opacity-50">
+              <div className="px-4 py-2 border-b border-border">
+                <p className="text-xs font-semibold text-ink-muted uppercase tracking-wide">Past</p>
               </div>
-              <div className="divide-y divide-white/5">
+              <div className="divide-y divide-border">
                 {past.slice(0, 5).map(block => (
                   <BlockRow
                     key={block.id}
@@ -358,19 +358,19 @@ function BlockRow({ block, staff, onEdit, onDelete, deleting, isPast }: {
   return (
     <div className="flex items-center gap-3 px-4 py-3">
       {/* Color indicator */}
-      <div className={`w-1 h-10 rounded-full flex-none ${isFullDay ? 'bg-orange-400/70' : 'bg-red-400/60'}`} aria-hidden="true" />
+      <div className={`w-1 h-10 rounded-full flex-none ${isFullDay ? 'bg-warning' : 'bg-danger'}`} aria-hidden="true" />
 
       {/* Info */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2 flex-wrap">
-          <p className="text-white text-sm font-medium">{block.reason}</p>
-          {isFullDay && <span className="text-[10px] font-semibold uppercase tracking-wide text-orange-400 bg-orange-400/10 px-1.5 py-0.5 rounded">Full day</span>}
-          <span className="text-white/30 text-xs">·</span>
-          <span className="text-white/50 text-xs">{staffName}</span>
+          <p className="text-ink text-sm font-medium">{block.reason}</p>
+          {isFullDay && <span className="text-[10px] font-semibold uppercase tracking-wide text-warning bg-warning-soft px-1.5 py-0.5 rounded-control">Full day</span>}
+          <span className="text-ink-muted text-xs">·</span>
+          <span className="text-ink-secondary text-xs">{staffName}</span>
         </div>
-        <p className="text-white/40 text-xs mt-0.5">
+        <p className="text-ink-muted text-xs mt-0.5">
           {timeLabel}
-          {durationLabel && <span className="text-white/25 ml-1">({durationLabel})</span>}
+          {durationLabel && <span className="text-ink-muted ml-1">({durationLabel})</span>}
         </p>
       </div>
 
@@ -379,7 +379,7 @@ function BlockRow({ block, staff, onEdit, onDelete, deleting, isPast }: {
         <div className="flex items-center gap-1 flex-none">
           <button onClick={onEdit}
             aria-label="Edit block"
-            className="text-white/30 hover:text-[#C9A84C] transition p-1.5 rounded hover:bg-white/5">
+            className="text-ink-muted hover:text-accent-ink transition p-1.5 rounded-control hover:bg-surface-hover">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
               <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
@@ -387,7 +387,7 @@ function BlockRow({ block, staff, onEdit, onDelete, deleting, isPast }: {
           </button>
           <button onClick={onDelete} disabled={deleting}
             aria-label="Delete block"
-            className="text-white/30 hover:text-red-400 transition p-1.5 rounded hover:bg-red-500/10 disabled:opacity-40">
+            className="text-ink-muted hover:text-danger transition p-1.5 rounded-control hover:bg-danger-soft disabled:opacity-40">
             {deleting ? (
               <svg className="animate-spin w-3.5 h-3.5" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" strokeDasharray="30 70"/></svg>
             ) : (
