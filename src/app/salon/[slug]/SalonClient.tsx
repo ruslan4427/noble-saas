@@ -768,7 +768,12 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
             <a href={`tel:${org.phone.trim()}`} className={`text-ink-secondary hover:text-ink tabular-nums rounded-check ${S_FOCUS}`}>{org.phone.trim()}</a>
           )}
           {org.instagram?.trim() && (
-            <a href={org.instagram.trim()} target="_blank" rel="noopener noreferrer" className={`text-ink-secondary hover:text-ink rounded-check ${S_FOCUS}`}>Instagram</a>
+            <a href={org.instagram.trim()} target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"
+              className={`inline-flex items-center justify-center w-8 h-8 -mx-1.5 text-ink-muted hover:text-ink transition-colors rounded-check ${S_FOCUS}`}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" /><circle cx="12" cy="12" r="4.25" /><circle cx="17.5" cy="6.5" r="0.6" fill="currentColor" />
+              </svg>
+            </a>
           )}
           <span className="inline-flex items-center gap-2 bg-surface-muted text-ink-secondary text-xs font-medium px-3 py-1 rounded-full">
             <span className="w-1.5 h-1.5 bg-success rounded-full" />
