@@ -20,10 +20,13 @@ latency table); …/guides/your-data; aistudio.google.com/docs/pricing; aistudio
 (effective 2026-03-23); bfl.ai/pricing; bfl.ai/legal/flux-api-service-terms (revised 2026-08-04).
 Gemini 2.5 Flash Image is deprecated (shutdown 2027-03-15), so it is not considered.
 
-**Recommendation:** **OpenAI gpt-image-2.6, medium quality, with Zero Data Retention.**
-For BIPA, "the vendor keeps nothing" is the strongest control we can buy. It costs about
-$0.01 more per image than Nano Banana 3, which is less than $2/month per salon at the P2 cap.
-**Fallback:** Nano Banana 3 (cheaper, no training on paid tier, but no stated ZDR and unknown log period).
+**Decision (Ruslan, 25.12): Gemini `gemini-nano-banana-3`, paid tier only.** Interactions API
+(`POST /v1beta/interactions`, header `Api-Revision: 2026-05-20`); up to 14 reference images per call,
+so path A fits; SynthID watermark on every output. Interpreter: `gemini-3.1-flash-lite`
+($0.25 / $1.50 per 1M tokens in/out, paid tier, 2026-12-25), so well under $0.01 per call.
+The paid tier gives no training and limited abuse logs, but there is **no stated zero retention and no stated log
+period**. That is a question for the lawyer. **Fallback:** OpenAI gpt-image-2.6 medium (ZDR possible after approval).
+_(Earlier recommendation, kept for the record: OpenAI with ZDR, for the strongest privacy story.)_
 **Excluded:** BFL FLUX (training on inputs); Nano Banana Pro (3–4× the price, keep as a quality fallback only).
 **Decide after the spike:** 20 photos from adult volunteers who consent (team and friends;
 deleted after the test) × 6 presets × 2 models. Score: same person? (yes/no by 2 people),
@@ -43,9 +46,11 @@ Assumptions per active salon per month (to be replaced by pilot data): 200 booki
 | P2 cap | 150 | $6.75 | 45% |
 | No cap, viral salon | 1,000 | $45 | 300% |
 
-Stripe fees (~$0.74 on $15) come on top. **Conclusion:** AI does not fit in the $15 plan, so it
-goes into Pro (P7): $25 Pro leaves about $17 after the capped cost; a $9 add-on leaves about $2–7.
-**Trial (P3):** 25 images × $0.045 ≈ $1.1 per trial salon, once.
+With Gemini (≈$0.036 per image incl. input) the numbers are about 20% lower: expected ≈ $3.3, cap ≈ $5.4.
+Stripe fees (~$0.74 on $15) come on top. **Decision (25.12): in the $15 plan at launch** as a killer
+feature. Expected cost ≈ 22% of revenue per active salon, ≤36% at the cap. It is acceptable while there are
+few salons, and the **global cap of $50/month** + kill switch bound the total. Pro/add-on is decided
+later from real usage.
 **Abuse ceiling:** a global daily budget switch (env `AI_DAILY_BUDGET_USD`, default $10). When
 today's estimated spend reaches it, the entry point is hidden everywhere until 00:00 UTC, and
 Ruslan gets an alert in the existing admin channel. The vendor account also gets a hard monthly limit in its console.
@@ -58,7 +63,7 @@ Client (SalonClient → new <AiLookSheet>)
         {+ answers Q1–Q6, mode: A|B|C, card_id | text | references[1–3] (≤1 MB each, memory only)}
         A/B: interpreter call (small text/vision model) → cut card JSON (B: shown for confirmation first,
              via POST /api/ai-looks/interpret, does not count as a try)
-        checks: org AI on + plan (trialing|pro) + quota; rate limits; size/type; text block-list
+        checks: AI_LOOKS_ENABLED + global monthly budget + org AI on + active subscription + salon quota; rate limits; size/type; text block-list
         → achievable-length rule + prompt template (prompt.md, deterministic, no LLM call) → vendor edit call → result → bucket ai-drafts/{session}/{id}.jpg
         → {draft_id, url (signed, 10 min), left}
   3 Booking is created exactly as today (POST /api/bookings, unchanged) → {id}
@@ -69,7 +74,7 @@ Dashboard: GET /api/ai-looks/{booking_id} (owner only) → signed URL 10 min; DE
 Cron (existing GitHub Actions → /api/cron, daily): delete drafts >24h; looks with visit date
 +30d < today; looks of cancelled bookings; expired sessions.
 ```
-- Vendor keys only on the server (`OPENAI_API_KEY` in Vercel env). **No new keys in this spec**;
+- Vendor keys only on the server (`GEMINI_API_KEY`, paid-tier project, in Vercel env **later, with a separate yes**). For the spike: local `.env.local` only;
   Ruslan adds them at stage 2.
 - Requests with the photo are never logged. Logs keep only `org_id`, the session hash, the preset, timings, cost, and the outcome code.
 - Vercel: the request body limit is about 4.5 MB, so the browser resizes to ≤1024px JPEG (~200–400 KB).
@@ -79,7 +84,7 @@ Cron (existing GitHub Actions → /api/cron, daily): delete drafts >24h; looks w
   Until then: rate limits + session token + budget switch.
 
 ### Data (Supabase; SQL file in 3 steps 0→1→2 as in earlier specs; run by Ruslan)
-- `organizations`: `ai_looks_enabled bool default false`, `ai_trial_left int default 25`, `ai_terms_accepted_at timestamptz`.
+- `organizations`: `ai_looks_enabled bool default false`, `ai_terms_accepted_at timestamptz`.
 - `ai_sessions(id uuid pk, org_id, created_at, expires_at, ip_hash, consent_version)`. Server only.
 - `ai_consents(id, session_id, org_id, version, accepted_at, ip_hash, kind 'process'|'share')`. No image. Server only.
 - `ai_looks(id, org_id, booking_id unique, storage_path, preset, cut_card jsonb, barber_helpful bool, created_at, delete_after date)`.
@@ -103,7 +108,7 @@ isValidPhone, DATES_14, expandBookedSlots`), and neither does `POST /api/booking
 4. Dashboard booking views: thumbnail + modal (read-only).
 
 ### Dashboard
-Settings card "AI looks" (toggle, owner terms checkbox, usage, trial left); booking thumbnail in
+Settings card "AI looks" (toggle, owner terms checkbox, usage this month / cap); booking thumbnail in
 `RecentBookings`, the calendar booking sheet, and the bookings DataTable (≥1024). Components from the design system
 (Card, Switch, Modal, Chip); no new tokens.
 

@@ -6,17 +6,19 @@ Nothing starts before Ruslan says "yes" to the spec. Gates marked **[yes]** need
 The frozen-function hash check must stay unchanged. Ruslan merges.
 
 ## Stage 0 · Decisions and spike (≈1–2 days)
-- [ ] Ruslan: P1–P7 in spec.md (limits, trial, retention, presets, model, Pro price)
-- [ ] **[yes]** A vendor test account with a hard monthly limit of $20. Ruslan creates the keys; they go in local env only
-- [ ] Ask OpenAI for Zero Data Retention (form/sales). Record the answer
-- [ ] Spike outside the repo (scratchpad): 20 photos from adult volunteers with written consent × 6 presets × 2 models.
+- [x] Spec approved 25.12.2026 (decisions 9–13)
+- [x] Local harness `spike/spike.mjs` (dry / faces / run, cost guard, report.html); `dry` works without a key
+- [x] Key instructions for Ruslan: `gemini-key.md` (paid tier, prepay $20, spend cap, `.env.local`)
+- [ ] Ruslan: Gemini key from a **paid-tier** project in `.env.local` (not in git, not in Vercel)
+- [ ] Spike: synthetic faces (`faces 6`) + optionally Ruslan's own photo; no real clients. Cases for paths A/B/C × 4 textures.
   Measure face preservation, hair match, p50/p95 latency and actual cost. Delete all photos after the test
 - [ ] The spike uses the real prompt.md template; score drift (skin tone, age, features) per texture, incl. coily hair
 - [ ] Spike: path A face leakage (30 client/reference pairs, 2 reviewers, target 0) and length honesty; path B interpreter on 30 real phrasings (EN/ES, "1930s", "classic", sideburns)
 - [ ] Validate research.md + the cut card with 3–5 barbers (pilot salons): wording, guard sizes, card list, ES terms
-- [ ] Result: model choice + updated plan.md §Model and §Cost
+- [ ] Result: confirm Gemini (or switch to the OpenAI fallback) + update plan.md §Model and §Cost with measured latency and cost
+- [ ] Delete `spike/photos` and `spike/out` after the spike
 
-## Stage 1 · Legal (parallel; blocks launch, not development)
+## Stage 1 · Legal (before turning it on for real salons; does not block development)
 - [ ] **[yes]** Hire or ask an Illinois privacy lawyer (a cost) with privacy.md §Open questions
 - [ ] Final consent text, `/legal/ai-photos` policy, owner terms, edits to `/legal/privacy` and `/legal/terms`
 - [ ] Lawyer's written OK → the launch gate
@@ -41,9 +43,10 @@ The frozen-function hash check must stay unchanged. Ruslan merges.
 - [ ] Checks: frozen hash unchanged; the booking flow without AI is byte-identical at 390/1440; keyboard, focus, reduced motion, contrast
 
 ## Stage 4 · Dashboard and billing (PR C, ≈1–2 days)
-- [ ] Settings "AI looks": toggle, owner terms, usage, trial left
+- [ ] Settings "AI looks": toggle, owner terms, usage this month / cap
 - [ ] Thumbnail + modal in RecentBookings, the calendar sheet and the DataTable; "Delete image"
-- [ ] Plan gate: trialing (with trial left) or `pro`. **[yes]** Pro price/add-on on `/pricing` and in Stripe (P7)
+- [ ] Gate: any active subscription (incl. trial) + salon cap + global monthly budget + kill switch `AI_LOOKS_ENABLED`
+- [ ] Result screen: "Save to my phone" (download) separate from "Attach to my booking"
 
 ## Stage 5 · Pilot (2–4 weeks)
 - [ ] **[yes]** Turn on for 1–3 salons (after the lawyer's OK)

@@ -40,7 +40,8 @@ FTC Act §5 (do what we say), COPPA (no under-13 use).
 | Original photo | Server memory only → vendor API | Duration of the request (vendor: per its terms; ZDR = not kept) | Nobody at Noble |
 | Reference photos (path A, often other people) | Server memory only → interpreter + image model | Duration of the request; never stored or logged; no identification | Nobody at Noble |
 | Draft results (not chosen) | Private bucket `ai-drafts` | **24 hours**, then the cron job deletes them (or sooner, when the session ends with a booking) | The client's session only (unguessable ID) |
-| Chosen result | Private bucket `ai-looks` + row `ai_looks` | Until **30 days after the visit date** (P4); at once if the booking is cancelled or the owner/client asks | Owner of that salon |
+| Result saved by the client to the phone | The client's device only | The client decides | The client |
+| Chosen result (only if attached) | Private bucket `ai-looks` + row `ai_looks` | Until **30 days after the visit date** (P4); at once if the booking is cancelled or the owner/client asks | Owner of that salon |
 | Consent record | Table `ai_consents` | 3 years (proof of consent), **without any image** | Server only |
 | Usage counters | `rate_limits`, `ai_usage` | Counters only; keys are hashes | Server only |
 
