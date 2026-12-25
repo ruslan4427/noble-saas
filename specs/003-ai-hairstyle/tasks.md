@@ -11,6 +11,8 @@ The frozen-function hash check must stay unchanged. Ruslan merges.
 - [ ] Ask OpenAI for Zero Data Retention (form/sales). Record the answer
 - [ ] Spike outside the repo (scratchpad): 20 photos from adult volunteers with written consent × 6 presets × 2 models.
   Measure face preservation, hair match, p50/p95 latency and actual cost. Delete all photos after the test
+- [ ] The spike uses the real prompt.md template; score drift (skin tone, age, features) per texture, incl. coily hair
+- [ ] Validate research.md + the cut card with 3–5 barbers (pilot salons): wording, guard sizes, card list, ES terms
 - [ ] Result: model choice + updated plan.md §Model and §Cost
 
 ## Stage 1 · Legal (parallel; blocks launch, not development)
@@ -29,7 +31,9 @@ The frozen-function hash check must stay unchanged. Ruslan merges.
 ## Stage 3 · Client UI (PR B, ≈2–3 days)
 - [ ] `AiLookSheet` component: consent → photo → style → generating → result → attach, all states from spec.md
 - [ ] Browser resize to ≤1024px JPEG, EXIF stripped; `capture="user"` on phones
-- [ ] Preset illustrations (12; drawn or generated without real people), EN + ES copy
+- [ ] Questionnaire Q1–Q6 + cards sorted by fit (prompt.md §a); card config with barber specs
+- [ ] `src/lib/ai-looks/prompts.ts`: achievable length, template, negative block, cut card, free-text cleaning; unit tests for each card × texture × length
+- [ ] Card illustrations (12; drawn or generated without real people), EN + ES copy
 - [ ] Entry card on the service step; "Look attached" chip
 - [ ] **[yes]** One line in the booking submit that keeps the returned booking `id` + attach call on the done screen (plan.md §Integration 3)
 - [ ] Checks: frozen hash unchanged; the booking flow without AI is byte-identical at 390/1440; keyboard, focus, reduced motion, contrast

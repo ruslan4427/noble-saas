@@ -54,8 +54,9 @@ Ruslan gets an alert in the existing admin channel. The vendor account also gets
 Client (SalonClient → new <AiLookSheet>)
   1 POST /api/ai-looks/session   {org_slug, consents[3]}       → {session_token} (signed, 2h)
   2 POST /api/ai-looks/generate  {session_token, preset, text?, photo(jpeg ≤1.5MB)}
+        {+ answers Q1–Q6, card_id}
         checks: org AI on + plan (trialing|pro) + quota; rate limits; size/type; text block-list
-        → vendor edit call (prompt built on the server) → result → bucket ai-drafts/{session}/{id}.jpg
+        → achievable-length rule + prompt template (prompt.md, deterministic, no LLM call) → vendor edit call → result → bucket ai-drafts/{session}/{id}.jpg
         → {draft_id, url (signed, 10 min), left}
   3 Booking is created exactly as today (POST /api/bookings, unchanged) → {id}
   4 POST /api/ai-looks/attach    {session_token, draft_id, booking_id, share_consent:true}
@@ -78,7 +79,8 @@ Cron (existing GitHub Actions → /api/cron, daily): delete drafts >24h; looks w
 - `organizations`: `ai_looks_enabled bool default false`, `ai_trial_left int default 25`, `ai_terms_accepted_at timestamptz`.
 - `ai_sessions(id uuid pk, org_id, created_at, expires_at, ip_hash, consent_version)`. Server only.
 - `ai_consents(id, session_id, org_id, version, accepted_at, ip_hash, kind 'process'|'share')`. No image. Server only.
-- `ai_looks(id, org_id, booking_id unique, storage_path, preset, created_at, delete_after date)`.
+- `ai_looks(id, org_id, booking_id unique, storage_path, preset, cut_card jsonb, barber_helpful bool, created_at, delete_after date)`.
+  `cut_card` = the self-described answers + computed cut (prompt.md); no image analysis.
   RLS: `select/delete` only where `org_id` belongs to `auth.uid()` (same pattern as `owners_manage_bookings`);
   insert only by the service role.
 - `ai_usage(org_id, month, generations int)`. Monthly quota; server only.
