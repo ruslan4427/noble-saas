@@ -1,15 +1,18 @@
+import { aiFeatureOn } from '@/lib/ai-looks/config'
 import { NextRequest, NextResponse } from 'next/server'
 import { AttachRequest } from '@/lib/ai-looks/schema'
 import { attachDraft, getSession } from '@/lib/ai-looks/service'
 import { allow, clientIp, tooMany } from '@/lib/rate-limit'
-import { fail, knownDevice } from '@/lib/ai-looks/http'
+import { fail, knownDevice, unavailable } from '@/lib/ai-looks/http'
 import { logger } from '@/lib/logger'
 
 export const dynamic = 'force-dynamic'
 
 // After the booking is created: attach the chosen preview to it (only with share consent).
-// Works even if the feature was switched off in between: the client already chose and consented.
+// While the kill switch is off this is a 404 too (nothing can be attached).
 export async function POST(req: NextRequest) {
+  // Kill switch first: while the feature is off every route is a plain 404, before any parsing.
+  if (!aiFeatureOn()) return unavailable()
   let body: unknown
   try { body = await req.json() } catch { return fail(400, 'INVALID_DATA') }
   const parsed = AttachRequest.safeParse(body)

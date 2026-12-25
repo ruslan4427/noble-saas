@@ -1,3 +1,4 @@
+import { aiFeatureOn } from '@/lib/ai-looks/config'
 import { NextRequest, NextResponse } from 'next/server'
 import { SessionRequest } from '@/lib/ai-looks/schema'
 import { availability, createSession, triesToday } from '@/lib/ai-looks/service'
@@ -10,6 +11,8 @@ export const dynamic = 'force-dynamic'
 
 // Step 1 of the client flow: consent (3 boxes) → anonymous AI session. No photo yet.
 export async function POST(req: NextRequest) {
+  // Kill switch first: while the feature is off every route is a plain 404, before any parsing.
+  if (!aiFeatureOn()) return unavailable()
   let body: unknown
   try { body = await req.json() } catch { return fail(400, 'INVALID_DATA') }
   const parsed = SessionRequest.safeParse(body)

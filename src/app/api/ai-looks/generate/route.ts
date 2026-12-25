@@ -1,3 +1,4 @@
+import { aiFeatureOn } from '@/lib/ai-looks/config'
 import { NextRequest, NextResponse } from 'next/server'
 import { GenerateFields, CutCardSchema } from '@/lib/ai-looks/schema'
 import { availability, getSession, triesToday, reserveTry, refundTry, recordUsage, saveDraft, IP_TRIES_PER_DAY } from '@/lib/ai-looks/service'
@@ -19,6 +20,8 @@ const MAX_REF_BYTES = 800_000
 // One try: photo (+ references for path A) → preview. The photo and references stay in memory
 // for this request only: never stored, never logged. Failed or blocked attempts are refunded.
 export async function POST(req: NextRequest) {
+  // Kill switch first: while the feature is off every route is a plain 404, before any parsing.
+  if (!aiFeatureOn()) return unavailable()
   let form: FormData
   try { form = await req.formData() } catch { return fail(400, 'INVALID_DATA') }
   let fieldsJson: unknown

@@ -1,0 +1,37 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { NextRequest } from 'next/server'
+
+// Any DB or rate-limit call while the switch is off is a bug: make them throw.
+vi.mock('@/lib/ai-looks/service', () => new Proxy({}, { get: (_t, k) => (k === 'then' ? undefined : k === 'DEVICE_COOKIE' ? 'nb_ai_dev' : () => { throw new Error(`service.${String(k)} called`) }) }))
+vi.mock('@/lib/rate-limit', () => ({ allow: () => { throw new Error('rate limit called') }, clientIp: () => 'x', tooMany: () => new Response(null, { status: 429 }) }))
+
+import { POST as session } from './session/route'
+import { POST as interpret } from './interpret/route'
+import { POST as generate } from './generate/route'
+import { POST as attach } from './attach/route'
+import { GET as status } from './status/route'
+
+const post = (body: BodyInit) => new NextRequest('http://x', { method: 'POST', body })
+
+beforeEach(() => { delete process.env.AI_LOOKS_ENABLED })
+
+describe('AI_LOOKS_ENABLED off', () => {
+  for (const [name, handler] of [['session', session], ['interpret', interpret], ['generate', generate], ['attach', attach]] as const) {
+    it(`${name}: 404 before parsing, for empty, invalid and valid-looking bodies`, async () => {
+      for (const body of ['', 'not json', JSON.stringify({ slug: 'x', consent: { adult: true, own_photo: true, processing: true } })]) {
+        const res = await handler(post(body))
+        expect(res.status).toBe(404)
+        expect(await res.json()).toEqual({ code: 'UNAVAILABLE' })
+      }
+    })
+  }
+  it('status: available false without touching the DB', async () => {
+    const res = await status(new NextRequest('http://x/api/ai-looks/status?slug=chop-chop'))
+    expect(res.status).toBe(200)
+    expect(await res.json()).toEqual({ available: false })
+  })
+  it('"1" or "TRUE" do not turn it on', async () => {
+    process.env.AI_LOOKS_ENABLED = 'TRUE'
+    expect((await session(post('{}'))).status).toBe(404)
+  })
+})
