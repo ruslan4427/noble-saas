@@ -1,6 +1,6 @@
 # Spec 001: bookings are created on the server
 
-Status: draft, waiting for "yes" · Class: L · Date: 2026-12-24
+Status: approved 2026-12-24, implemented in feat/server-booking · Class: L
 
 ## Problem
 Bookings are written from the browser. The server-side checks in
