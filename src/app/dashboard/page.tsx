@@ -11,6 +11,7 @@ import StaffSchedule from '@/components/StaffSchedule'
 import RecentBookings from '@/components/RecentBookings'
 import CalendarBlocks from '@/components/CalendarBlocks'
 import TimePicker from '@/components/TimePicker'
+import { TAB_LIST, tab as tabClass, SEG_TRACK, seg, CHIP, BTN_PRIMARY, BTN_SECONDARY, BTN_MD, BTN_SM } from '@/components/ui'
 import FeedbackButton from '@/components/FeedbackButton'
 import { isReservedSlug } from '@/lib/slugs'
 import { BarChart3 } from 'lucide-react'
@@ -161,8 +162,8 @@ interface Service { id: string; name: string; price_cents: number; duration_min:
 function Toast({ message, onClose }: { message: string; onClose: () => void }) {
   useEffect(() => { const t = setTimeout(onClose, 2500); return () => clearTimeout(t) }, [onClose])
   return (
-    <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-accent text-on-accent text-sm font-bold px-5 py-3 rounded-card shadow-lg flex items-center gap-2 animate-fade-in">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>
+    <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0 z-50 bg-surface-inverse text-ink-inverse text-sm font-medium px-4 py-3 rounded-card shadow-overlay flex items-center gap-2.5 animate-fade-in">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-success-on-inverse" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
       {message}
     </div>
   )
@@ -203,7 +204,7 @@ function AvatarUpload({ currentUrl, name, onUploaded, path }: {
       <Avatar name={name} url={currentUrl} size={12} />
       <div>
         <button onClick={() => fileRef.current?.click()} disabled={uploading}
-          className="text-xs text-accent-ink border border-border hover:bg-accent-soft px-3 py-1.5 rounded-control transition disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed">
+          className={`${BTN_SECONDARY} ${BTN_SM} disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed`}>
           {uploading ? 'Uploading...' : 'Upload photo'}
         </button>
         {currentUrl && <button onClick={() => onUploaded('')} className="ml-2 text-xs text-ink-muted hover:text-danger transition">Remove</button>}
@@ -247,7 +248,7 @@ function OnboardingChecklist({ hasService, hasStaff, hasCopiedLink, onAddService
               <p className={`text-sm font-medium ${step.done ? 'line-through text-ink-muted' : 'text-ink'}`}>{step.label}</p>
               {!step.done && <p className="text-ink-muted text-xs mt-0.5">{step.sub}</p>}
             </div>
-            {!step.done && <button onClick={step.action} className="flex-none text-xs font-bold text-on-accent bg-accent hover:bg-accent-hover transition px-3 py-1.5 rounded-control whitespace-nowrap">{step.cta} →</button>}
+            {!step.done && <button onClick={step.action} className={`flex-none ${BTN_SECONDARY} ${BTN_SM}`}>{step.cta} →</button>}
           </li>
         ))}
       </ol>
@@ -481,7 +482,6 @@ export default function Dashboard() {
     <main className="min-h-screen bg-bg text-ink">
       {toast && <Toast message={toast} onClose={() => setToast(null)} />}
       <TrialBanner />
-      <NewLookBanner lang={lang} />
 
       <nav className="flex items-center justify-between px-6 py-3 border-b border-border sticky top-0 bg-surface/95 backdrop-blur z-40">
         <div className="flex items-center gap-3">
@@ -490,7 +490,7 @@ export default function Dashboard() {
           <span className="text-ink-secondary text-sm hidden sm:inline">{org?.name}</span>
         </div>
         <div className="flex items-center gap-4">
-          <span className="text-xs bg-accent-soft border border-border text-accent-ink px-2 py-1 rounded-control capitalize hidden sm:inline">{org?.plan_id} plan</span>
+          <span className={`${CHIP.replace('inline-flex ', '')} bg-accent-soft text-accent-ink capitalize hidden sm:inline-flex`}>{org?.plan_id} plan</span>
           <div className="flex items-center gap-2.5">
             <Avatar name={org?.owner_name} url={org?.owner_avatar_url} size={8} />
             <div className="hidden md:block">
@@ -503,11 +503,12 @@ export default function Dashboard() {
         </div>
       </nav>
 
-      <div className="max-w-5xl mx-auto px-4 md:px-6 py-8">
-        <div className="flex gap-1 mb-8 bg-surface rounded-control p-1 w-full md:w-fit overflow-x-auto">
+      <div className="max-w-5xl mx-auto px-4 md:px-6 pt-8 pb-24 sm:pb-8">
+        <NewLookBanner lang={lang} />
+        <div role="tablist" className={`${TAB_LIST} mb-8`}>
           {TABS.map(tab => (
-            <button key={tab} onClick={() => setActiveTab(tab)}
-              className={`px-4 py-2 rounded-control text-sm font-medium transition whitespace-nowrap ${activeTab === tab ? 'bg-accent text-on-accent' : 'text-ink-secondary hover:text-ink'}`}>
+            <button key={tab} role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)}
+              className={tabClass(activeTab === tab)}>
               {t.tabs[tab]}
             </button>
           ))}
@@ -525,9 +526,9 @@ export default function Dashboard() {
             />
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {t.overview.statsLabels.map((label, i) => ({ label, value: [staff.length, services.length, org?.sub_status, days ?? '—'][i] })).map(stat => (
-                <div key={stat.label} className="bg-surface border border-border rounded-card p-4">
-                  <div className="text-ink-muted text-xs mb-1">{stat.label}</div>
-                  <div className="text-ink font-semibold capitalize">{String(stat.value)}</div>
+                <div key={stat.label} className="bg-surface border border-border rounded-card p-4 sm:p-5">
+                  <div className="text-ink-secondary text-[13px] font-medium mb-2">{stat.label}</div>
+                  <div className="text-ink text-[26px] sm:text-[32px] leading-none font-semibold tracking-[-0.02em] tabular-nums capitalize">{String(stat.value)}</div>
                 </div>
               ))}
             </div>
@@ -543,17 +544,17 @@ export default function Dashboard() {
                     <p className="text-ink-muted text-xs mt-0.5">Capacity, revenue & staff utilization — Pro feature</p>
                   </div>
                 </div>
-                <Link href="/billing" className="flex-none text-xs font-bold text-on-accent bg-accent hover:bg-accent-hover transition px-4 py-2 rounded-control whitespace-nowrap">Upgrade →</Link>
+                <Link href="/billing" className={`flex-none ${BTN_SECONDARY} ${BTN_SM}`}>Upgrade →</Link>
               </div>
             )}
             <div className="bg-surface border border-border rounded-card p-6">
               <h3 className="font-semibold mb-1">{t.overview.bookingPage}</h3>
               <p className="text-ink-muted text-xs mb-3">{t.overview.bookingPageSub}</p>
               <div className="flex flex-col gap-3">
-                <code className="bg-surface-muted px-3 py-2 rounded-control text-accent-ink text-sm break-all select-all">{bookingUrl}</code>
+                <code className="bg-surface-muted px-3 py-2.5 rounded-control text-ink text-sm break-all select-all">{bookingUrl}</code>
                 <div className="flex gap-3">
-                  <button onClick={handleCopy} className="bg-accent text-on-accent text-sm font-bold px-4 py-2 rounded-control hover:bg-accent-hover transition whitespace-nowrap min-h-[44px]">{t.overview.copyLink}</button>
-                  <a href={bookingUrl} target="_blank" rel="noopener noreferrer" className="border border-border-control text-ink-secondary px-4 py-2 rounded-control text-sm hover:border-ink-muted hover:text-ink transition whitespace-nowrap min-h-[44px] flex items-center">{t.overview.open}</a>
+                  <button onClick={handleCopy} className={`${BTN_PRIMARY} ${BTN_MD}`}>{t.overview.copyLink}</button>
+                  <a href={bookingUrl} target="_blank" rel="noopener noreferrer" className={`${BTN_SECONDARY} ${BTN_MD}`}>{t.overview.open}</a>
                 </div>
               </div>
             </div>
@@ -571,10 +572,10 @@ export default function Dashboard() {
         {/* ── Calendar ── */}
         {activeTab === 'calendar' && org && (
           <div className="space-y-4">
-            <div className="flex gap-1 bg-surface rounded-control p-1 w-fit">
+            <div className={SEG_TRACK}>
               {CALENDAR_TABS.map(ct => (
-                <button key={ct} onClick={() => setCalendarTab(ct)}
-                  className={`px-4 py-1.5 rounded-control text-sm font-medium transition ${calendarTab === ct ? 'bg-accent text-on-accent' : 'text-ink-muted hover:text-ink'}`}>
+                <button key={ct} onClick={() => setCalendarTab(ct)} aria-pressed={calendarTab === ct}
+                  className={seg(calendarTab === ct)}>
                   {ct === 'bookings' ? t.calTabs.bookings : t.calTabs.blocks}
                 </button>
               ))}
@@ -601,10 +602,10 @@ export default function Dashboard() {
                 <Link href="/billing" className="text-xs font-bold text-accent-ink hover:underline whitespace-nowrap ml-3">{t.staff.upgradeCta}</Link>
               </div>
             )}
-            <div className="flex gap-1 bg-surface rounded-control p-1 w-fit">
+            <div className={SEG_TRACK}>
               {STAFF_TABS.map(st => (
-                <button key={st} onClick={() => setStaffTab(st)}
-                  className={`px-4 py-1.5 rounded-control text-sm font-medium transition ${staffTab === st ? 'bg-surface text-ink' : 'text-ink-muted hover:text-ink'}`}>
+                <button key={st} onClick={() => setStaffTab(st)} aria-pressed={staffTab === st}
+                  className={seg(staffTab === st)}>
                   {st === 'members' ? t.staffTabs.members : t.staffTabs.schedule}
                 </button>
               ))}
@@ -646,9 +647,9 @@ export default function Dashboard() {
                           <div><div className="font-medium">{s.name}</div><div className="text-ink-muted text-xs">{s.role || '—'}</div></div>
                         </div>
                         <div className="flex items-center gap-2">
-                          <button onClick={() => setStaffTab('schedule')} className="text-xs text-ink-muted hover:text-accent-ink transition border border-border hover:border-ink-muted px-2 py-1 rounded-control">{t.staff.scheduleBtn}</button>
-                          <button onClick={() => openEditStaff(s)} className="text-xs text-ink-muted hover:text-accent-ink transition border border-border hover:border-ink-muted px-2 py-1 rounded-control">{t.staff.editBtn}</button>
-                          <button onClick={() => handleDeleteStaff(s.id)} disabled={deletingStaffId === s.id} className="text-xs text-ink-muted hover:text-danger transition border border-border hover:border-danger px-2 py-1 rounded-control disabled:opacity-40">{deletingStaffId === s.id ? '...' : t.staff.removeBtn}</button>
+                          <button onClick={() => setStaffTab('schedule')} className={`${BTN_SECONDARY} ${BTN_SM}`}>{t.staff.scheduleBtn}</button>
+                          <button onClick={() => openEditStaff(s)} className={`${BTN_SECONDARY} ${BTN_SM}`}>{t.staff.editBtn}</button>
+                          <button onClick={() => handleDeleteStaff(s.id)} disabled={deletingStaffId === s.id} className={`${BTN_SECONDARY} ${BTN_SM} text-danger hover:bg-danger-soft disabled:bg-surface-muted disabled:text-ink-muted`}>{deletingStaffId === s.id ? '...' : t.staff.removeBtn}</button>
                         </div>
                       </div>
                     ))}
@@ -704,8 +705,8 @@ export default function Dashboard() {
                     <div><div className="font-medium">{s.name}</div><div className="text-ink-muted text-xs">{s.duration_min} min</div></div>
                     <div className="flex items-center gap-3">
                       <span className="text-accent-ink font-semibold">${(s.price_cents / 100).toFixed(0)}</span>
-                      <button onClick={() => openEditService(s)} className="text-xs text-ink-muted hover:text-accent-ink transition border border-border hover:border-ink-muted px-2 py-1 rounded-control">{t.services.editBtn}</button>
-                      <button onClick={() => handleDeleteService(s.id)} disabled={deletingServiceId === s.id} className="text-xs text-ink-muted hover:text-danger transition border border-border hover:border-danger px-2 py-1 rounded-control disabled:opacity-40">{deletingServiceId === s.id ? '...' : t.services.removeBtn}</button>
+                      <button onClick={() => openEditService(s)} className={`${BTN_SECONDARY} ${BTN_SM}`}>{t.services.editBtn}</button>
+                      <button onClick={() => handleDeleteService(s.id)} disabled={deletingServiceId === s.id} className={`${BTN_SECONDARY} ${BTN_SM} text-danger hover:bg-danger-soft disabled:bg-surface-muted disabled:text-ink-muted`}>{deletingServiceId === s.id ? '...' : t.services.removeBtn}</button>
                     </div>
                   </div>
                 ))}
@@ -797,7 +798,7 @@ export default function Dashboard() {
             <div className="bg-surface border border-border rounded-card p-6">
               <h3 className="font-semibold mb-3">{t.settings.subscription}</h3>
               <p className="text-ink-secondary text-sm mb-4">{t.settings.plan}: <span className="text-ink capitalize">{org?.plan_id}</span> · {t.settings.status}: <span className="text-ink capitalize">{org?.sub_status}</span></p>
-              <Link href="/billing" className="bg-accent text-on-accent font-bold px-4 py-2 rounded-control hover:bg-accent-hover transition text-sm">{t.settings.manageBilling}</Link>
+              <Link href="/billing" className={`${BTN_SECONDARY} ${BTN_MD}`}>{t.settings.manageBilling}</Link>
             </div>
           </div>
         )}

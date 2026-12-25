@@ -1,4 +1,5 @@
 'use client'
+import { Check, MessageSquare, X } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -46,12 +47,13 @@ export default function FeedbackButton() {
       {/* Floating button */}
       <button
         onClick={() => setOpen(true)}
-        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 bg-surface hover:bg-surface-muted border border-border-control text-ink-secondary hover:text-ink text-sm px-4 py-2 rounded-full transition backdrop-blur"
+        aria-label="Feedback"
+        // Floating layer: round IconButton (44px) on phones so it covers as little as possible,
+        // labelled pill from sm up; bottom-right corner, overlay shadow.
+        className="fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-40 flex h-11 w-11 sm:w-auto items-center justify-center gap-2 rounded-full border border-border-control bg-surface text-ink-secondary shadow-overlay transition-colors hover:bg-surface-hover hover:text-ink sm:px-4 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
       >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
-        </svg>
-        Feedback
+        <MessageSquare size={18} strokeWidth={1.75} aria-hidden="true" />
+        <span className="hidden sm:inline">Feedback</span>
       </button>
 
       {/* Modal backdrop */}
@@ -65,12 +67,12 @@ export default function FeedbackButton() {
             {/* Header */}
             <div className="flex items-center justify-between mb-5">
               <h2 className="text-ink font-semibold text-base">Send feedback</h2>
-              <button onClick={() => setOpen(false)} className="text-ink-muted hover:text-ink transition text-xl leading-none">×</button>
+              <button onClick={() => setOpen(false)} aria-label="Close" className="-m-2 grid h-11 w-11 place-items-center rounded-control text-ink-secondary transition-colors hover:bg-surface-hover hover:text-ink"><X size={18} strokeWidth={1.75} aria-hidden="true" /></button>
             </div>
 
             {success ? (
               <div className="text-center py-8">
-                <div className="text-3xl mb-3">✓</div>
+                <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-success-soft text-success"><Check size={24} strokeWidth={2} aria-hidden="true" /></div>
                 <p className="text-ink font-medium">Thank you!</p>
                 <p className="text-ink-secondary text-sm mt-1">Your feedback was saved.</p>
               </div>
@@ -79,10 +81,10 @@ export default function FeedbackButton() {
 
                 {/* Category */}
                 <div>
-                  <label className="block text-ink-secondary text-xs mb-1.5">Category</label>
+                  <label className="block text-ink text-sm font-medium mb-1.5">Category</label>
                   <select
                     {...register('category')}
-                    className="w-full bg-surface border border-border rounded-card px-3 py-2.5 text-ink text-sm focus:outline-none focus:border-accent-ink transition"
+                    className="w-full h-11 bg-surface border border-border-control rounded-control px-3 text-ink text-[15px] hover:border-ink-secondary transition-colors"
                   >
                     <option value="" className="bg-surface">Select…</option>
                     {CATEGORIES.map(c => (
@@ -94,19 +96,19 @@ export default function FeedbackButton() {
 
                 {/* Message */}
                 <div>
-                  <label className="block text-ink-secondary text-xs mb-1.5">Message</label>
+                  <label className="block text-ink text-sm font-medium mb-1.5">Message</label>
                   <textarea
                     {...register('message')}
                     rows={4}
                     placeholder="Describe your feedback…"
-                    className="w-full bg-surface border border-border rounded-card px-3 py-2.5 text-ink text-sm placeholder:text-ink-muted focus:outline-none focus:border-accent-ink transition resize-none"
+                    className="w-full bg-surface border border-border-control rounded-control px-3 py-2.5 text-ink text-[15px] placeholder:text-ink-muted hover:border-ink-secondary transition-colors resize-none"
                   />
                   {errors.message && <p className="text-danger text-xs mt-1">{errors.message.message}</p>}
                 </div>
 
                 {/* Rating */}
                 <div>
-                  <label className="block text-ink-secondary text-xs mb-1.5">Rating</label>
+                  <label className="block text-ink text-sm font-medium mb-1.5">Rating</label>
                   <div className="flex gap-1">
                     {[1,2,3,4,5].map(star => (
                       <button
@@ -115,7 +117,7 @@ export default function FeedbackButton() {
                         onClick={() => setValue('rating', star, { shouldValidate: true })}
                         onMouseEnter={() => setHoverStar(star)}
                         onMouseLeave={() => setHoverStar(0)}
-                        className="text-2xl transition-transform hover:scale-110"
+                        className="grid h-11 w-11 place-items-center rounded-control text-2xl transition-transform hover:scale-110"
                       >
                         <span className={(hoverStar || rating) >= star ? 'text-accent-ink' : 'text-ink-muted'}>★</span>
                       </button>
@@ -128,7 +130,7 @@ export default function FeedbackButton() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="w-full bg-accent text-on-accent font-bold py-2.5 rounded-card hover:bg-accent-hover transition text-sm disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed active:scale-[0.97]"
+                  className="w-full h-11 bg-accent text-on-accent font-semibold rounded-control hover:bg-accent-hover transition-colors text-sm disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed active:scale-[0.98]"
                 >
                   {isSubmitting ? 'Sending…' : 'Send feedback'}
                 </button>
