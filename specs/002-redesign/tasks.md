@@ -33,7 +33,7 @@ visible focus) · reduced-motion check (macOS "Reduce motion" on) · Ruslan's "y
 - Risk: conversion of the landing. Mitigation: same copy and structure, only visual layer; compare signups for a week (attribution branch).
 
 ## PR 4 · Auth and onboarding
-- [ ] 6 pages to light theme; fields, errors, success states from the system
+- [x] 6 pages to light theme; fields, errors, success states from the system
 - [ ] Onboarding stepper; preview step placeholder for the salon accent
 - Check: full signup → verify → onboarding on the preview with a test email; password reset flow
 - Risk: OTP/verify screens regress (they share layout) → manual run of both flows.

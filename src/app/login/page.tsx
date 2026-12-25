@@ -35,12 +35,12 @@ function NoticeBar() {
     : null
   if (!notice && !errorMsg) return null
   if (errorMsg) return (
-    <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm px-3 py-2 rounded">
+    <div className="bg-danger-soft border border-danger/30 text-danger text-sm px-3 py-2 rounded-control">
       {errorMsg}
     </div>
   )
   return (
-    <div className="bg-[#C9A84C]/10 border border-[#C9A84C]/30 text-[#C9A84C] text-sm px-3 py-2 rounded">
+    <div className="bg-accent-soft border border-border text-accent-ink text-sm px-3 py-2 rounded-control">
       {notice}
     </div>
   )
@@ -66,28 +66,28 @@ function LoginForm({ lang }: { lang: Lang }) {
   }
 
   return (
-    <form onSubmit={handleLogin} className="bg-white/5 border border-white/10 rounded-xl p-6 space-y-4">
+    <form onSubmit={handleLogin} className="bg-surface border border-border rounded-card p-6 space-y-4">
       <Suspense fallback={null}>
         <NoticeBar />
       </Suspense>
-      {error && <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm px-3 py-2 rounded">{error}</div>}
+      {error && <div className="bg-danger-soft border border-danger/30 text-danger text-sm px-3 py-2 rounded-control">{error}</div>}
       <div>
-        <label className="text-sm text-white/60 mb-1 block">{t.email}</label>
+        <label className="text-sm text-ink-secondary mb-1 block">{t.email}</label>
         <input type="email" value={email} onChange={e => setEmail(e.target.value)}
-          className="w-full bg-white/10 border border-white/20 rounded px-3 py-2 text-white text-sm outline-none focus:border-[#C9A84C] min-h-[44px]"
+          className="w-full bg-surface border border-border-control rounded-control px-3 py-2 text-ink text-sm outline-none focus:border-accent-ink min-h-[44px]"
           placeholder="you@example.com" required />
       </div>
       <div>
         <div className="flex items-center justify-between mb-1">
-          <label className="text-sm text-white/60">{t.password}</label>
-          <Link href="/forgot-password" className="text-xs text-[#C9A84C] hover:underline">{t.forgot}</Link>
+          <label className="text-sm text-ink-secondary">{t.password}</label>
+          <Link href="/forgot-password" className="text-xs text-accent-ink hover:underline">{t.forgot}</Link>
         </div>
         <input type="password" value={password} onChange={e => setPassword(e.target.value)}
-          className="w-full bg-white/10 border border-white/20 rounded px-3 py-2 text-white text-sm outline-none focus:border-[#C9A84C] min-h-[44px]"
+          className="w-full bg-surface border border-border-control rounded-control px-3 py-2 text-ink text-sm outline-none focus:border-accent-ink min-h-[44px]"
           placeholder="••••••••" required />
       </div>
       <button type="submit" disabled={loading}
-        className="w-full bg-[#C9A84C] text-black font-bold py-2 rounded hover:bg-[#e8d08a] transition disabled:opacity-50">
+        className="w-full bg-accent text-on-accent font-bold py-2 rounded-control hover:bg-accent-hover transition disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed">
         {loading ? t.loading : t.submit}
       </button>
     </form>
@@ -99,16 +99,16 @@ export default function Login() {
   const t = T[lang]
 
   return (
-    <main className="min-h-screen bg-[#0F0A00] flex items-center justify-center px-4">
-      <LangToggle lang={lang} onChange={setLang} fixed />
+    <main className="min-h-screen bg-bg flex items-center justify-center px-4">
+      <LangToggle lang={lang} onChange={setLang} fixed tone="light" />
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={30} title="" /></Link>
-          <p className="text-white/50 text-sm mt-2">{t.sub}</p>
+          <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={30} title="" tone="light" /></Link>
+          <p className="text-ink-secondary text-sm mt-2">{t.sub}</p>
         </div>
         <LoginForm lang={lang} />
-        <p className="text-center text-white/40 text-sm mt-4">
-          {t.noAccount} <Link href="/signup" className="text-[#C9A84C] hover:underline">{t.trial}</Link>
+        <p className="text-center text-ink-muted text-sm mt-4">
+          {t.noAccount} <Link href="/signup" className="text-accent-ink hover:underline">{t.trial}</Link>
         </p>
       </div>
     </main>

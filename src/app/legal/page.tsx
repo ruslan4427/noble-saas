@@ -13,8 +13,7 @@ export default function Legal() {
           {[
             { href: '/legal/privacy', title: 'Privacy Policy', desc: 'How we collect and use your data' },
             { href: '/legal/terms', title: 'Terms of Service', desc: 'Rules and conditions of using Noble' },
-            { href: '/legal/refund', title: 'Refund Policy', desc: 'Our refund and cancellation policy' },
-            { href: '/legal/sms-consent', title: 'SMS Consent Policy', desc: 'TCPA compliance and SMS opt-in' },
+            { href: '/sms-consent', title: 'SMS Consent Policy', desc: 'TCPA compliance and SMS opt-in' },
           ].map(item => (
             <Link key={item.href} href={item.href}
               className="block rounded-card border border-border bg-surface p-5 transition-colors hover:border-border-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">

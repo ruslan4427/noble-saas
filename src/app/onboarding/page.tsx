@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import TimePicker from '@/components/TimePicker'
 import LangToggle, { type Lang } from '@/components/LangToggle'
 import { isReservedSlug } from '@/lib/slugs'
+import { Store } from 'lucide-react'
 import Logo from '@/components/Logo'
 
 const CATEGORIES_EN = ['Barbershop', 'Hair salon', 'Nail salon', 'Spa & wellness', 'Tattoo studio', 'Other']
@@ -128,38 +129,38 @@ export default function Onboarding() {
   const pv = t.preview(data.name, data.category, data.timezone, data.open, data.close)
 
   return (
-    <main className="min-h-screen bg-[#0F0A00] flex items-center justify-center px-4">
-      <LangToggle lang={lang} onChange={setLang} fixed />
+    <main className="min-h-screen bg-bg flex items-center justify-center px-4">
+      <LangToggle lang={lang} onChange={setLang} fixed tone="light" />
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="flex justify-center mb-2"><Logo height={30} /></div>
-          <p className="text-white/50 text-sm">{t.stepOf(step + 1, t.steps.length)}</p>
+          <div className="flex justify-center mb-2"><Logo height={30} tone="light" /></div>
+          <p className="text-ink-secondary text-sm">{t.stepOf(step + 1, t.steps.length)}</p>
         </div>
 
         <div className="flex gap-1 mb-8">
           {t.steps.map((_, i) => (
-            <div key={i} className={`flex-1 h-1 rounded-full transition-all ${i <= step ? 'bg-[#C9A84C]' : 'bg-white/10'}`} />
+            <div key={i} className={`flex-1 h-1 rounded-full transition-all ${i <= step ? 'bg-accent' : 'bg-surface'}`} />
           ))}
         </div>
 
-        <div className="bg-white/5 border border-white/10 rounded-xl p-6">
-          <h2 className="text-lg font-semibold text-white mb-1">{t.steps[step]}</h2>
-          {error && <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm px-3 py-2 rounded mb-4">{error}</div>}
+        <div className="bg-surface border border-border rounded-card p-6">
+          <h2 className="text-lg font-semibold text-ink mb-1">{t.steps[step]}</h2>
+          {error && <div className="bg-danger-soft border border-danger/30 text-danger text-sm px-3 py-2 rounded-control mb-4">{error}</div>}
 
           {step === 0 && (
             <div className="space-y-4 mt-4">
               <div>
-                <label className="text-sm text-white/60 mb-1 block">{t.salonName}</label>
+                <label className="text-sm text-ink-secondary mb-1 block">{t.salonName}</label>
                 <input value={data.name} onChange={e => update('name', e.target.value)}
-                  className="w-full bg-white/10 border border-white/20 rounded px-3 py-2 text-white text-sm outline-none focus:border-[#C9A84C]"
+                  className="w-full bg-surface border border-border-control rounded-control px-3 py-2 text-ink text-sm outline-none focus:border-accent-ink"
                   placeholder={t.salonPh} />
               </div>
               <div>
-                <label className="text-sm text-white/60 mb-1 block">{t.bookingUrl}</label>
-                <div className="flex items-center bg-white/10 border border-white/20 rounded overflow-hidden">
-                  <span className="text-white/40 text-xs sm:text-sm px-2 sm:px-3 py-2 border-r border-white/20 whitespace-nowrap">noblelink.app/salon/</span>
+                <label className="text-sm text-ink-secondary mb-1 block">{t.bookingUrl}</label>
+                <div className="flex items-center bg-surface border border-border-control rounded-control overflow-hidden">
+                  <span className="text-ink-muted text-xs sm:text-sm px-2 sm:px-3 py-2 border-r border-border-control whitespace-nowrap">noblelink.app/salon/</span>
                   <input value={data.slug} onChange={e => update('slug', e.target.value)}
-                    className="flex-1 min-w-0 bg-transparent px-2 sm:px-3 py-2 text-white text-sm outline-none font-mono"
+                    className="flex-1 min-w-0 bg-transparent px-2 sm:px-3 py-2 text-ink text-sm outline-none font-mono"
                     placeholder="my-salon" />
                 </div>
               </div>
@@ -170,7 +171,7 @@ export default function Onboarding() {
             <div className="grid grid-cols-2 gap-2 mt-4">
               {categories.map(cat => (
                 <button key={cat} onClick={() => update('category', cat)}
-                  className={`px-3 py-3 rounded text-sm border transition ${data.category === cat ? 'border-[#C9A84C] bg-[#C9A84C]/10 text-[#C9A84C]' : 'border-white/20 text-white/60 hover:border-white/40'}`}>
+                  className={`px-3 py-3 rounded-control text-sm border transition ${data.category === cat ? 'border-accent-ink bg-accent-soft text-accent-ink' : 'border-border-control text-ink-secondary hover:border-ink-muted'}`}>
                   {cat}
                 </button>
               ))}
@@ -181,7 +182,7 @@ export default function Onboarding() {
             <div className="space-y-2 mt-4">
               {TIMEZONES.map(tz => (
                 <button key={tz} onClick={() => update('timezone', tz)}
-                  className={`w-full text-left px-3 py-3 rounded text-sm border transition ${data.timezone === tz ? 'border-[#C9A84C] bg-[#C9A84C]/10 text-[#C9A84C]' : 'border-white/20 text-white/60 hover:border-white/40'}`}>
+                  className={`w-full text-left px-3 py-3 rounded-control text-sm border transition ${data.timezone === tz ? 'border-accent-ink bg-accent-soft text-accent-ink' : 'border-border-control text-ink-secondary hover:border-ink-muted'}`}>
                   {TZ_LABELS[tz] ?? tz}
                 </button>
               ))}
@@ -190,23 +191,23 @@ export default function Onboarding() {
 
           {step === 3 && (
             <div className="mt-4">
-              <p className="text-white/40 text-sm mb-4">{t.profileNote}</p>
+              <p className="text-ink-muted text-sm mb-4">{t.profileNote}</p>
               <div className="space-y-4">
                 <div>
-                  <label className="text-sm text-white/60 mb-1 block">{t.yourName}</label>
+                  <label className="text-sm text-ink-secondary mb-1 block">{t.yourName}</label>
                   <input value={data.ownerName} onChange={e => update('ownerName', e.target.value)}
-                    className="w-full bg-white/10 border border-white/20 rounded px-3 py-2 text-white text-sm outline-none focus:border-[#C9A84C]"
+                    className="w-full bg-surface border border-border-control rounded-control px-3 py-2 text-ink text-sm outline-none focus:border-accent-ink"
                     placeholder={t.namePh} autoComplete="name" />
                 </div>
-                <div className="flex items-center gap-3 bg-[#C9A84C]/5 border border-[#C9A84C]/20 rounded-lg px-4 py-3">
-                  <div className="w-9 h-9 rounded-full bg-[#C9A84C] flex items-center justify-center flex-none">
-                    <span className="text-black text-sm font-bold">
+                <div className="flex items-center gap-3 bg-accent-soft border border-border rounded-control px-4 py-3">
+                  <div className="w-9 h-9 rounded-full bg-accent flex items-center justify-center flex-none">
+                    <span className="text-on-accent text-sm font-bold">
                       {data.ownerName.trim() ? data.ownerName.trim().split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase() : '?'}
                     </span>
                   </div>
                   <div>
-                    <p className="text-white text-sm font-medium">{data.ownerName.trim() || t.yourName}</p>
-                    <p className="text-[#C9A84C] text-xs">Manager</p>
+                    <p className="text-ink text-sm font-medium">{data.ownerName.trim() || t.yourName}</p>
+                    <p className="text-accent-ink text-xs">Manager</p>
                   </div>
                 </div>
               </div>
@@ -217,36 +218,36 @@ export default function Onboarding() {
             <div className="space-y-4 mt-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm text-white/60 mb-2 block">{t.opensAt}</label>
+                  <label className="text-sm text-ink-secondary mb-2 block">{t.opensAt}</label>
                   <TimePicker value={data.open} onChange={v => update('open', v)} />
                 </div>
                 <div>
-                  <label className="text-sm text-white/60 mb-2 block">{t.closesAt}</label>
+                  <label className="text-sm text-ink-secondary mb-2 block">{t.closesAt}</label>
                   <TimePicker value={data.close} onChange={v => update('close', v)} />
                 </div>
               </div>
-              <p className="text-white/40 text-xs">{t.hoursNote}</p>
+              <p className="text-ink-muted text-xs">{t.hoursNote}</p>
             </div>
           )}
 
           {step === 5 && (
             <div className="text-center py-4 space-y-3 mt-2">
-              <div className="text-4xl mb-2">✂</div>
-              <div className="text-white font-semibold text-lg">{pv.name}</div>
-              <div className="text-white/50 text-sm">{pv.cat} · {pv.tz}</div>
-              <div className="text-white/50 text-sm">{t.opensAt}: {pv.hours}</div>
-              <div className="bg-[#C9A84C]/10 border border-[#C9A84C]/30 rounded px-3 py-2 text-[#C9A84C] text-sm font-mono">
+              <div className="mx-auto mb-2 grid h-12 w-12 place-items-center rounded-full bg-accent-soft text-accent-ink" aria-hidden="true"><Store size={20} strokeWidth={1.75} /></div>
+              <div className="text-ink font-semibold text-lg">{pv.name}</div>
+              <div className="text-ink-secondary text-sm">{pv.cat} · {pv.tz}</div>
+              <div className="text-ink-secondary text-sm">{t.opensAt}: {pv.hours}</div>
+              <div className="bg-accent-soft border border-border rounded-control px-3 py-2 text-accent-ink text-sm font-mono">
                 noblelink.app/salon/{data.slug}
               </div>
               {data.ownerName && (
-                <div className="flex items-center justify-center gap-2 text-white/50 text-sm">
-                  <div className="w-6 h-6 rounded-full bg-[#C9A84C] flex items-center justify-center">
-                    <span className="text-black text-[10px] font-bold">{data.ownerName.trim().split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase()}</span>
+                <div className="flex items-center justify-center gap-2 text-ink-secondary text-sm">
+                  <div className="w-6 h-6 rounded-full bg-accent flex items-center justify-center">
+                    <span className="text-on-accent text-[10px] font-bold">{data.ownerName.trim().split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase()}</span>
                   </div>
                   <span>{data.ownerName} · {pv.manager}</span>
                 </div>
               )}
-              <p className="text-white/30 text-xs mt-2">{t.trialNote}</p>
+              <p className="text-ink-muted text-xs mt-2">{t.trialNote}</p>
             </div>
           )}
         </div>
@@ -254,18 +255,18 @@ export default function Onboarding() {
         <div className="flex gap-3 mt-4">
           {step > 0 && (
             <button onClick={() => setStep(s => s - 1)}
-              className="flex-1 border border-white/20 text-white/60 py-2 rounded hover:border-white/40 transition text-sm">
+              className="flex-1 border border-border-control text-ink-secondary py-2 rounded-control hover:border-ink-muted transition text-sm">
               {t.back}
             </button>
           )}
           {step < t.steps.length - 1 ? (
             <button onClick={() => setStep(s => s + 1)} disabled={!canNext()}
-              className="flex-1 bg-[#C9A84C] text-black font-bold py-2 rounded hover:bg-[#e8d08a] transition disabled:opacity-40 text-sm">
+              className="flex-1 bg-accent text-on-accent font-bold py-2 rounded-control hover:bg-accent-hover transition disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed text-sm">
               {t.next}
             </button>
           ) : (
             <button onClick={handleFinish} disabled={loading}
-              className="flex-1 bg-[#C9A84C] text-black font-bold py-2 rounded hover:bg-[#e8d08a] transition disabled:opacity-40 text-sm">
+              className="flex-1 bg-accent text-on-accent font-bold py-2 rounded-control hover:bg-accent-hover transition disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed text-sm">
               {loading ? t.finishing : t.finish}
             </button>
           )}
