@@ -1,0 +1,14 @@
+[
+  {"id":"low-taper-textured","name":"Low taper, textured top","textures":["straight","wavy","curly","coily"],"min_top_in":1,"target_top_in":2,
+   "sides":{"type":"taper","height":"low","from_guard":"#3","to":"#1"},"back":"tapered","fringe":"forward","part":"none","sideburns":"faded","lineup":false,"finish":"matte, natural texture, slightly messy","beard":"keep"},
+  {"id":"textured-crop-mid-fade","name":"Textured crop + mid fade","textures":["straight","wavy","curly"],"min_top_in":1,"target_top_in":1.5,
+   "sides":{"type":"fade","height":"mid","from_guard":"#2","to":"skin"},"back":"tapered","fringe":"forward","part":"none","sideburns":"faded","lineup":false,"finish":"matte, choppy texture, short blunt fringe pointing forward","beard":"keep"},
+  {"id":"buzz-lineup","name":"Buzz cut + line-up","textures":["straight","wavy","curly","coily"],"min_top_in":0.2,"target_top_in":0.25,
+   "sides":{"type":"clipper","height":null,"from_guard":"#2","to":"#1"},"back":"tapered","fringe":"none","part":"none","sideburns":"short","lineup":true,"finish":"even all over","beard":"keep"},
+  {"id":"curly-top-taper","name":"Curly top + taper","textures":["curly","coily"],"min_top_in":2,"target_top_in":3,
+   "sides":{"type":"taper","height":"low","from_guard":"#2","to":"#0"},"back":"tapered","fringe":"forward","part":"none","sideburns":"faded","lineup":true,"finish":"defined natural curls, no frizz","beard":"keep"},
+  {"id":"classic-side-part","name":"Classic side part, scissor-over-comb sides","textures":["straight","wavy"],"min_top_in":1.5,"target_top_in":2.5,
+   "sides":{"type":"scissor","height":null,"from_guard":"#4","to":"#3"},"back":"rounded","fringe":"side","part":"left","sideburns":"mid-ear","lineup":false,"finish":"neat, light natural shine","beard":"keep"},
+  {"id":"waves-taper","name":"Waves / short coily + taper + line-up","textures":["coily"],"min_top_in":0.3,"target_top_in":0.5,
+   "sides":{"type":"taper","height":"low","from_guard":"#1","to":"skin"},"back":"tapered","fringe":"none","part":"none","sideburns":"faded","lineup":true,"finish":"brushed 360 waves","beard":"keep"}
+]

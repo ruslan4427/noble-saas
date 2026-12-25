@@ -1,0 +1,10 @@
+{
+  "_note": "Copy to cases.json. Photos go to photos/ (git-ignored). Only synthetic faces (people who don't exist) or Ruslan's own photo. No real clients.",
+  "cases": [
+    {"id":"c1","path":"C","photo":"photos/synthetic/face-01.jpg","answers":{"texture":"straight","density":"medium","current_top_in":2.5,"styling_min":1,"beard":"keep"},"card":"textured-crop-mid-fade"},
+    {"id":"c2","path":"C","photo":"photos/synthetic/face-02.jpg","answers":{"texture":"curly","density":"thick","current_top_in":1,"styling_min":5,"beard":"trim"},"card":"curly-top-taper"},
+    {"id":"b1","path":"B","photo":"photos/synthetic/face-01.jpg","answers":{"texture":"straight","density":"medium","current_top_in":2.5,"styling_min":5,"beard":"keep"},"text":"something classic, 1930s vibe, sideburns to mid-ear"},
+    {"id":"b2","path":"B","photo":"photos/synthetic/face-03.jpg","answers":{"texture":"wavy","density":"thin","current_top_in":2.5,"styling_min":1,"beard":"none","constraints":["thinning"]},"text":"un poco más corto atrás y a los lados, arriba igual"},
+    {"id":"a1","path":"A","photo":"photos/synthetic/face-02.jpg","answers":{"texture":"curly","density":"thick","current_top_in":1,"styling_min":5,"beard":"keep"},"references":["photos/references/ref-01.jpg"]}
+  ]
+}
