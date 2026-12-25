@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import LangToggle, { type Lang } from '@/components/LangToggle'
+import Logo from '@/components/Logo'
 
 const T = {
   en: {
@@ -88,7 +89,7 @@ export default function VerifyEmail() {
       <LangToggle lang={lang} onChange={setLang} fixed />
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <Link href="/" className="font-serif text-2xl text-[#C9A84C]">✂ Noble</Link>
+          <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={30} title="" /></Link>
         </div>
         <div className="text-center mb-6">
           <div className="w-16 h-16 rounded-full bg-[#C9A84C]/10 border border-[#C9A84C]/30 flex items-center justify-center mx-auto mb-4">

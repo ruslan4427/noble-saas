@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import TimePicker from '@/components/TimePicker'
 import LangToggle, { type Lang } from '@/components/LangToggle'
 import { isReservedSlug } from '@/lib/slugs'
+import Logo from '@/components/Logo'
 
 const CATEGORIES_EN = ['Barbershop', 'Hair salon', 'Nail salon', 'Spa & wellness', 'Tattoo studio', 'Other']
 const CATEGORIES_ES = ['Barbería', 'Salón de cabello', 'Salón de uñas', 'Spa & bienestar', 'Estudio de tatuajes', 'Otro']
@@ -131,7 +132,7 @@ export default function Onboarding() {
       <LangToggle lang={lang} onChange={setLang} fixed />
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="font-serif text-2xl text-[#C9A84C] mb-2">✂ Noble</div>
+          <div className="flex justify-center mb-2"><Logo height={30} /></div>
           <p className="text-white/50 text-sm">{t.stepOf(step + 1, t.steps.length)}</p>
         </div>
 

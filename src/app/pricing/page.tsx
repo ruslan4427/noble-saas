@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { useState } from 'react'
 import Link from 'next/link'
 import LangToggle, { type Lang } from '@/components/LangToggle'
+import Logo from '@/components/Logo'
 
 const T = {
   en: {
@@ -49,11 +50,14 @@ export default function Pricing() {
   return (
     <main className="min-h-screen bg-[#0F0A00] text-white">
       <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-        <Link href="/" className="font-serif text-xl text-[#C9A84C]">✂ Noble</Link>
-        <div className="flex items-center gap-4">
+        <Link href="/" className="inline-flex items-center shrink-0" aria-label="Noble — home">
+          <Logo variant="mark" height={32} title="" className="sm:hidden" />
+          <Logo height={26} title="" className="hidden sm:block" />
+        </Link>
+        <div className="flex items-center gap-3 sm:gap-4">
           <LangToggle lang={lang} onChange={setLang} />
-          <Link href="/login" className="text-sm text-white/60 hover:text-white transition">{t.login}</Link>
-          <Link href="/signup" className="bg-[#C9A84C] text-black text-sm font-semibold px-4 py-2 rounded hover:bg-[#e8d08a] transition">
+          <Link href="/login" className="text-sm text-white/60 hover:text-white transition whitespace-nowrap">{t.login}</Link>
+          <Link href="/signup" className="bg-[#C9A84C] text-black text-sm font-semibold px-4 py-2 rounded hover:bg-[#e8d08a] transition whitespace-nowrap">
             {t.cta}
           </Link>
         </div>

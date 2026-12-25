@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { Suspense } from 'react'
 import LangToggle, { type Lang } from '@/components/LangToggle'
+import Logo from '@/components/Logo'
 
 const T = {
   en: {
@@ -142,7 +143,7 @@ export default function ResetPassword() {
       <LangToggle lang={lang} onChange={setLang} fixed />
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <Link href="/" className="font-serif text-2xl text-[#C9A84C]">✂ Noble</Link>
+          <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={30} title="" /></Link>
           <p className="text-white/50 text-sm mt-2">{T[lang].sub}</p>
         </div>
         <Suspense fallback={<div className="bg-white/5 border border-white/10 rounded-xl p-6 text-center text-white/40 text-sm">Loading…</div>}>

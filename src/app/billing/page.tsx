@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase'
 import { useRouter, useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import LangToggle, { type Lang } from '@/components/LangToggle'
+import Logo from '@/components/Logo'
 
 interface Org {
   id: string; name: string; plan_id: string; sub_status: string
@@ -186,7 +187,7 @@ export default function Billing() {
   return (
     <main className="min-h-screen bg-[#0F0A00] text-white">
       <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10 sticky top-0 bg-[#0F0A00]/95 backdrop-blur z-50">
-        <Link href="/dashboard" className="font-serif text-[#C9A84C] text-lg">✂ Noble</Link>
+        <Link href="/dashboard" className="inline-flex items-center" aria-label="Noble — dashboard"><Logo height={22} title="" /></Link>
         <div className="flex items-center gap-4">
           <LangToggle lang={lang} onChange={setLang} />
           <Link href="/dashboard" className="text-sm text-white/50 hover:text-white transition">{t.back}</Link>
