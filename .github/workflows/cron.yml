@@ -1,0 +1,31 @@
+name: Cron (app reminders)
+
+# Replaces the Vercel cron (the Hobby plan only allows one run per day, too coarse for
+# "2 hours before" reminders). GitHub may delay scheduled runs by a few minutes.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: app-cron
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  reminders:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call /api/cron/reminders
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.APP_URL || 'https://www.noblelink.app' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "CRON_SECRET secret is not set"; exit 1; fi
+          # Public repo: the response body is not printed, only the status code.
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 \
+            -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/reminders")
+          echo "HTTP $code"
+          test "$code" = "200"

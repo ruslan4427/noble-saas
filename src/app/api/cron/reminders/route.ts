@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { supabaseAdmin as supabase } from '@/lib/supabase-server'
 import { sendBookingReminder } from '@/lib/email'
 import { sendSMS, smsReminder, SMS_ENABLED } from '@/lib/sms'
+import { logger } from '@/lib/logger'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -33,6 +34,15 @@ export async function GET(req: Request) {
     const errors: string[] = []
 
     for (const booking of bookings) {
+      // Claim the booking first, so two overlapping runs never send the same reminder twice.
+      const { data: claimed } = await supabase
+        .from('bookings')
+        .update({ reminder_sent: true, reminder_sent_at: new Date().toISOString() })
+        .eq('id', booking.id)
+        .eq('reminder_sent', false)
+        .select('id')
+      if (!claimed || claimed.length === 0) continue
+
       try {
         const [{ data: org }, { data: master }] = await Promise.all([
           supabase.from('organizations').select('name, timezone').eq('id', booking.org_id).single(),
@@ -43,8 +53,8 @@ export async function GET(req: Request) {
         const masterName = master?.name ?? 'Your master'
         const timezone   = org?.timezone ?? 'America/New_York'
 
-        const dateLabel = new Date(booking.date + 'T00:00:00').toLocaleDateString('en-US', {
-          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
+        const dateLabel = new Date(booking.date + 'T12:00:00Z').toLocaleDateString('en-US', {
+          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
         })
 
         // Email reminder
@@ -85,21 +95,19 @@ export async function GET(req: Request) {
           }
         }
 
-        await supabase
-          .from('bookings')
-          .update({ reminder_sent: true, reminder_sent_at: new Date().toISOString() })
-          .eq('id', booking.id)
-
       } catch (err) {
-        errors.push(`booking ${booking.id}: ${String(err)}`)
-        console.error('Reminder failed for booking', booking.id, err)
+        // Release the claim so the next run retries (only while the visit is still ahead).
+        await supabase.from('bookings').update({ reminder_sent: false, reminder_sent_at: null }).eq('id', booking.id)
+        errors.push(booking.id)
+        logger.error({ event: 'reminder_failed', bookingId: booking.id, err })
       }
     }
 
-    console.log(`Reminders: email=${emailSent} sms=${smsSent}/${bookings.length}`)
-    return NextResponse.json({ ok: true, emailSent, smsSent, total: bookings.length, errors })
+    logger.info({ event: 'reminders_run', emailSent, smsSent, total: bookings.length, failed: errors.length })
+    // No details in the response: the GitHub Actions log that calls this is public.
+    return NextResponse.json({ ok: true, emailSent, smsSent, total: bookings.length, failed: errors.length })
   } catch (err) {
-    console.error('Cron reminders error:', err)
-    return NextResponse.json({ error: String(err) }, { status: 500 })
+    logger.error({ event: 'reminders_cron_failed', err })
+    return NextResponse.json({ error: 'Reminder run failed' }, { status: 500 })
   }
 }
