@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-server'
 import { requireOrgOwner } from '@/lib/auth'
+import { readJsonObject } from '@/lib/read-json'
 import { getStripe, subscriptionPeriodEnd } from '@/lib/stripe'
 
 
 export async function POST(req: NextRequest) {
-  const { org_id } = await req.json()
+  // Session is checked inside requireOrgOwner before org_id is looked at: no body → 401, not 500.
+  const { org_id } = await readJsonObject(req)
   const auth = await requireOrgOwner(req, org_id)
   if (!auth.ok) return auth.response
 
