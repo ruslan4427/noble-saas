@@ -1,0 +1,51 @@
+// Spec 003 · limits, versions and the feature gate. Server and client safe (no secrets here).
+import type { OrgAiFields } from './types'
+
+export const AI_LIMITS = {
+  /** Tries per client (decision 5): said up front, counter shown. */
+  triesPerClient: 3,
+  /** Per device cookie / IP per day, so a new session does not reset the 3 tries. */
+  triesPerDevicePerDay: 3,
+  /** Generations per salon per calendar month (P2). */
+  perSalonPerMonth: 150,
+  /** Global Noble budget per month in USD, overridable by AI_MONTHLY_BUDGET_USD (P2). */
+  globalMonthlyBudgetUsd: 50,
+  /** Estimated cost of one generation in USD (Gemini 1K image + input, plan.md §Cost). */
+  estCostPerImageUsd: 0.036,
+  sessionTtlMinutes: 120,
+  draftTtlHours: 24,
+  keepAfterVisitDays: 30,
+  maxPhotoBytes: 1_500_000,
+  maxReferences: 3,
+  maxNoteChars: 200,
+} as const
+
+/** Bump when the client consent text changes (privacy.md §Consent text). */
+export const AI_CONSENT_VERSION = '2026-12-25.1'
+/** Bump when the owner terms change (specs/003-ai-hairstyle/terms-owner.md). */
+export const AI_OWNER_TERMS_VERSION = '2026-12-25.1'
+
+type Env = Record<string, string | undefined>
+
+/** Kill switch: the feature exists only when AI_LOOKS_ENABLED is exactly "true". Default OFF. */
+export function aiFeatureOn(env: Env = process.env): boolean {
+  return env.AI_LOOKS_ENABLED === 'true'
+}
+
+export function globalBudgetUsd(env: Env = process.env): number {
+  const v = Number(env.AI_MONTHLY_BUDGET_USD)
+  return Number.isFinite(v) && v >= 0 ? v : AI_LIMITS.globalMonthlyBudgetUsd
+}
+
+/** The salon has turned the consultant on AND accepted the current owner terms. */
+export function orgAiOn(org: Partial<OrgAiFields> | null | undefined): boolean {
+  return !!org?.ai_looks_enabled && !!org.ai_terms_accepted_at && org.ai_terms_version === AI_OWNER_TERMS_VERSION
+}
+
+/** Subscription states that may use the feature: any active plan, incl. trial (decision 10). */
+export function subscriptionAllows(sub: { sub_status?: string | null; trial_ends_at?: string | null }, now = new Date()): boolean {
+  if (sub.sub_status === 'active') return true
+  // Same rule as src/middleware.ts: trial running, or canceled but still inside the paid period.
+  if (sub.sub_status === 'trialing' || sub.sub_status === 'canceled') return !!sub.trial_ends_at && new Date(sub.trial_ends_at) > now
+  return false
+}
