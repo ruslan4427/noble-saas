@@ -1,4 +1,5 @@
 'use client'
+import { SEG_TRACK, seg } from '@/components/ui'
 import { toAmPm } from '@/lib/time'
 import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase'
@@ -340,8 +341,8 @@ export default function BookingCalendar({ orgId, orgTimezone, staff, orgWorkStar
       <div className="flex flex-wrap items-center gap-3 justify-between">
         <div className="flex items-center gap-2">
           <button onClick={() => setCurrentDate(new Date())} disabled={isToday||isCurrentWeek}
-            className="text-xs font-semibold px-3 py-1.5 rounded-control border border-border-control text-ink-secondary hover:text-ink hover:border-ink-muted transition disabled:opacity-30 disabled:cursor-default">Today</button>
-          <div className="flex items-center border border-border rounded-control overflow-hidden">
+            className="h-9 text-[13px] font-medium px-3 rounded-slot border border-border-control bg-surface text-ink hover:bg-surface-hover transition-colors disabled:bg-surface-muted disabled:text-ink-muted disabled:border-border disabled:cursor-default">Today</button>
+          <div className="flex h-9 items-center border border-border-control rounded-slot overflow-hidden bg-surface">
             <button onClick={() => setCurrentDate(d => addDays(d, view==='week'?-7:-1))} className="px-3 py-1.5 text-ink-secondary hover:text-ink hover:bg-surface-hover transition min-h-[32px]">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
@@ -354,15 +355,15 @@ export default function BookingCalendar({ orgId, orgTimezone, staff, orgWorkStar
         <div className="flex items-center gap-2">
           {staff.length > 1 && (
             <select value={filterStaff} onChange={e => setFilterStaff(e.target.value)}
-              className="bg-surface border border-border rounded-control px-3 py-1.5 text-sm text-ink-secondary outline-none focus:border-accent-ink transition">
+              className="h-9 bg-surface border border-border-control rounded-control px-3 text-sm text-ink hover:border-ink-secondary transition-colors">
               <option value="all">All staff</option>
               {staff.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
           )}
-          <div className="flex bg-surface border border-border rounded-control overflow-hidden">
+          <div className={SEG_TRACK}>
             {(['week','day'] as const).map(v => (
-              <button key={v} onClick={() => setView(v)}
-                className={`px-3 py-1.5 text-xs font-semibold transition ${view===v?'bg-accent text-on-accent':'text-ink-secondary hover:text-ink'}`}>
+              <button key={v} onClick={() => setView(v)} aria-pressed={view===v}
+                className={seg(view===v)}>
                 {v==='week'?'Week':'Day'}
               </button>
             ))}

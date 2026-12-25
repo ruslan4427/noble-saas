@@ -3,6 +3,7 @@ import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase'
 import { toAmPm } from '@/lib/time'
 import { STATUS_STYLE, ACTION_STYLE } from '@/components/status'
+import { SEG_TRACK, seg, CHIP } from '@/components/ui'
 
 interface Booking {
   id: string
@@ -87,9 +88,9 @@ function BookingRow({ booking, staffMap, onStatusChange }: {
         className="w-full px-5 py-3 flex items-center gap-3 hover:bg-surface-hover transition text-left"
         aria-expanded={expanded}>
         {/* Date badge */}
-        <div className="flex-none text-center w-10">
-          <p className="text-accent-ink text-xs font-bold leading-none">{formatDate(booking.date)}</p>
-          <p className="text-ink-muted text-xs mt-0.5">{toAmPm(booking.time_slot)}</p>
+        <div className="flex-none w-16 sm:w-[76px]">
+          <p className="text-ink text-sm font-semibold leading-5 tabular-nums whitespace-nowrap">{toAmPm(booking.time_slot)}</p>
+          <p className="text-ink-muted text-xs leading-4 whitespace-nowrap">{formatDate(booking.date)}</p>
         </div>
         <div className="w-px h-8 bg-surface flex-none" aria-hidden="true" />
         <div className="flex-1 min-w-0">
@@ -100,8 +101,9 @@ function BookingRow({ booking, staffMap, onStatusChange }: {
           </p>
         </div>
         <div className="flex items-center gap-2 flex-none">
-          <span className="text-accent-ink text-sm font-semibold">${(booking.price_cents / 100).toFixed(0)}</span>
-          <span className={`text-xs font-medium px-2 py-0.5 rounded-full border capitalize ${statusCfg.style}`}>
+          <span className="text-ink text-sm font-semibold tabular-nums">${(booking.price_cents / 100).toFixed(0)}</span>
+          <span className={`${CHIP} ${statusCfg.style}`}>
+            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${STATUS_STYLE[booking.status]?.dot ?? STATUS_STYLE.confirmed.dot}`} />
             {statusCfg.label}
           </span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -224,10 +226,10 @@ export default function RecentBookings({ orgId, staff }: Props) {
             </p>
           )}
         </div>
-        <div className="flex bg-surface border border-border rounded-control overflow-hidden">
+        <div className={SEG_TRACK}>
           {(['upcoming', 'recent'] as const).map(f => (
-            <button key={f} onClick={() => setFilter(f)}
-              className={`px-3 py-1.5 text-xs font-medium transition capitalize ${filter === f ? 'bg-accent text-on-accent' : 'text-ink-muted hover:text-ink'}`}>
+            <button key={f} onClick={() => setFilter(f)} aria-pressed={filter === f}
+              className={seg(filter === f)}>
               {f === 'upcoming' ? 'Upcoming' : 'Recent'}
             </button>
           ))}
@@ -250,8 +252,8 @@ export default function RecentBookings({ orgId, staff }: Props) {
         <div>
           {filter === 'upcoming' && todayBookings.length > 0 && (
             <>
-              <div className="px-5 py-2 bg-accent-soft border-b border-border">
-                <p className="text-accent-ink text-xs font-semibold uppercase tracking-wide">Today</p>
+              <div className="px-5 py-2 bg-surface-muted border-b border-border">
+                <p className="text-ink-muted text-xs font-semibold uppercase tracking-[0.08em]">Today</p>
               </div>
               {todayBookings.map(b => (
                 <BookingRow key={b.id} booking={b} staffMap={staffMap} onStatusChange={handleStatusChange} />
@@ -261,8 +263,8 @@ export default function RecentBookings({ orgId, staff }: Props) {
           {otherBookings.length > 0 && (
             <>
               {filter === 'upcoming' && todayBookings.length > 0 && (
-                <div className="px-5 py-2 bg-surface-hover border-b border-border">
-                  <p className="text-ink-muted text-xs font-semibold uppercase tracking-wide">Upcoming</p>
+                <div className="px-5 py-2 bg-surface-muted border-y border-border">
+                  <p className="text-ink-muted text-xs font-semibold uppercase tracking-[0.08em]">Upcoming</p>
                 </div>
               )}
               {otherBookings.map(b => (

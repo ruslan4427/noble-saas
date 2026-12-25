@@ -31,9 +31,11 @@ export default function NewLookBanner({ lang = 'en' }: { lang?: 'en' | 'es' }) {
   }
 
   return (
-    <div role="status" className="border-b border-border bg-accent-soft">
-      <div className="mx-auto flex max-w-[1200px] items-start gap-3 px-4 py-3 sm:items-center sm:px-6">
-        <Sparkles size={18} strokeWidth={1.75} className="mt-0.5 shrink-0 text-accent-ink sm:mt-0" aria-hidden="true" />
+    // Alert (info) at the top of the dashboard content, not a second full-width banner under the trial banner
+    // (design system: never stack banners).
+    <div className="mb-6">
+    <div role="status" className="flex items-start gap-3 rounded-card border border-info/25 bg-info-soft px-4 py-3 sm:items-center">
+        <Sparkles size={18} strokeWidth={1.75} className="mt-0.5 shrink-0 text-info sm:mt-0" aria-hidden="true" />
         <p className="flex-1 text-sm leading-5 text-ink">
           <span className="font-semibold">{t.title}.</span> <span className="text-ink-secondary">{t.body}</span>
         </p>
@@ -41,7 +43,7 @@ export default function NewLookBanner({ lang = 'en' }: { lang?: 'en' | 'es' }) {
           className="-m-2 grid h-11 w-11 shrink-0 place-items-center rounded-control text-ink-secondary transition-colors hover:text-ink">
           <X size={18} strokeWidth={1.75} aria-hidden="true" />
         </button>
-      </div>
+    </div>
     </div>
   )
 }

@@ -5,7 +5,7 @@ import Link from 'next/link'
 import LangToggle, { type Lang } from '@/components/LangToggle'
 import { Check } from 'lucide-react'
 import Logo from '@/components/Logo'
-import { BTN_PRIMARY, BTN_LG, CARD, FOCUS, NAV_LINK } from '@/components/ui'
+import { BTN_PRIMARY, BTN_LG, CARD, FOCUS, NAV_LINK, SEG_TRACK, seg } from '@/components/ui'
 
 const T = {
   en: {
@@ -68,15 +68,12 @@ export default function Pricing() {
       <section className="px-6 py-16 text-center">
         <h1 className="mb-4 text-[36px] font-semibold leading-[42px] tracking-[-0.03em] md:text-[48px] md:leading-[52px]">{t.title}</h1>
         <p className="mb-8 text-[17px] leading-[26px] text-ink-secondary">{t.sub}</p>
-        <div className="inline-flex items-center gap-3 rounded-full border border-border bg-surface px-4 py-2">
-          <span className={`text-sm ${!yearly ? 'text-ink' : 'text-ink-muted'}`}>{t.monthly}</span>
-          <button type="button" role="switch" aria-checked={yearly} aria-label={`${t.monthly} / ${t.yearly}`} onClick={() => setYearly(y => !y)}
-            className={`relative h-6 w-11 rounded-full transition-colors duration-150 ${FOCUS} ${yearly ? 'bg-accent' : 'bg-surface-muted border border-border-control'}`}>
-            <span className={`absolute top-0.5 h-5 w-5 rounded-full transition-transform duration-150 ${yearly ? 'translate-x-5 bg-on-accent' : 'translate-x-0.5 bg-ink'}`} />
+        {/* SegmentedControl (design system: billing period on pricing), not a Switch. */}
+        <div role="group" aria-label={`${t.monthly} / ${t.yearly}`} className={`${SEG_TRACK} p-1`}>
+          <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)} className={`${seg(!yearly)} min-h-[40px] px-4 text-sm`}>{t.monthly}</button>
+          <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)} className={`${seg(yearly)} min-h-[40px] px-4 text-sm`}>
+            {t.yearly} <span className="ml-1 text-xs font-semibold text-accent-ink">−17%</span>
           </button>
-          <span className={`text-sm ${yearly ? 'text-ink' : 'text-ink-muted'}`}>
-            {t.yearly} <span className="text-xs font-semibold text-accent-ink">−17%</span>
-          </span>
         </div>
       </section>
 
