@@ -14,16 +14,16 @@ const EMAIL = 'support@noblelink.app'
 
 export default function PrivacyPolicy() {
   return (
-    <main className="min-h-screen bg-[#0F0A00] text-white">
-      <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-        <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={26} title="" /></Link>
-        <Link href="/legal" className="text-sm text-white/50 hover:text-white transition">← Legal</Link>
+    <main className="min-h-screen bg-bg text-ink">
+      <nav className="flex h-16 items-center justify-between border-b border-border bg-surface px-6">
+        <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={26} title="" tone="light" /></Link>
+        <Link href="/legal" className="text-sm text-ink-secondary hover:text-ink transition">← Legal</Link>
       </nav>
 
       <div className="max-w-2xl mx-auto px-6 py-12 space-y-8">
         <div>
-          <h1 className="text-3xl font-serif font-bold mb-2">Privacy Policy</h1>
-          <p className="text-white/40 text-sm">Last updated: {UPDATED}</p>
+          <h1 className="text-[36px] leading-[42px] font-semibold tracking-[-0.03em] mb-2">Privacy Policy</h1>
+          <p className="text-ink-muted text-sm">Last updated: {UPDATED}</p>
         </div>
 
         <Section title="1. Who We Are">
@@ -61,7 +61,7 @@ export default function PrivacyPolicy() {
 
           <p>To opt out, reply <strong>STOP</strong> to any SMS message. After opting out, no further messages will be sent unless the user opts in again.</p>
 
-          <p>For help, reply <strong>HELP</strong> or contact <a href={`mailto:${EMAIL}`} className="text-[#C9A84C] hover:underline">{EMAIL}</a>.</p>
+          <p>For help, reply <strong>HELP</strong> or contact <a href={`mailto:${EMAIL}`} className="text-accent-ink underline underline-offset-2 hover:text-accent-ink-hover">{EMAIL}</a>.</p>
 
           <p>We do not sell, rent, or share phone numbers or SMS consent data with third parties for marketing or promotional purposes.</p>
 
@@ -112,8 +112,8 @@ export default function PrivacyPolicy() {
           <p>For privacy-related questions or requests:</p>
           <p className="mt-2">
             <strong>{COMPANY}</strong><br />
-            Email: <a href={`mailto:${EMAIL}`} className="text-[#C9A84C] hover:underline">{EMAIL}</a><br />
-            Website: <a href={`https://${SITE}`} className="text-[#C9A84C] hover:underline">{SITE}</a>
+            Email: <a href={`mailto:${EMAIL}`} className="text-accent-ink underline underline-offset-2 hover:text-accent-ink-hover">{EMAIL}</a><br />
+            Website: <a href={`https://${SITE}`} className="text-accent-ink underline underline-offset-2 hover:text-accent-ink-hover">{SITE}</a>
           </p>
         </Section>
       </div>
@@ -124,8 +124,8 @@ export default function PrivacyPolicy() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="space-y-2">
-      <h2 className="text-lg font-semibold text-[#C9A84C]">{title}</h2>
-      <div className="text-white/70 text-sm leading-relaxed space-y-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_strong]:text-white">
+      <h2 className="text-[17px] leading-6 font-semibold text-ink">{title}</h2>
+      <div className="text-ink-secondary text-sm leading-relaxed space-y-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_strong]:text-ink">
         {children}
       </div>
     </section>

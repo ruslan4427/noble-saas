@@ -1,14 +1,38 @@
 'use client'
 export type Lang = 'en' | 'es'
 
-export default function LangToggle({ lang, onChange, fixed = false }: { lang: Lang; onChange: (l: Lang) => void; fixed?: boolean }) {
-  const style = fixed
-    ? { position: 'fixed' as const, top: 16, right: 16, zIndex: 9999, display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 999, padding: 3, gap: 2 }
-    : { display: 'flex', alignItems: 'center', background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.15)', borderRadius: 999, padding: 3, gap: 2 }
+// EN/ES switch (design system: nb-lang). `tone` scopes the theme tokens to the switch itself,
+// so it reads on pages that have not moved to the new theme yet.
+export default function LangToggle({
+  lang,
+  onChange,
+  fixed = false,
+  tone = 'dark',
+}: {
+  lang: Lang
+  onChange: (l: Lang) => void
+  fixed?: boolean
+  tone?: 'dark' | 'light'
+}) {
   return (
-    <div style={style}>
+    <div
+      data-theme={tone}
+      role="group"
+      aria-label="Language"
+      className={`${fixed ? 'fixed top-4 right-4 z-[9999]' : ''} inline-flex items-center gap-0.5 rounded-full border border-border bg-transparent p-0.5`}
+    >
       {(['en', 'es'] as Lang[]).map(l => (
-        <button key={l} onClick={() => onChange(l)} style={{ padding: '4px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: 'uppercase', border: 'none', cursor: 'pointer', minHeight: 28, background: lang === l ? '#C9A84C' : 'transparent', color: lang === l ? '#000' : 'rgba(255,255,255,0.5)' }}>{l}</button>
+        <button
+          key={l}
+          type="button"
+          onClick={() => onChange(l)}
+          aria-pressed={lang === l}
+          className={`h-7 min-w-9 rounded-full px-2.5 text-[11px] font-semibold uppercase leading-4 tracking-[0.06em] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${
+            lang === l ? 'bg-accent text-on-accent' : 'text-ink-muted hover:text-ink'
+          }`}
+        >
+          {l}
+        </button>
       ))}
     </div>
   )

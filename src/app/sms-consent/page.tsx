@@ -9,10 +9,10 @@ export const metadata: Metadata = {
 
 export default function SmsConsentPage() {
   return (
-    <div style={{ minHeight: '100vh', background: '#f5f0e8', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--nb-bg)', display: 'flex', flexDirection: 'column' }}>
 
       {/* Header */}
-      <header style={{ background: '#1a1208', padding: '14px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <header style={{ background: 'var(--nb-surface-inverse)', padding: '14px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Link href="/" style={{ textDecoration: 'none' }}>
           <Logo height={24} />
         </Link>
@@ -20,10 +20,10 @@ export default function SmsConsentPage() {
 
       <main style={{ flex: 1, maxWidth: 760, margin: '0 auto', padding: '48px 24px 72px', width: '100%' }}>
 
-        <h1 style={{ fontSize: 30, fontWeight: 700, color: '#1a1208', marginBottom: 8 }}>
+        <h1 style={{ fontSize: 30, fontWeight: 600, color: 'var(--nb-ink)', marginBottom: 8 }}>
           SMS Consent &amp; Opt-In Process
         </h1>
-        <p style={{ fontSize: 14.5, color: '#6b5744', marginBottom: 40, lineHeight: 1.7 }}>
+        <p style={{ fontSize: 14.5, color: 'var(--nb-ink-secondary)', marginBottom: 40, lineHeight: 1.7 }}>
           This page documents how Noble collects and manages user consent for SMS appointment reminders.
           It is provided for transparency and for carrier/compliance review.
         </p>
@@ -43,7 +43,7 @@ export default function SmsConsentPage() {
             <li>Select a service and date.</li>
             <li>
               Actively <strong>check the SMS consent checkbox</strong> — it is{' '}
-              <strong style={{ color: '#dc2626' }}>not pre-selected</strong>.
+              <strong style={{ color: 'var(--nb-danger)' }}>not pre-selected</strong>.
             </li>
             <li>Click <strong>&quot;Book Appointment&quot;</strong>.</li>
           </ol>
@@ -71,27 +71,27 @@ export default function SmsConsentPage() {
           </p>
 
           {/* Live form mockup */}
-          <div style={{ background: '#fff', border: '2px solid #C9A84C', borderRadius: 16, padding: '24px', maxWidth: 520, boxShadow: '0 4px 20px rgba(201,168,76,0.15)' }}>
-            <div style={{ fontSize: 11, fontWeight: 600, color: '#C9A84C', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16 }}>
+          <div style={{ background: 'var(--nb-surface)', border: '1px solid var(--nb-border)', borderRadius: 12, padding: '24px', maxWidth: 520 }}>
+            <div style={{ fontSize: 11, fontWeight: 600, color: 'var(--nb-accent-ink)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16 }}>
               As shown on /demo-booking
             </div>
 
             {/* Mock phone field */}
             <div style={{ marginBottom: 14 }}>
-              <div style={{ fontSize: 13, fontWeight: 600, color: '#1a1208', marginBottom: 6 }}>
-                Phone Number <span style={{ color: '#C9A84C' }}>*</span>
+              <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--nb-ink)', marginBottom: 6 }}>
+                Phone Number <span style={{ color: 'var(--nb-accent-ink)' }}>*</span>
               </div>
-              <div style={{ padding: '11px 14px', border: '1.5px solid #e8dfc9', borderRadius: 10, fontSize: 14, color: '#9c8b7a', background: '#fdfaf5' }}>
+              <div style={{ padding: '11px 14px', border: '1.5px solid var(--nb-border)', borderRadius: 10, fontSize: 14, color: 'var(--nb-ink-muted)', background: 'var(--nb-surface)' }}>
                 (555) 123-4567
               </div>
             </div>
 
-            <hr style={{ border: 'none', borderTop: '1px solid #e8dfc9', margin: '16px 0' }} />
+            <hr style={{ border: 'none', borderTop: '1px solid var(--nb-border)', margin: '16px 0' }} />
 
             {/* Consent checkbox — NOT checked */}
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 14 }}>
-              <div style={{ width: 18, height: 18, border: '2px solid #C9A84C', borderRadius: 3, marginTop: 2, flexShrink: 0, background: '#fff' }} />
-              <span style={{ fontSize: 13, color: '#6b5744', lineHeight: 1.6 }}>
+              <div style={{ width: 18, height: 18, border: '2px solid var(--nb-border-control)', borderRadius: 6, marginTop: 2, flexShrink: 0, background: 'var(--nb-surface)' }} />
+              <span style={{ fontSize: 13, color: 'var(--nb-ink-secondary)', lineHeight: 1.6 }}>
                 I agree to receive SMS appointment reminders from Noble at the phone number provided.
                 Message frequency varies. Msg &amp; Data rates may apply.
                 Reply <strong>STOP</strong> to unsubscribe, <strong>HELP</strong> for help.
@@ -99,24 +99,24 @@ export default function SmsConsentPage() {
             </div>
 
             {/* Legal links */}
-            <div style={{ fontSize: 12.5, color: '#9c8b7a', textAlign: 'center', marginBottom: 16 }}>
+            <div style={{ fontSize: 12.5, color: 'var(--nb-ink-muted)', textAlign: 'center', marginBottom: 16 }}>
               By booking, you agree to our{' '}
-              <span style={{ color: '#C9A84C', textDecoration: 'underline' }}>Terms and Conditions</span>
+              <span style={{ color: 'var(--nb-accent-ink)', textDecoration: 'underline' }}>Terms and Conditions</span>
               {' '}and{' '}
-              <span style={{ color: '#C9A84C', textDecoration: 'underline' }}>Privacy Policy</span>.
+              <span style={{ color: 'var(--nb-accent-ink)', textDecoration: 'underline' }}>Privacy Policy</span>.
             </div>
 
             {/* Submit button */}
-            <div style={{ width: '100%', background: '#C9A84C', color: '#000', fontWeight: 700, fontSize: 15, padding: '14px', borderRadius: 12, textAlign: 'center', boxShadow: '0 4px 16px rgba(201,168,76,0.35)' }}>
+            <div style={{ width: '100%', background: 'var(--nb-accent)', color: 'var(--nb-on-accent)', fontWeight: 600, fontSize: 15, padding: '14px', borderRadius: 12, textAlign: 'center' }}>
               Book Appointment
             </div>
 
-            <div style={{ fontSize: 11.5, color: '#9c8b7a', textAlign: 'center', marginTop: 10 }}>
+            <div style={{ fontSize: 11.5, color: 'var(--nb-ink-muted)', textAlign: 'center', marginTop: 10 }}>
               SMS confirmation will be sent after booking.
             </div>
           </div>
 
-          <p style={{ marginTop: 20, fontSize: 13.5, color: '#6b5744' }}>
+          <p style={{ marginTop: 20, fontSize: 13.5, color: 'var(--nb-ink-secondary)' }}>
             ↑ The checkbox is <strong>not pre-checked</strong>. The user must actively check it.
             Without checking, the &quot;Book Appointment&quot; button triggers a validation error.
           </p>
@@ -172,13 +172,13 @@ export default function SmsConsentPage() {
       </main>
 
       {/* Footer */}
-      <footer style={{ background: '#1a1208', padding: '20px 24px', textAlign: 'center' }}>
+      <footer style={{ background: 'var(--nb-surface-inverse)', padding: '20px 24px', textAlign: 'center' }}>
         <div style={{ display: 'flex', justifyContent: 'center', gap: 24, marginBottom: 10, flexWrap: 'wrap' }}>
-          <Link href="/legal/privacy" style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', textDecoration: 'underline' }}>Privacy Policy</Link>
-          <Link href="/legal/terms"   style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', textDecoration: 'underline' }}>Terms and Conditions</Link>
-          <Link href="/demo-booking"  style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', textDecoration: 'underline' }}>Demo Booking</Link>
+          <Link href="/legal/privacy" style={{ fontSize: 13, color: 'var(--nb-ink-inverse-muted)', textDecoration: 'underline' }}>Privacy Policy</Link>
+          <Link href="/legal/terms"   style={{ fontSize: 13, color: 'var(--nb-ink-inverse-muted)', textDecoration: 'underline' }}>Terms and Conditions</Link>
+          <Link href="/demo-booking"  style={{ fontSize: 13, color: 'var(--nb-ink-inverse-muted)', textDecoration: 'underline' }}>Demo Booking</Link>
         </div>
-        <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.25)', margin: 0 }}>
+        <p style={{ fontSize: 12, color: 'var(--nb-ink-inverse-muted)', margin: 0 }}>
           © {new Date().getFullYear()} Noble. To opt out of SMS, reply STOP to any message.
         </p>
       </footer>
@@ -190,21 +190,21 @@ export default function SmsConsentPage() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section style={{ marginBottom: 40 }}>
-      <h2 style={{ fontSize: 18, fontWeight: 700, color: '#1a1208', marginBottom: 14, paddingBottom: 10, borderBottom: '1px solid #e8dfc9' }}>{title}</h2>
-      <div style={{ fontSize: 14.5, color: '#3d2b1a', lineHeight: 1.75, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <h2 style={{ fontSize: 18, fontWeight: 600, color: 'var(--nb-ink)', marginBottom: 14, paddingBottom: 10, borderBottom: '1px solid var(--nb-border)' }}>{title}</h2>
+      <div style={{ fontSize: 14.5, color: 'var(--nb-ink)', lineHeight: 1.75, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {children}
       </div>
     </section>
   )
 }
 
-const linkStyle: React.CSSProperties  = { color: '#C9A84C', textDecoration: 'underline' }
-const ulStyle:   React.CSSProperties  = { paddingLeft: 22, display: 'flex', flexDirection: 'column', gap: 6, margin: 0 }
-const olStyle:   React.CSSProperties  = { paddingLeft: 22, display: 'flex', flexDirection: 'column', gap: 6, margin: 0 }
+const linkStyle: React.CSSProperties  = { color: 'var(--nb-accent-ink)', textDecoration: 'underline' }
+const ulStyle:   React.CSSProperties  = { listStyle: 'disc', paddingLeft: 22, display: 'flex', flexDirection: 'column', gap: 6, margin: 0 }
+const olStyle:   React.CSSProperties  = { listStyle: 'decimal', paddingLeft: 22, display: 'flex', flexDirection: 'column', gap: 6, margin: 0 }
 const blockquoteStyle: React.CSSProperties = {
   margin: '4px 0', padding: '14px 18px',
-  borderLeft: '3px solid #C9A84C',
-  background: 'rgba(201,168,76,0.06)',
+  borderLeft: '3px solid var(--nb-accent-mark)',
+  background: 'var(--nb-accent-soft)',
   borderRadius: '0 10px 10px 0',
-  fontSize: 14.5, color: '#3d2b1a', lineHeight: 1.7,
+  fontSize: 14.5, color: 'var(--nb-ink)', lineHeight: 1.7,
 }
