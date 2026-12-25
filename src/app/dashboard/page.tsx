@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback, useRef, useMemo } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { AiLooksSettings } from '@/components/AiLooksSettings'
 import TrialBanner from '@/components/TrialBanner'
 import CapacityWidget from '@/components/CapacityWidget'
 import BookingCalendar from '@/components/BookingCalendar'
@@ -795,6 +796,7 @@ export default function Dashboard() {
 
             {settingsError && <div className="text-danger text-sm bg-danger-soft border border-danger/30 rounded-control px-3 py-2">{settingsError}</div>}
             <button onClick={handleSaveSettings} disabled={settingsSaving || !settingsName.trim() || !settingsSlug.trim()} className="w-full bg-accent text-on-accent font-bold px-4 py-3 rounded-control hover:bg-accent-hover transition text-sm disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed">{settingsSaving ? t.settings.saving : t.settings.save}</button>
+            {org && <AiLooksSettings orgId={org.id} lang={lang} />}
             <div className="bg-surface border border-border rounded-card p-6">
               <h3 className="font-semibold mb-3">{t.settings.subscription}</h3>
               <p className="text-ink-secondary text-sm mb-4">{t.settings.plan}: <span className="text-ink capitalize">{org?.plan_id}</span> · {t.settings.status}: <span className="text-ink capitalize">{org?.sub_status}</span></p>
