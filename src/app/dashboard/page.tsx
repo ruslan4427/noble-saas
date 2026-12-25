@@ -476,7 +476,7 @@ export default function Dashboard() {
     </main>
   )
 
-  const inputCls = "w-full bg-surface border border-border-control rounded-control px-3 py-2 text-ink text-sm outline-none focus:border-accent-ink"
+  const inputCls = "w-full bg-surface border border-border-control rounded-control px-3 py-2 min-h-[44px] text-ink text-[15px] hover:border-ink-secondary focus:border-focus-ring focus:outline-2 focus:outline-offset-1 focus:outline-focus-ring"
 
   return (
     <main className="min-h-screen bg-bg text-ink">
@@ -528,7 +528,7 @@ export default function Dashboard() {
               {t.overview.statsLabels.map((label, i) => ({ label, value: [staff.length, services.length, org?.sub_status, days ?? '—'][i] })).map(stat => (
                 <div key={stat.label} className="bg-surface border border-border rounded-card p-4 sm:p-5">
                   <div className="text-ink-secondary text-[13px] font-medium mb-2">{stat.label}</div>
-                  <div className="text-ink text-[26px] sm:text-[32px] leading-none font-semibold tracking-[-0.02em] tabular-nums capitalize">{String(stat.value)}</div>
+                  <div className="text-ink text-[26px] sm:text-[32px] leading-9 font-medium tracking-[-0.02em] tabular-nums capitalize">{String(stat.value)}</div>
                 </div>
               ))}
             </div>

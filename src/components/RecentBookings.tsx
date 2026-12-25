@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase'
 import { toAmPm } from '@/lib/time'
-import { STATUS_STYLE, ACTION_STYLE } from '@/components/status'
+import { STATUS_STYLE, ACTION_STYLE, STAFF_COLORS } from '@/components/status'
 import { SEG_TRACK, seg, CHIP } from '@/components/ui'
 
 interface Booking {
@@ -63,10 +63,25 @@ function formatDate(dateStr: string): string {
   return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
 }
 
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?'
+}
+
+// Display only: +1XXXXXXXXXX → (XXX) XXX-XXXX; anything else as stored
+export function formatPhone(raw: string): string {
+  const m = /^\+?1?(\d{3})(\d{3})(\d{4})$/.exec(raw.replace(/[\s().-]/g, ''))
+  return m ? `(${m[1]}) ${m[2]}-${m[3]}` : raw
+}
+
+// Desktop (≥1024px) table columns: Time · Client · Service · Barber · Price · Status · expand
+const TABLE_COLS = 'lg:grid lg:grid-cols-[96px_minmax(200px,1.3fr)_minmax(0,1fr)_minmax(120px,0.7fr)_64px_128px_20px] lg:gap-4'
+
 // ── Booking Row ────────────────────────────────────────────────────────────
-function BookingRow({ booking, staffMap, onStatusChange }: {
+function BookingRow({ booking, staffMap, staffIndex, onStatusChange }: {
   booking: Booking
   staffMap: Map<string, string>
+  staffIndex: Map<string, number>
   onStatusChange: (id: string, status: string) => Promise<void>
 }) {
   const [expanded, setExpanded] = useState(false)
@@ -74,6 +89,19 @@ function BookingRow({ booking, staffMap, onStatusChange }: {
 
   const statusCfg = STATUS_CONFIG[booking.status] ?? STATUS_CONFIG.confirmed
   const actions = STATUS_ACTIONS[booking.status] ?? []
+
+  const chip = (
+    <span className={`${CHIP} ${statusCfg.style}`}>
+      <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${STATUS_STYLE[booking.status]?.dot ?? STATUS_STYLE.confirmed.dot}`} />
+      {statusCfg.label}
+    </span>
+  )
+  const chevron = (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"
+      className={`text-ink-muted transition-transform flex-none ${expanded ? 'rotate-180' : ''}`}>
+      <polyline points="6 9 12 15 18 9"/>
+    </svg>
+  )
 
   async function handleAction(newStatus: string) {
     setUpdating(newStatus)
@@ -87,12 +115,13 @@ function BookingRow({ booking, staffMap, onStatusChange }: {
         onClick={() => setExpanded(v => !v)}
         className="w-full px-5 py-3 flex items-center gap-3 hover:bg-surface-hover transition text-left"
         aria-expanded={expanded}>
+        {/* < 1024px: ListRow */}
+        <span className="contents lg:hidden">
         {/* Date badge */}
         <div className="flex-none w-16 sm:w-[76px]">
           <p className="text-ink text-sm font-semibold leading-5 tabular-nums whitespace-nowrap">{toAmPm(booking.time_slot)}</p>
           <p className="text-ink-muted text-xs leading-4 whitespace-nowrap">{formatDate(booking.date)}</p>
         </div>
-        <div className="w-px h-8 bg-surface flex-none" aria-hidden="true" />
         <div className="flex-1 min-w-0">
           <p className="text-ink font-medium text-sm truncate">{booking.client_name}</p>
           <p className="text-ink-muted text-xs truncate">
@@ -102,15 +131,37 @@ function BookingRow({ booking, staffMap, onStatusChange }: {
         </div>
         <div className="flex items-center gap-2 flex-none">
           <span className="text-ink text-sm font-semibold tabular-nums">${(booking.price_cents / 100).toFixed(0)}</span>
-          <span className={`${CHIP} ${statusCfg.style}`}>
-            <span aria-hidden="true" className={`h-1.5 w-1.5 rounded-full ${STATUS_STYLE[booking.status]?.dot ?? STATUS_STYLE.confirmed.dot}`} />
-            {statusCfg.label}
-          </span>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
-            className={`text-ink-muted transition-transform flex-none ${expanded ? 'rotate-180' : ''}`}>
-            <polyline points="6 9 12 15 18 9"/>
-          </svg>
+          {chip}
+          {chevron}
         </div>
+        </span>
+
+        {/* ≥ 1024px: DataTable row */}
+        <span className={`hidden ${TABLE_COLS} lg:items-center lg:w-full text-sm`}>
+          <span className="whitespace-nowrap">
+            <span className="block text-ink font-semibold tabular-nums leading-5">{toAmPm(booking.time_slot)}</span>
+            <span className="block text-ink-muted text-xs leading-4">{formatDate(booking.date)}</span>
+          </span>
+          <span className="flex items-center gap-3 min-w-0">
+            <span aria-hidden="true" className="grid place-items-center flex-none w-8 h-8 rounded-full bg-accent-soft text-accent-ink text-xs font-semibold">{initials(booking.client_name)}</span>
+            <span className="min-w-0">
+              <span className="block text-ink font-semibold truncate leading-5">{booking.client_name}</span>
+              <span className="block text-ink-muted text-xs font-mono whitespace-nowrap leading-4">{formatPhone(booking.client_phone)}</span>
+            </span>
+          </span>
+          <span className="text-ink truncate">{booking.service_name}</span>
+          <span className="flex items-center gap-2 min-w-0 text-ink">
+            {staffMap.get(booking.master_id) ? (
+              <>
+                <span aria-hidden="true" className="flex-none w-2 h-2 rounded-full" style={{ background: STAFF_COLORS[(staffIndex.get(booking.master_id) ?? 0) % STAFF_COLORS.length].dot }} />
+                <span className="truncate">{staffMap.get(booking.master_id)}</span>
+              </>
+            ) : <span className="text-ink-muted">—</span>}
+          </span>
+          <span className="text-right text-ink font-semibold tabular-nums">${(booking.price_cents / 100).toFixed(0)}</span>
+          <span>{chip}</span>
+          {chevron}
+        </span>
       </button>
 
       {/* Expanded */}
@@ -169,6 +220,7 @@ export default function RecentBookings({ orgId, staff }: Props) {
   const supabase = createClient()
 
   const staffMap = new Map(staff.map(s => [s.id, s.name]))
+  const staffIndex = new Map(staff.map((s, i) => [s.id, i]))
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -250,13 +302,16 @@ export default function RecentBookings({ orgId, staff }: Props) {
         </div>
       ) : (
         <div>
+          <div aria-hidden="true" className={`hidden ${TABLE_COLS} px-5 py-2.5 border-b border-border text-ink-muted text-[11px] leading-4 font-semibold uppercase tracking-[0.08em] whitespace-nowrap`}>
+            <span>Time</span><span>Client</span><span>Service</span><span>Barber</span><span className="text-right">Price</span><span>Status</span><span />
+          </div>
           {filter === 'upcoming' && todayBookings.length > 0 && (
             <>
               <div className="px-5 py-2 bg-surface-muted border-b border-border">
                 <p className="text-ink-muted text-xs font-semibold uppercase tracking-[0.08em]">Today</p>
               </div>
               {todayBookings.map(b => (
-                <BookingRow key={b.id} booking={b} staffMap={staffMap} onStatusChange={handleStatusChange} />
+                <BookingRow key={b.id} booking={b} staffMap={staffMap} staffIndex={staffIndex} onStatusChange={handleStatusChange} />
               ))}
             </>
           )}
@@ -268,7 +323,7 @@ export default function RecentBookings({ orgId, staff }: Props) {
                 </div>
               )}
               {otherBookings.map(b => (
-                <BookingRow key={b.id} booking={b} staffMap={staffMap} onStatusChange={handleStatusChange} />
+                <BookingRow key={b.id} booking={b} staffMap={staffMap} staffIndex={staffIndex} onStatusChange={handleStatusChange} />
               ))}
             </>
           )}

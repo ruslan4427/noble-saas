@@ -73,7 +73,7 @@ export default function ForgotPassword() {
               <label htmlFor="fp-email" className="text-sm text-ink-secondary mb-1 block">{t.email}</label>
               <input id="fp-email" type="email" value={email} onChange={e => setEmail(e.target.value)}
                 autoComplete="email" required
-                className="w-full bg-surface border border-border-control rounded-control px-3 py-3 text-ink text-sm outline-none focus:border-accent-ink min-h-[44px]"
+                className="w-full bg-surface border border-border-control rounded-control px-3 py-3 text-ink text-[15px] hover:border-ink-secondary focus:border-focus-ring focus:outline-2 focus:outline-offset-1 focus:outline-focus-ring min-h-[44px]"
                 placeholder="you@example.com" />
             </div>
             <button type="submit" disabled={loading}

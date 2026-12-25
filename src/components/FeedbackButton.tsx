@@ -62,7 +62,7 @@ export default function FeedbackButton() {
           className="fixed inset-0 z-50 flex items-end sm:items-center justify-end p-4 sm:p-6 bg-scrim"
           onClick={e => { if (e.target === e.currentTarget) setOpen(false) }}
         >
-          <div className="w-full max-w-sm bg-surface-raised border border-border rounded-dialog shadow-dialog p-6">
+          <div className="w-full max-w-sm bg-surface-raised rounded-dialog shadow-dialog p-6">
 
             {/* Header */}
             <div className="flex items-center justify-between mb-5">

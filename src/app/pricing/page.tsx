@@ -69,9 +69,9 @@ export default function Pricing() {
         <h1 className="mb-4 text-[36px] font-semibold leading-[42px] tracking-[-0.03em] md:text-[48px] md:leading-[52px]">{t.title}</h1>
         <p className="mb-8 text-[17px] leading-[26px] text-ink-secondary">{t.sub}</p>
         {/* SegmentedControl (design system: billing period on pricing), not a Switch. */}
-        <div role="group" aria-label={`${t.monthly} / ${t.yearly}`} className={`${SEG_TRACK} p-1`}>
-          <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)} className={`${seg(!yearly)} min-h-[40px] px-4 text-sm`}>{t.monthly}</button>
-          <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)} className={`${seg(yearly)} min-h-[40px] px-4 text-sm`}>
+        <div role="group" aria-label={`${t.monthly} / ${t.yearly}`} className={SEG_TRACK}>
+          <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)} className={seg(!yearly)}>{t.monthly}</button>
+          <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)} className={seg(yearly)}>
             {t.yearly} <span className="ml-1 text-xs font-semibold text-accent-ink">−17%</span>
           </button>
         </div>
