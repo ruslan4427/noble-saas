@@ -11,7 +11,8 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 
-  /* ── Noble brand ── */
+  /* ── Old Noble brand (deprecated, spec 002): kept as-is until each surface moves to the
+     tokens below; removed after stage 6 ── */
   --color-noble-black:   #0F0A00;   /* landing dark bg */
   --color-noble-dark:    #1a1208;   /* header, footer, primary text */
   --color-noble-cream:   #f5f0e8;   /* booking page bg */
@@ -20,19 +21,241 @@
   --color-noble-border:  #e8dfc9;   /* card borders */
   --color-noble-text-secondary: #6b5744;
   --color-noble-text-muted:     #9c8b7a;
+
+  /* ── Noble design system (spec 002) ── */
+  --font-display: var(--font-geist-sans);
+  /* semantic colours: bg-surface, text-ink-muted, border-border, bg-accent, text-on-accent, ring-focus-ring … */
+  --color-bg: var(--nb-bg);
+  --color-surface: var(--nb-surface);
+  --color-surface-raised: var(--nb-surface-raised);
+  --color-surface-hover: var(--nb-surface-hover);
+  --color-surface-muted: var(--nb-surface-muted);
+  --color-surface-inverse: var(--nb-surface-inverse);
+  --color-ink: var(--nb-ink);
+  --color-ink-secondary: var(--nb-ink-secondary);
+  --color-ink-muted: var(--nb-ink-muted);
+  --color-ink-inverse: var(--nb-ink-inverse);
+  --color-ink-inverse-muted: var(--nb-ink-inverse-muted);
+  --color-accent-on-inverse: var(--nb-accent-on-inverse);
+  --color-success-on-inverse: var(--nb-success-on-inverse);
+  --color-danger-on-inverse: var(--nb-danger-on-inverse);
+  --color-border-inverse: var(--nb-border-inverse);
+  --color-border: var(--nb-border);
+  --color-border-control: var(--nb-border-control);
+  --color-accent: var(--nb-accent);
+  --color-accent-hover: var(--nb-accent-hover);
+  --color-accent-pressed: var(--nb-accent-pressed);
+  --color-on-accent: var(--nb-on-accent);
+  --color-accent-soft: var(--nb-accent-soft);
+  --color-accent-ink: var(--nb-accent-ink);
+  --color-accent-ink-hover: var(--nb-accent-ink-hover);
+  --color-accent-mark: var(--nb-accent-mark);
+  --color-focus-ring: var(--nb-focus-ring);
+  --color-success: var(--nb-success);
+  --color-success-soft: var(--nb-success-soft);
+  --color-warning: var(--nb-warning);
+  --color-warning-soft: var(--nb-warning-soft);
+  --color-danger: var(--nb-danger);
+  --color-danger-soft: var(--nb-danger-soft);
+  --color-danger-fill: var(--nb-danger-fill);
+  --color-danger-fill-hover: var(--nb-danger-fill-hover);
+  --color-on-danger: var(--nb-on-danger);
+  --color-info: var(--nb-info);
+  --color-info-soft: var(--nb-info-soft);
+  --color-scrim: var(--nb-scrim);
+  /* brand primitives without Tailwind name clashes (no slate-*, no white) */
+  --color-night-950: var(--nb-night-950);
+  --color-night-900: var(--nb-night-900);
+  --color-night-850: var(--nb-night-850);
+  --color-night-800: var(--nb-night-800);
+  --color-night-700: var(--nb-night-700);
+  --color-night-500: var(--nb-night-500);
+  --color-fog-300: var(--nb-fog-300);
+  --color-fog-400: var(--nb-fog-400);
+  --color-paper: var(--nb-paper);
+  --color-signal-400: var(--nb-signal-400);
+  --color-signal-300: var(--nb-signal-300);
+  --color-signal-500: var(--nb-signal-500);
+  --color-signal-600: var(--nb-signal-600);
+  --color-signal-100: var(--nb-signal-100);
+  --color-signal-900: var(--nb-signal-900);
+  --color-olive-700: var(--nb-olive-700);
+  --color-olive-800: var(--nb-olive-800);
+  --color-cloud-300: var(--nb-cloud-300);
+  --color-cloud-200: var(--nb-cloud-200);
+  --color-cloud-100: var(--nb-cloud-100);
+  --color-cloud-50: var(--nb-cloud-50);
+  --color-staff-1: var(--nb-staff-1);
+  --color-staff-2: var(--nb-staff-2);
+  --color-staff-3: var(--nb-staff-3);
+  --color-staff-4: var(--nb-staff-4);
+  --color-staff-5: var(--nb-staff-5);
+  --color-staff-6: var(--nb-staff-6);
+  --color-salon-accent: var(--nb-salon-accent);
+  --color-salon-on-accent: var(--nb-salon-on-accent);
+  --color-salon-accent-ink: var(--nb-salon-accent-ink);
+  --color-salon-accent-soft: var(--nb-salon-accent-soft);
+  /* radii by role (artifact radius-xs…xl); named so they do not change Tailwind's rounded-sm…xl */
+  --radius-check: 6px;    /* radius-xs: checkbox, small badge, tooltip */
+  --radius-slot: 8px;     /* radius-sm: time slots, small buttons, menu items */
+  --radius-control: 10px; /* radius-md: buttons, inputs, selects, day chips */
+  --radius-card: 12px;    /* radius-lg: cards, alerts, tables, menus, toasts */
+  --radius-dialog: 16px;  /* radius-xl: modals, bottom-sheet top corners */
+  /* shadows only on floating layers (artifact shadow-sm/md/lg), theme-aware */
+  --shadow-lift: var(--nb-shadow-sm);
+  --shadow-overlay: var(--nb-shadow-md);
+  --shadow-dialog: var(--nb-shadow-lg);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ── Noble design system tokens (spec 002, stage 1) ──────────────────────────────
+   Source of truth: the "Noble Booking design system" artifact (tokens.json, 2026-12-25).
+   Raw values are --nb-*; Tailwind utilities come from the @theme block below.
+   Light is the default theme; landing and pricing set data-theme="dark" on their root. */
+:root {
+  --nb-night-950: #0b0d10;
+  --nb-night-900: #14171c;
+  --nb-night-850: #1b1f25;
+  --nb-night-800: #232830;
+  --nb-night-700: #2e343d;
+  --nb-night-500: #646c78;
+  --nb-fog-300: #b7bec7;
+  --nb-fog-400: #8f97a2;
+  --nb-paper: #f2f4f6;
+  --nb-signal-400: #c8f04a;
+  --nb-signal-300: #d6f56e;
+  --nb-signal-500: #b4dc2e;
+  --nb-signal-600: #6b8f00;
+  --nb-signal-100: #eef7d2;
+  --nb-signal-900: #222a10;
+  --nb-olive-700: #4b6200;
+  --nb-olive-800: #3a4c00;
+  --nb-slate-950: #16181b;
+  --nb-slate-700: #4b5058;
+  --nb-slate-600: #5f656e;
+  --nb-slate-500: #80868f;
+  --nb-cloud-300: #e3e5e8;
+  --nb-cloud-200: #eceef0;
+  --nb-cloud-100: #f4f5f6;
+  --nb-cloud-50: #f8f9fa;
+  --nb-white: #ffffff;
+  /* salon layer default = the Noble system style for every salon (spec 002, decision 1);
+     stage 6 overrides these on the salon page root from organizations.brand_color */
+  --nb-salon-accent: var(--nb-slate-950);
+  --nb-salon-on-accent: var(--nb-white);
+  --nb-salon-accent-ink: var(--nb-slate-950);
+  --nb-salon-accent-soft: #e8e9eb;
+  --nb-staff-1: #a8862f;
+  --nb-staff-2: #2f7f73;
+  --nb-staff-3: #b5532f;
+  --nb-staff-4: #7d4a78;
+  --nb-staff-5: #4a6a8f;
+  --nb-staff-6: #6b7a2f;
+}
+:root, [data-theme="light"] {
+  --nb-bg: var(--nb-cloud-100);
+  --nb-surface: var(--nb-white);
+  --nb-surface-raised: var(--nb-white);
+  --nb-surface-hover: var(--nb-cloud-50);
+  --nb-surface-muted: var(--nb-cloud-200);
+  --nb-surface-inverse: var(--nb-night-900);
+  --nb-ink: var(--nb-slate-950);
+  --nb-ink-secondary: var(--nb-slate-700);
+  --nb-ink-muted: var(--nb-slate-600);
+  --nb-ink-inverse: var(--nb-paper);
+  --nb-ink-inverse-muted: var(--nb-fog-400);
+  --nb-accent-on-inverse: var(--nb-signal-400);
+  --nb-success-on-inverse: #7fc4a9;
+  --nb-danger-on-inverse: #f0927a;
+  --nb-border-inverse: var(--nb-night-700);
+  --nb-border: var(--nb-cloud-300);
+  --nb-border-control: var(--nb-slate-500);
+  --nb-accent: var(--nb-slate-950);
+  --nb-accent-hover: #2b2f36;
+  --nb-accent-pressed: #000000;
+  --nb-on-accent: var(--nb-white);
+  --nb-accent-soft: var(--nb-signal-100);
+  --nb-accent-ink: var(--nb-olive-700);
+  --nb-accent-ink-hover: var(--nb-olive-800);
+  --nb-accent-mark: var(--nb-signal-600);
+  --nb-focus-ring: var(--nb-olive-700);
+  --nb-success: #1f6b5c;
+  --nb-success-soft: #e4f1ec;
+  --nb-warning: #8a5a00;
+  --nb-warning-soft: #fbf0d9;
+  --nb-danger: #b42318;
+  --nb-danger-soft: #fbe6e3;
+  --nb-danger-fill: #b42318;
+  --nb-danger-fill-hover: #921c12;
+  --nb-on-danger: var(--nb-white);
+  --nb-info: #2f5a78;
+  --nb-info-soft: #e5edf4;
+  --nb-scrim: rgba(22, 24, 27, 0.5);
+  --nb-shadow-sm: 0 1px 2px rgba(22, 24, 27, 0.06);
+  --nb-shadow-md: 0 4px 16px rgba(22, 24, 27, 0.10), 0 1px 3px rgba(22, 24, 27, 0.06);
+  --nb-shadow-lg: 0 16px 48px rgba(22, 24, 27, 0.18), 0 2px 6px rgba(22, 24, 27, 0.08);
+}
+[data-theme="dark"] {
+  --nb-bg: var(--nb-night-950);
+  --nb-surface: var(--nb-night-900);
+  --nb-surface-raised: var(--nb-night-850);
+  --nb-surface-hover: var(--nb-night-850);
+  --nb-surface-muted: var(--nb-night-800);
+  --nb-surface-inverse: var(--nb-night-900);
+  --nb-ink: var(--nb-paper);
+  --nb-ink-secondary: var(--nb-fog-300);
+  --nb-ink-muted: var(--nb-fog-400);
+  --nb-ink-inverse: var(--nb-paper);
+  --nb-ink-inverse-muted: var(--nb-fog-400);
+  --nb-accent-on-inverse: var(--nb-signal-400);
+  --nb-success-on-inverse: #7fc4a9;
+  --nb-danger-on-inverse: #f0927a;
+  --nb-border-inverse: var(--nb-night-700);
+  --nb-border: var(--nb-night-700);
+  --nb-border-control: var(--nb-night-500);
+  --nb-accent: var(--nb-signal-400);
+  --nb-accent-hover: var(--nb-signal-300);
+  --nb-accent-pressed: var(--nb-signal-500);
+  --nb-on-accent: var(--nb-night-950);
+  --nb-accent-soft: var(--nb-signal-900);
+  --nb-accent-ink: var(--nb-signal-400);
+  --nb-accent-ink-hover: var(--nb-signal-300);
+  --nb-accent-mark: var(--nb-signal-400);
+  --nb-focus-ring: var(--nb-signal-400);
+  --nb-success: #7fc4a9;
+  --nb-success-soft: #13261f;
+  --nb-warning: #e0b25a;
+  --nb-warning-soft: #2a2010;
+  --nb-danger: #f0927a;
+  --nb-danger-soft: #2e1610;
+  --nb-danger-fill: #e07a62;
+  --nb-danger-fill-hover: #f0927a;
+  --nb-on-danger: var(--nb-night-900);
+  --nb-info: #8fb8d6;
+  --nb-info-soft: #142330;
+  --nb-scrim: rgba(0, 0, 0, 0.65);
+  --nb-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --nb-shadow-md: 0 4px 16px rgba(0, 0, 0, 0.5);
+  --nb-shadow-lg: 0 16px 48px rgba(0, 0, 0, 0.6);
 }
 
+/* The OS dark-mode override of --background was removed (spec 002): themes are set per route
+   with data-theme, never by prefers-color-scheme. */
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Brand rule: digits of equal width everywhere (times, prices, stats line up). */
+  font-variant-numeric: tabular-nums;
+}
+
+/* Motion is decoration: off when the system asks for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @keyframes fade-in {
