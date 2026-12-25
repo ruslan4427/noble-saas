@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { createClient } from '@/lib/supabase'
 import { toAmPm } from '@/lib/time'
 import { AiLookEntry, type AiLookChoice } from './AiLook'
+import { attachAiLook } from '@/lib/ai-looks/attach-client'
 
 function avatarUrl(url: string): string {
   return url
@@ -661,6 +662,9 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
         }
         throw new Error(payload.error || t.somethingWrong)
       }
+      // Spec 003: attach the chosen AI look to the new booking (only with share consent; best effort).
+      void attachAiLook(aiLook, ((await res.json().catch(() => ({}))) as { id?: unknown }).id)
+      setAiLook(null) // one look per booking: "Book another" starts clean
       // After booking: update BOTH caches so the slot is immediately unavailable.
       // bookedSlotsMap drives slotsLoading, localBookedSlots survives API overwrites.
       const bookedKey = `${selectedStaff.id}_${ds}`
