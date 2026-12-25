@@ -1,0 +1,49 @@
+# Spec 003 tasks
+
+Nothing starts before Ruslan says "yes" to the spec. Gates marked **[yes]** need a separate
+"yes" from Ruslan, passed on by the Office. Every PR follows the usual flow: branch from
+`main`, then typecheck, lint, test, build, the Vercel preview and screenshots at 390 and 1440.
+The frozen-function hash check must stay unchanged. Ruslan merges.
+
+## Stage 0 · Decisions and spike (≈1–2 days)
+- [ ] Ruslan: P1–P7 in spec.md (limits, trial, retention, presets, model, Pro price)
+- [ ] **[yes]** A vendor test account with a hard monthly limit of $20. Ruslan creates the keys; they go in local env only
+- [ ] Ask OpenAI for Zero Data Retention (form/sales). Record the answer
+- [ ] Spike outside the repo (scratchpad): 20 photos from adult volunteers with written consent × 6 presets × 2 models.
+  Measure face preservation, hair match, p50/p95 latency and actual cost. Delete all photos after the test
+- [ ] Result: model choice + updated plan.md §Model and §Cost
+
+## Stage 1 · Legal (parallel; blocks launch, not development)
+- [ ] **[yes]** Hire or ask an Illinois privacy lawyer (a cost) with privacy.md §Open questions
+- [ ] Final consent text, `/legal/ai-photos` policy, owner terms, edits to `/legal/privacy` and `/legal/terms`
+- [ ] Lawyer's written OK → the launch gate
+
+## Stage 2 · Backend (PR A, ≈2 days)
+- [ ] SQL `specs/003-ai-hairstyle/sql/ai_looks.sql` (steps 0→1→2): columns, tables, RLS, buckets. **[yes]** Ruslan runs it
+- [ ] `src/lib/ai-looks/{vendor.ts, prompts.ts, quota.ts, session.ts}` with unit tests (prompt building, block-list, quota maths, token signing)
+- [ ] Routes `/api/ai-looks/{session,generate,attach,[bookingId]}` with tests (401/403/404/413/429, quota, no photo in logs)
+- [ ] Cron deletion in `/api/cron` + a test that the schedule deletes what it should
+- [ ] Daily budget switch + alert
+- [ ] **[yes]** Vendor key in Vercel env (Production + Preview), set by Ruslan
+
+## Stage 3 · Client UI (PR B, ≈2–3 days)
+- [ ] `AiLookSheet` component: consent → photo → style → generating → result → attach, all states from spec.md
+- [ ] Browser resize to ≤1024px JPEG, EXIF stripped; `capture="user"` on phones
+- [ ] Preset illustrations (12; drawn or generated without real people), EN + ES copy
+- [ ] Entry card on the service step; "Look attached" chip
+- [ ] **[yes]** One line in the booking submit that keeps the returned booking `id` + attach call on the done screen (plan.md §Integration 3)
+- [ ] Checks: frozen hash unchanged; the booking flow without AI is byte-identical at 390/1440; keyboard, focus, reduced motion, contrast
+
+## Stage 4 · Dashboard and billing (PR C, ≈1–2 days)
+- [ ] Settings "AI looks": toggle, owner terms, usage, trial left
+- [ ] Thumbnail + modal in RecentBookings, the calendar sheet and the DataTable; "Delete image"
+- [ ] Plan gate: trialing (with trial left) or `pro`. **[yes]** Pro price/add-on on `/pricing` and in Stripe (P7)
+
+## Stage 5 · Pilot (2–4 weeks)
+- [ ] **[yes]** Turn on for 1–3 salons (after the lawyer's OK)
+- [ ] Weekly: the spec.md metrics, cost per attached booking, failed-attempt share, complaints
+- [ ] Decide: general launch / change limits / stop
+
+## Later (v1.1+)
+Turnstile; job + polling for long generations; style linked to services; more presets by season;
+Spanish quality pass; client deletion link in the confirmation SMS/email.
