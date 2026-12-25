@@ -332,9 +332,12 @@ function Spinner({ className = 'w-5 h-5' }: { className?: string }) {
   )
 }
 
-function LangToggle({ lang, onChange }: { lang: Lang; onChange: (l: Lang) => void }) {
+function LangToggle({ lang, onChange, inBar = false }: { lang: Lang; onChange: (l: Lang) => void; inBar?: boolean }) {
+  // Phones: floating pill in the corner. Desktop (≥1024px): a plain segment inside the top bar.
   return (
-    <div role="group" aria-label="Language" className="fixed top-3 right-3 z-[9999] flex items-center gap-0.5 rounded-full border border-border bg-surface p-[3px] shadow-overlay">
+    <div role="group" aria-label="Language" className={inBar
+      ? 'hidden lg:flex items-center gap-0.5 rounded-full border border-border bg-surface-muted p-[3px]'
+      : 'fixed top-3 right-3 z-[9999] flex lg:hidden items-center gap-0.5 rounded-full border border-border bg-surface p-[3px] shadow-overlay'}>
       {(['en', 'es'] as Lang[]).map(l => (
         <button
           key={l}
@@ -748,7 +751,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
       <LangToggle lang={lang} onChange={setLang} />
 
       {/* ─── Desktop top bar (≥1024px): salon left, contacts right ─────────── */}
-      <header className="hidden lg:flex flex-none items-center justify-between gap-6 h-[72px] pl-8 pr-36 bg-surface border-b border-border">
+      <header className="hidden lg:flex sticky top-0 z-40 flex-none items-center justify-between gap-6 h-[72px] px-8 bg-surface border-b border-border">
         <div className="flex items-center gap-3 min-w-0">
           <SalonMark name={org.name} size="sm" />
           <div className="min-w-0">
@@ -771,11 +774,12 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
             <span className="w-1.5 h-1.5 bg-success rounded-full" />
             {t.onlineBooking}
           </span>
+          <LangToggle lang={lang} onChange={setLang} inBar />
         </div>
       </header>
 
       {/* ─── Header ─────────────────────────────────────────────────────── */}
-      <div className={`bg-surface border-b border-border ${isHero ? 'pb-8 lg:hidden' : 'pl-4 pr-28 py-2 lg:bg-transparent lg:border-0 lg:pr-4 lg:pt-6 lg:pb-0'}`}>
+      <div className={`bg-surface border-b border-border ${isHero ? 'pb-8 lg:hidden' : 'pl-4 pr-28 py-2 lg:hidden'}`}>
         {isHero ? (
           <div>
             <div aria-hidden="true" className="h-28 sm:h-36 bg-salon-accent-soft" />
