@@ -18,10 +18,10 @@ visible focus) · reduced-motion check (macOS "Reduce motion" on) · Ruslan's "y
 - Risk: Geist metrics differ from Arial → line breaks in buttons/hero. Mitigation: screenshot diff of 6 key pages.
 
 ## PR 2 · Logo and assets
-- [ ] `src/components/Logo.tsx` (lockup / mark / small, `booking` descriptor)
-- [ ] `icon.svg`, `favicon.ico`, `apple-icon.png` (180), `manifest.ts`, `opengraph-image.png`
-- [ ] Replace typeset "Noble" in 15 files (list in plan.md)
-- [ ] Replace `public/noble-instagram-avatar.svg`
+- [x] `src/components/Logo.tsx` (lockup / mark / small, `booking` descriptor)
+- [x] `icon.svg`, `favicon.ico`, `apple-icon.png` (180), `manifest.ts`, `opengraph-image.png`
+- [x] Replace typeset "Noble" in 15 files (list in plan.md)
+- [x] Replace `public/noble-instagram-avatar.svg`
 - Check: favicon 16/32 light and dark tab; iOS "Add to Home Screen"; OG preview in a messenger
 - Risk: old favicon cached by browsers — harmless.
 

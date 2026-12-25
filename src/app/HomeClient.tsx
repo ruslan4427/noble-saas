@@ -1,6 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { useState } from 'react'
+import Logo from '@/components/Logo'
 
 type Lang = 'en' | 'es'
 
@@ -154,7 +155,7 @@ export default function HomeClient() {
 
       <nav aria-label="Main navigation" className="sticky top-0 bg-[#0F0A00]/95 backdrop-blur z-50 border-b border-white/10">
         <div className="flex items-center justify-between px-6 py-3">
-          <Link href="/" className="font-serif text-xl text-[#C9A84C] tracking-wide" aria-label="Noble — home">✂ Noble</Link>
+          <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={26} title="" /></Link>
 
           {/* Desktop nav */}
           <div className="hidden md:flex items-center gap-1">
@@ -281,6 +282,7 @@ export default function HomeClient() {
       </div>
 
       <footer className="border-t border-white/10 px-6 py-6 text-center space-y-2">
+        <div className="flex justify-center pb-2"><Logo booking height={36} /></div>
         <div className="flex items-center justify-center gap-4">
           <Link href="/legal/privacy" className="text-white/30 hover:text-white/60 text-xs transition">{t.footer.privacy}</Link>
           <span className="text-white/20 text-xs">·</span>

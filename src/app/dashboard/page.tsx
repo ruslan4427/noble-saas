@@ -13,6 +13,7 @@ import CalendarBlocks from '@/components/CalendarBlocks'
 import TimePicker from '@/components/TimePicker'
 import FeedbackButton from '@/components/FeedbackButton'
 import { isReservedSlug } from '@/lib/slugs'
+import Logo from '@/components/Logo'
 
 const APP_URL = 'https://www.noblelink.app'
 const SUPABASE_URL = 'https://ecszrloosntejjawlalv.supabase.co'
@@ -490,7 +491,7 @@ export default function Dashboard() {
 
       <nav className="flex items-center justify-between px-6 py-3 border-b border-white/10 sticky top-0 bg-[#0F0A00]/95 backdrop-blur z-40">
         <div className="flex items-center gap-3">
-          <span className="font-serif text-[#C9A84C] text-lg">✂ Noble</span>
+          <Logo height={22} />
           <span className="text-white/20">|</span>
           <span className="text-white/60 text-sm hidden sm:inline">{org?.name}</span>
         </div>

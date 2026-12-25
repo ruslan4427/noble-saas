@@ -1,10 +1,11 @@
 import Link from 'next/link'
+import Logo from '@/components/Logo'
 
 export default function Legal() {
   return (
     <main className="min-h-screen bg-[#0F0A00] text-white">
       <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-        <Link href="/" className="font-serif text-xl text-[#C9A84C]">✂ Noble</Link>
+        <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={26} title="" /></Link>
       </nav>
       <div className="max-w-2xl mx-auto px-6 py-12">
         <h1 className="text-3xl font-serif font-bold mb-8">Legal</h1>

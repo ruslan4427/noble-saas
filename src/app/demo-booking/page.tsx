@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
+import Logo from '@/components/Logo'
 
 function formatPhone(raw: string): string {
   const digits = raw.replace(/\D/g, '').slice(0, 10)
@@ -169,7 +170,7 @@ function Page({ children }: { children: React.ReactNode }) {
     <div style={{ minHeight: '100vh', background: '#f5f0e8', display: 'flex', flexDirection: 'column' }}>
       <header style={{ background: '#1a1208', padding: '14px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Link href="/" style={{ textDecoration: 'none' }}>
-          <span style={{ fontFamily: 'Georgia, serif', fontSize: 20, color: '#C9A84C' }}>✂ Noble</span>
+          <Logo height={24} />
         </Link>
         <span style={{ fontSize: 12, color: 'rgba(255,255,255,0.4)' }}>Demo Booking</span>
       </header>

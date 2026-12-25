@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
+import Logo from '@/components/Logo'
 
 export const metadata: Metadata = {
   title: 'Terms and Conditions — Noble',
@@ -15,7 +16,7 @@ export default function TermsAndConditions() {
   return (
     <main className="min-h-screen bg-[#0F0A00] text-white">
       <nav className="flex items-center justify-between px-6 py-4 border-b border-white/10">
-        <Link href="/" className="font-serif text-xl text-[#C9A84C]">✂ Noble</Link>
+        <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={26} title="" /></Link>
         <Link href="/legal" className="text-sm text-white/50 hover:text-white transition">← Legal</Link>
       </nav>
 

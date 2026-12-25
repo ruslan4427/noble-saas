@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import type { Metadata } from 'next'
+import Logo from '@/components/Logo'
 
 export const metadata: Metadata = {
   title: 'SMS Consent & Opt-In Process — Noble',
@@ -13,7 +14,7 @@ export default function SmsConsentPage() {
       {/* Header */}
       <header style={{ background: '#1a1208', padding: '14px 24px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <Link href="/" style={{ textDecoration: 'none' }}>
-          <span style={{ fontFamily: 'Georgia, serif', fontSize: 20, color: '#C9A84C' }}>✂ Noble</span>
+          <Logo height={24} />
         </Link>
       </header>
 
