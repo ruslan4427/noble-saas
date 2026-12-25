@@ -1,16 +1,12 @@
 import { redirect } from 'next/navigation'
 import { supabaseAdmin as supabase } from '@/lib/supabase-server'
 
-// Reserved paths that should NOT be treated as salon slugs
-const RESERVED = new Set([
-  'dashboard', 'onboarding', 'signup', 'login', 'billing',
-  'pricing', 'legal', 'salon', 'api', 'analytics',
-])
+import { isReservedSlug } from '@/lib/slugs'
 
 export default async function SlugPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params
 
-  if (RESERVED.has(slug)) redirect('/')
+  if (isReservedSlug(slug)) redirect('/')
 
   const { data: org } = await supabase
     .from('organizations')

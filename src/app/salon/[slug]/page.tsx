@@ -21,6 +21,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title,
     description,
+    alternates: { canonical: url },
     openGraph: { title, description, url, siteName: 'Noble', type: 'website' },
     twitter: { card: 'summary', title, description },
   }

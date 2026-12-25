@@ -13,7 +13,7 @@ Multi-tenant barbershop booking SaaS. Salon owners get a dashboard + a public bo
 - **Supabase** (`@supabase/supabase-js` ^2.102, `@supabase/ssr` ^0.10)
 - **Stripe** ^22 — subscriptions (starter $19 / pro $39 / business $79)
 - **Resend** ^6 — transactional email
-- **Twilio** ^5 — SMS reminders
+- **Twilio** REST API via `fetch` (`src/lib/sms.ts`, no SDK) — SMS
 - **Sentry** — error tracking via `src/lib/logger.ts`
 - **Fonts**: Geist Sans + Geist Mono via `next/font/google`
 
@@ -40,7 +40,7 @@ Never import `supabaseAdmin` in client components. Never import browser `createC
 
 | File | Role |
 |---|---|
-| `src/app/salon/[slug]/page.tsx` | **Server component.** Fetches org + staff + services via service role. Passes to SalonClient. No UI here. |
+| `src/app/salon/[slug]/page.tsx` | **Server component.** Fetches org + staff + services via service role, **explicit public columns only** (never `select('*')`: everything here is serialized to the browser). No UI here. |
 | `src/app/salon/[slug]/SalonClient.tsx` | **`'use client'`.** All booking state, slot logic, and UI (~650 lines). |
 | `src/app/dashboard/page.tsx` | Owner dashboard: manage staff, services, schedule, calendar blocks |
 | `src/app/onboarding/page.tsx` | 6-step post-signup wizard (name → category → timezone → profile → hours → preview) |
@@ -49,7 +49,11 @@ Never import `supabaseAdmin` in client components. Never import browser `createC
 | `src/lib/booking-validation.ts` | Server-side booking integrity (vacation / day-off / hours / break / block / overlap) |
 | `src/lib/email.ts` | Resend email helpers (booking confirmation, reminder, trial ending, payment success) |
 | `src/lib/sms.ts` | Twilio SMS helpers |
-| `src/lib/logger.ts` | Structured logger + Sentry breadcrumbs |
+| `src/lib/logger.ts` | Structured logger + Sentry breadcrumbs (log ids, never client names/phones/emails) |
+| `src/lib/auth.ts` | `getSessionUser`, `requireOrgOwner`, `requireBookingOwner`: every owner API route starts with one of these |
+| `src/lib/booking/` | Server booking: request schema + salon-timezone times (`request.ts`), notifications (`notify.ts`) |
+| `src/lib/rate-limit.ts` | Postgres fixed-window limits (`rate_limit_hit` RPC); fails open if the RPC is missing |
+| `src/lib/stripe.ts` | Lazy Stripe client pinned to API `2026-03-25.dahlia` + field helpers |
 | `src/constants.ts` | `DEFAULT_WORK_START`, `DEFAULT_WORK_END`, `APP_URL` |
 | `src/types.ts` | Shared `DaySchedule` interface |
 
@@ -76,8 +80,10 @@ These functions in `SalonClient.tsx` are frozen since commit `6b29244`. They hav
 
 - 1 staff member → staff step is skipped (auto-selected in `handleSelectService`)
 - `handleBookCTA()` always goes to `'service'` first
-- Booking is inserted directly from `SalonClient` via browser Supabase client
-- `/api/book` exists for server-side validated booking (used by integrations, not the main flow)
+- Booking is created by **`POST /api/bookings`** (spec `specs/001-server-booking.md`): the server
+  takes price/duration from `services`, converts the salon-local time with `org.timezone`,
+  runs `validateBookingSlot`, inserts with the service role. The browser never writes `bookings`.
+- 409 from the route → "slot taken" flow (refresh `booked_slots`, back to time step)
 
 **Slot cache model:** `bookedSlotsMap: Record<"staffId_YYYY-MM-DD", string[] | null>`
 - `undefined` key = never fetched → triggers `useEffect`
@@ -110,8 +116,27 @@ These functions in `SalonClient.tsx` are frozen since commit `6b29244`. They hav
 
 ## API Routes
 
-| Route | Purpose |
-|---|---|
+Owner routes require a session (`requireOrgOwner` / `requireBookingOwner` in `src/lib/auth.ts`).
+Public routes take ids only and read everything else from the database.
+
+| Route | Who | Purpose |
+|---|---|---|
+| `POST /api/bookings` | public, rate-limited | Create a booking (spec 001) + notifications |
+| `GET /api/availability` | public | Free slots for a master/day |
+| `POST /api/reschedule` | owner | Move a booking |
+| `POST /api/booking/status` | owner | Change booking status |
+| `POST /api/email/reschedule` | owner | Reschedule emails |
+| `POST /api/sms/send` | owner | SMS about a booking (needs consent) |
+| `POST /api/sms/optout` | Twilio (signed) | STOP/START keywords |
+| `POST /api/staff` | owner | Add staff (plan limit) |
+| `GET /api/analytics/capacity` | owner | Utilization |
+| `POST /api/feedback` | signed in | Feedback to Google Sheet |
+| `POST /api/auth/*` | public, rate-limited | Signup, OTP, password reset |
+| `POST /api/stripe/checkout`, `/cancel` | owner | Billing |
+| `POST /api/webhooks/stripe` | Stripe (signed) | Subscription sync, idempotent via `billing_events` |
+| `GET /api/cron/reminders` | `Bearer CRON_SECRET` | Reminders; called every 15 min by `.github/workflows/cron.yml` |
+
+---|---|
 | `POST /api/book` | Server-validated booking insert |
 | `POST /api/reschedule` | Reschedule existing booking |
 | `GET /api/booking/status` | Booking status by ID |
@@ -144,13 +169,13 @@ These functions in `SalonClient.tsx` are frozen since commit `6b29244`. They hav
 
 ---
 
-## Pending DB Migrations
+## Database Changes
 
-Run manually in Supabase SQL Editor (files in `supabase/migrations/`):
-- `booking_constraints.sql` — end_time, duration_min, overlap exclusion constraint
-- `calendar_blocks_type.sql` — adds `type` column to calendar_blocks
-- `organizations_defaults.sql` — default values for org columns
-- `organizations_telegram.sql` — adds `telegram text` column to organizations
+See `supabase/README.md`. SQL is run by hand in the Supabase SQL Editor, always STEP 0 (read-only)
+→ STEP 1 (one transaction) → STEP 2 (verify), with a ROLLBACK block. New files are named
+`supabase/migrations/YYYYMMDDHHMM_name.sql`. `supabase/schema-snapshot.md` lists production columns.
+Never REVOKE table SELECT from anon on organizations/staff: `{public}` policies on other tables
+read them in subqueries (see `public_read_pii.sql`).
 
 ---
 
@@ -167,14 +192,20 @@ SUPABASE_SERVICE_ROLE_KEY=
 RESEND_API_KEY=
 TWILIO_ACCOUNT_SID=
 TWILIO_AUTH_TOKEN=
-TWILIO_FROM=
+TWILIO_PHONE_NUMBER=            # or TWILIO_MESSAGING_SERVICE_SID (preferred)
+TWILIO_MESSAGING_SERVICE_SID=
 STRIPE_SECRET_KEY=
 STRIPE_WEBHOOK_SECRET=
 STRIPE_STARTER_PRICE_ID=
 STRIPE_PRO_PRICE_ID=
 STRIPE_BUSINESS_PRICE_ID=
 APP_URL=https://www.noblelink.app
-CRON_SECRET=
+CRON_SECRET=                    # also a GitHub Actions secret (cron.yml)
+BILLING_EXEMPT_EMAILS=          # comma list, skip paywall (support/testing)
+RATE_LIMIT_SALT=                # optional, salts rate-limit key hashes
+NEXT_PUBLIC_SENTRY_DSN=
+GOOGLE_SERVICE_ACCOUNT_EMAIL=   # feedback sheet
+GOOGLE_PRIVATE_KEY=
 ```
 
 ---
@@ -185,7 +216,11 @@ CRON_SECRET=
 npm run dev    # local dev
 npm run build  # production build (run before every deploy to catch errors)
 npm run lint   # ESLint
+npm run typecheck
+npm test       # vitest (src/**/*.test.ts)
 ```
+
+CI (`.github/workflows/ci.yml`) runs typecheck, lint, tests and a build without secrets on every PR.
 
 Deploy: push to `main` → Vercel auto-deploys.
 
