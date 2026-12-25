@@ -9,7 +9,7 @@ function avatarUrl(url: string): string {
 }
 
 // Visual layer (spec 002, stage 6): system components on the neutral light base. Every accent comes
-// from the four --nb-salon-* vars (Noble graphite by default, the barber's brand_color when set).
+// from the four --nb-salon-* vars (Noble lime by default, the barber's brand_color when set).
 const S_FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring'
 const S_BTN_PRIMARY = `inline-flex items-center justify-center gap-2 rounded-control font-semibold bg-salon-accent text-salon-on-accent hover:bg-salon-accent-hover transition-[background-color,transform] duration-150 active:scale-[0.98] disabled:opacity-50 ${S_FOCUS}`
 const S_CARD = 'rounded-card border border-border bg-surface'
@@ -862,10 +862,10 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                   const current = currentIdx === i
                   return (
                     <li key={s} className="contents">
-                      {i > 0 && <span aria-hidden="true" className={`flex-1 min-w-3 h-0.5 rounded-full ${done || current ? 'bg-salon-accent' : 'bg-border'}`} />}
+                      {i > 0 && <span aria-hidden="true" className={`flex-1 min-w-3 h-0.5 rounded-full ${done || current ? 'bg-salon-accent-ink' : 'bg-border'}`} />}
                       <span className={`flex items-center gap-1.5 text-[13px] leading-[18px] whitespace-nowrap ${current ? 'text-ink font-semibold' : 'text-ink-muted font-medium'}`} aria-current={current ? 'step' : undefined}>
                         <span className={`grid place-items-center w-6 h-6 rounded-full border-[1.5px] text-xs font-semibold tabular-nums ${
-                          current ? 'bg-salon-accent border-salon-accent text-salon-on-accent'
+                          current ? 'bg-salon-accent border-salon-accent-ink text-salon-on-accent'
                             : done ? 'bg-salon-accent-soft border-salon-accent-ink text-salon-accent-ink'
                             : 'bg-surface border-border-control text-ink-muted'
                         }`}>
@@ -991,7 +991,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                         unavail
                           ? 'border-transparent bg-surface-muted text-ink-muted cursor-not-allowed [&>span:nth-child(2)]:line-through'
                           : isSel
-                            ? 'border-salon-accent bg-salon-accent text-salon-on-accent'
+                            ? 'border-salon-accent-ink bg-salon-accent text-salon-on-accent'
                             : 'border-border bg-surface text-ink hover:border-border-control'
                       }`}>
                       <span className={`text-[11px] font-medium uppercase tracking-[0.04em] ${isSel ? 'text-salon-on-accent' : 'text-ink-muted'}`}>
@@ -1041,7 +1041,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                           aria-pressed={selectedTime === time}
                           className={`flex flex-col items-center justify-center gap-0.5 py-2 rounded-slot text-sm font-medium border transition-colors duration-150 min-h-[52px] active:scale-[0.96] ${S_FOCUS} ${
                             selectedTime === time
-                              ? 'border-salon-accent bg-salon-accent text-salon-on-accent font-semibold'
+                              ? 'border-salon-accent-ink bg-salon-accent text-salon-on-accent font-semibold'
                               : 'border-border bg-surface text-ink hover:border-salon-accent-ink hover:text-salon-accent-ink'
                           }`}>
                           <span>{toAmPm(time)}</span>

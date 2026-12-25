@@ -174,8 +174,8 @@ function Avatar({ name, url, size = 8 }: { name?: string | null; url?: string | 
   const sizeClass = `w-${size} h-${size}`
   if (url) return <img src={url} alt={name || ''} className={`${sizeClass} rounded-full object-cover flex-none`} />
   return (
-    <div className={`${sizeClass} rounded-full bg-accent flex items-center justify-center flex-none`}>
-      <span className="text-on-accent text-xs font-bold">{initials}</span>
+    <div className={`${sizeClass} rounded-full bg-surface-inverse flex items-center justify-center flex-none`}>
+      <span className="text-accent-on-inverse text-xs font-bold">{initials}</span>
     </div>
   )
 }
@@ -490,7 +490,7 @@ export default function Dashboard() {
           <span className="text-ink-secondary text-sm hidden sm:inline">{org?.name}</span>
         </div>
         <div className="flex items-center gap-4">
-          <span className={`${CHIP.replace('inline-flex ', '')} bg-accent-soft text-accent-ink capitalize hidden sm:inline-flex`}>{org?.plan_id} plan</span>
+          <span className={`${CHIP.replace('inline-flex ', '')} bg-accent text-on-accent capitalize hidden sm:inline-flex`}>{org?.plan_id} plan</span>
           <div className="flex items-center gap-2.5">
             <Avatar name={org?.owner_name} url={org?.owner_avatar_url} size={8} />
             <div className="hidden md:block">
