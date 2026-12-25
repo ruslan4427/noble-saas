@@ -28,7 +28,7 @@ export default function LangToggle({
           onClick={() => onChange(l)}
           aria-pressed={lang === l}
           className={`h-7 min-w-9 rounded-full px-2.5 text-[11px] font-semibold uppercase leading-4 tracking-[0.06em] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring ${
-            lang === l ? 'bg-accent text-on-accent' : 'text-ink-muted hover:text-ink'
+            lang === l ? 'bg-ink text-bg' : 'text-ink-muted hover:text-ink'
           }`}
         >
           {l}
