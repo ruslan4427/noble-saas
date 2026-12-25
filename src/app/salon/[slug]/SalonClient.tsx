@@ -405,6 +405,20 @@ function SalonFooter({ org }: { org: Org }) {
   )
 }
 
+// Desktop (≥1024px) footer: a thin full-width bar like the top bar, salon left, Noble right.
+function SalonFooterBar({ org }: { org: Org }) {
+  const address = org.address?.trim()
+  return (
+    <footer className="hidden lg:flex flex-none items-center justify-between gap-6 h-12 px-8 bg-surface border-t border-border text-xs text-ink-muted">
+      <p className="truncate">
+        © {new Date().getFullYear()} <span className="font-semibold text-ink-secondary">{org.name}</span>
+        {address && <> · <a href={`https://maps.apple.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" className={`hover:text-ink underline-offset-2 hover:underline rounded-check ${S_FOCUS}`}>{address}</a></>}
+      </p>
+      <p className="flex-none">Powered by <span className="font-semibold text-ink-secondary">Noble</span></p>
+    </footer>
+  )
+}
+
 function LoadingState() {
   return (
     <main className="min-h-screen bg-bg">
@@ -723,6 +737,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
         </div>
       </div>
       <SalonFooter org={org} />
+      <SalonFooterBar org={org} />
     </main>
   )
 
@@ -866,7 +881,6 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
               </div>
             </div>
           )}
-          <p className="hidden lg:block text-ink-muted text-xs text-center pt-1">Powered by <span className="font-semibold">Noble</span></p>
         </div>
       )}
 
@@ -1261,6 +1275,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
       </div>{/* /Body */}
 
       <SalonFooter org={org} />
+      <SalonFooterBar org={org} />
     </main>
   )
 }
