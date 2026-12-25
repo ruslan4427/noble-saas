@@ -358,7 +358,7 @@ function SalonFooter({ org }: { org: Org }) {
   const hasSocial = !!(instagram || tiktok || telegram)
   const hasContact = !!(phone || address)
   return (
-    <footer className="bg-surface border-t border-border mt-auto">
+    <footer className="bg-surface border-t border-border mt-auto lg:hidden">
       <div className="max-w-lg mx-auto px-6 py-10 text-center space-y-5">
         <p className="font-semibold text-ink">{org.name}</p>
         {hasContact && (
@@ -669,14 +669,14 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
 
   // ─── Done screen ──────────────────────────────────────────────────────────
   if (step === 'done') return (
-    <main className="min-h-screen bg-bg flex flex-col">
+    <main className="min-h-screen bg-bg flex flex-col lg:h-dvh lg:min-h-0 lg:overflow-hidden">
       <div className="bg-surface border-b border-border px-6 py-4">
         <div className="max-w-lg mx-auto flex items-center justify-center gap-2.5">
           <SalonMark name={org.name} size="sm" />
           <p className="font-semibold text-ink truncate">{org.name}</p>
         </div>
       </div>
-      <div className="flex-1 flex items-center justify-center px-4 py-12">
+      <div className="flex-1 flex items-center justify-center px-4 py-12 lg:min-h-0 lg:py-6 lg:overflow-y-auto">
         <div className={`${S_CARD} p-6 sm:p-8 max-w-sm w-full text-center`}>
           <div className="w-16 h-16 bg-success-soft text-success rounded-full flex items-center justify-center mx-auto mb-5">
             <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
@@ -729,11 +729,38 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
   const isHero = step === 'hero'
 
   return (
-    <main className="min-h-screen bg-bg flex flex-col">
+    <main className="min-h-screen bg-bg flex flex-col lg:h-dvh lg:min-h-0 lg:overflow-hidden">
       <LangToggle lang={lang} onChange={setLang} />
 
+      {/* ─── Desktop top bar (≥1024px): salon left, contacts right ─────────── */}
+      <header className="hidden lg:flex flex-none items-center justify-between gap-6 h-[72px] pl-8 pr-36 bg-surface border-b border-border">
+        <div className="flex items-center gap-3 min-w-0">
+          <SalonMark name={org.name} size="sm" />
+          <div className="min-w-0">
+            <p className="font-semibold text-ink text-[17px] leading-6 truncate">{org.name}</p>
+            {org.address?.trim() && (
+              <a href={`https://maps.apple.com/?q=${encodeURIComponent(org.address.trim())}`} target="_blank" rel="noopener noreferrer" className={`block text-ink-muted hover:text-ink text-xs leading-4 truncate underline-offset-2 hover:underline rounded-check ${S_FOCUS}`}>
+                {org.address.trim()}
+              </a>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-5 flex-none text-sm">
+          {org.phone?.trim() && (
+            <a href={`tel:${org.phone.trim()}`} className={`text-ink-secondary hover:text-ink tabular-nums rounded-check ${S_FOCUS}`}>{org.phone.trim()}</a>
+          )}
+          {org.instagram?.trim() && (
+            <a href={org.instagram.trim()} target="_blank" rel="noopener noreferrer" className={`text-ink-secondary hover:text-ink rounded-check ${S_FOCUS}`}>Instagram</a>
+          )}
+          <span className="inline-flex items-center gap-2 bg-surface-muted text-ink-secondary text-xs font-medium px-3 py-1 rounded-full">
+            <span className="w-1.5 h-1.5 bg-success rounded-full" />
+            {t.onlineBooking}
+          </span>
+        </div>
+      </header>
+
       {/* ─── Header ─────────────────────────────────────────────────────── */}
-      <div className={`bg-surface border-b border-border ${isHero ? 'pb-8' : 'pl-4 pr-28 py-2'}`}>
+      <div className={`bg-surface border-b border-border lg:hidden ${isHero ? 'pb-8' : 'pl-4 pr-28 py-2'}`}>
         {isHero ? (
           <div>
             <div aria-hidden="true" className="h-28 sm:h-36 bg-salon-accent-soft" />
@@ -777,9 +804,13 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
         )}
       </div>
 
-      {/* ─── Hero cards ─────────────────────────────────────────────────── */}
-      {isHero && hasStaff && hasServices && (
-        <div className="max-w-lg mx-auto w-full px-4 pt-4 pb-10 space-y-3">
+      {/* ─── Body: one column on phones; on desktop services/team left, current step right,
+           both scroll inside their column so the page itself does not scroll ─── */}
+      <div className="flex-1 flex flex-col lg:min-h-0 lg:grid lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:gap-6 lg:w-full lg:max-w-[1360px] lg:mx-auto lg:px-8 lg:py-6">
+
+      {/* ─── Hero cards (phones: hero only; desktop: always, as the left column) ─── */}
+      {hasStaff && hasServices && (
+        <div className={`max-w-lg mx-auto w-full px-4 pt-4 pb-10 ${isHero ? 'flex' : 'hidden'} flex-col gap-3 lg:flex lg:gap-4 lg:max-w-none lg:mx-0 lg:p-0 lg:min-h-0 lg:overflow-y-auto`}>
 
           {/* Services preview */}
           <div className={`${S_CARD} overflow-hidden`}>
@@ -787,11 +818,11 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
               <h2 className={S_OVERLINE}>{t.services}</h2>
             </div>
             <div className="divide-y divide-border">
-              {services.slice(0,5).map(s => (
+              {services.map((s, i) => (
                 <button
                   key={s.id}
                   onClick={() => handleSelectService(s)}
-                  className={`w-full flex items-center justify-between px-5 py-4 min-h-[60px] hover:bg-surface-hover transition-colors text-left ${S_FOCUS} focus-visible:-outline-offset-2`}>
+                  className={`w-full ${i >= 5 ? 'hidden lg:flex' : 'flex'} items-center justify-between px-5 py-4 lg:py-3 min-h-[60px] lg:min-h-[56px] hover:bg-surface-hover transition-colors text-left ${S_FOCUS} focus-visible:-outline-offset-2 ${!isHero && selectedService?.id === s.id ? 'lg:bg-salon-accent-soft' : ''}`}>
                   <div>
                     <div className="font-medium text-ink text-[15px]">{s.name}</div>
                     <div className="text-ink-muted text-sm mt-0.5">{s.duration_min} {t.min}</div>
@@ -805,7 +836,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
               {services.length > 5 && (
                 <button
                   onClick={handleBookCTA}
-                  className={`w-full px-5 py-3.5 min-h-[48px] text-sm text-salon-accent-ink font-semibold hover:bg-surface-hover transition-colors text-center ${S_FOCUS} focus-visible:-outline-offset-2`}>
+                  className={`w-full px-5 py-3.5 min-h-[48px] text-sm text-salon-accent-ink font-semibold hover:bg-surface-hover transition-colors text-center lg:hidden ${S_FOCUS} focus-visible:-outline-offset-2`}>
                   {t.moreServices(services.length - 5)}
                 </button>
               )}
@@ -835,11 +866,27 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
               </div>
             </div>
           )}
+          <p className="hidden lg:block text-ink-muted text-xs text-center pt-1">Powered by <span className="font-semibold">Noble</span></p>
         </div>
       )}
 
+      {/* ─── Desktop welcome (right column before a service is picked) ───────── */}
+      {isHero && hasStaff && hasServices && (
+        <section className={`hidden lg:flex flex-col items-start justify-center min-h-0 ${S_CARD} px-12 py-10`}>
+          <span className="inline-flex items-center gap-2 bg-surface-muted text-ink-secondary text-xs font-medium px-3 py-1 rounded-full mb-5">
+            <span className="w-1.5 h-1.5 bg-success rounded-full" />
+            {t.onlineBooking}
+          </span>
+          <h1 className="text-[40px] leading-[46px] font-semibold tracking-[-0.025em] text-ink mb-3">{org.name}</h1>
+          <p className="text-ink-secondary text-[17px] leading-[26px] mb-8 max-w-md">{t.serviceSubtitle}</p>
+          <button onClick={handleBookCTA} className={`${S_BTN_PRIMARY} h-[52px] px-10 text-[15px]`}>
+            {t.bookOnline}
+          </button>
+        </section>
+      )}
+
       {isHero && (!hasStaff || !hasServices) && (
-        <div className="max-w-lg mx-auto w-full px-4 pt-4 pb-10">
+        <div className="max-w-lg mx-auto w-full px-4 pt-4 pb-10 lg:col-span-2 lg:p-0">
           <div className={`${S_CARD} p-10 text-center`}>
             <p className="font-semibold text-ink mb-1">{!hasStaff ? t.noStaff : t.noServices}</p>
             <p className="text-ink-muted text-sm">{t.ownerWillAdd}</p>
@@ -849,7 +896,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
 
       {/* ─── Booking steps ───────────────────────────────────────────────── */}
       {!isHero && (
-        <div className="flex-1 max-w-lg mx-auto w-full px-4 py-6">
+        <div className="flex-1 max-w-lg mx-auto w-full px-4 py-6 lg:max-w-none lg:mx-0 lg:min-h-0 lg:overflow-y-auto lg:bg-surface lg:border lg:border-border lg:rounded-card lg:px-8">
 
           {/* Booking stepper (visual only; steps follow `step`) */}
           {(() => {
@@ -976,7 +1023,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
               </div>
 
               {/* Date strip */}
-              <div className="flex gap-2 overflow-x-auto pb-2 mb-5 -mx-4 px-4 scrollbar-none">
+              <div className="flex gap-2 overflow-x-auto pb-2 mb-5 -mx-4 px-4 lg:-mx-8 lg:px-8 scrollbar-none">
                 {DATES_14.map(d => {
                   const isSel = selectedDate?.toDateString() === d.toDateString()
                   const unavail = selectedStaff ? isDateUnavailable(selectedStaff.id, d) : false
@@ -1024,7 +1071,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                   <p className="text-sm text-ink-muted mb-3">
                     {freeCount > 0 ? t.openings(freeCount) : t.allTaken}
                   </p>
-                  <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2">
                     {allSlots.map(({ time, available }) =>
                       !available ? (
                         <div
@@ -1210,6 +1257,8 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
           )}
         </div>
       )}
+
+      </div>{/* /Body */}
 
       <SalonFooter org={org} />
     </main>
