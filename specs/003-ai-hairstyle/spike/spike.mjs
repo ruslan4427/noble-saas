@@ -16,7 +16,22 @@ const API = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 const API_REVISION = '2026-05-20'                      // from the AI Studio docs, checked 2026-12-25
 const IMAGE_MODEL = process.env.SPIKE_IMAGE_MODEL || 'gemini-nano-banana-3'
 const TEXT_MODEL = process.env.SPIKE_TEXT_MODEL || 'gemini-3.1-flash-lite'
-const PRICE_PER_IMAGE = Number(process.env.SPIKE_PRICE_PER_IMAGE || 0.0336) // 1K output, paid tier, 2026-12-25
+// Paid-tier price per 1K output image, from aistudio.google.com/docs/pricing on 2026-12-25.
+const PRICES = { 'gemini-nano-banana-3': 0.0336, 'gemini-nano-banana-2.1': 0.0336, 'gemini-3.1-flash-lite-image': 0.0336,
+  'gemini-3.1-flash-image': 0.067, 'gemini-3-pro-image': 0.134 }
+const PRICE_PER_IMAGE = Number(process.env.SPIKE_PRICE_PER_IMAGE || PRICES[IMAGE_MODEL] || 0.134)
+// Per 1M tokens: [input, image output, text+thinking output], same page/date.
+const RATES = { 'gemini-nano-banana-3': [1.5, 30, 7.5], 'gemini-nano-banana-2.1': [1.5, 30, 7.5], 'gemini-3.1-flash-lite-image': [0.25, 30, 1.5],
+  'gemini-3.1-flash-image': [0.5, 60, 3], 'gemini-3-pro-image': [2, 120, 12], 'gemini-3.1-flash-lite': [0.25, 0, 1.5] }
+const BUDGET_USD = Number(process.env.SPIKE_BUDGET_USD || 5)                 // stage-0 total, across all runs (out/ledger.json)
+const LEDGER = path.join(HERE, 'out', 'ledger.json')
+function ledger() { try { return JSON.parse(fs.readFileSync(LEDGER, 'utf8')) } catch { return { usd: 0, calls: 0 } } }
+export function costOf(model, usage = {}) {
+  const r = RATES[model] || [2, 120, 12]
+  const img = (usage.output_tokens_by_modality || []).filter((m) => m.modality === 'image').reduce((a, m) => a + m.tokens, 0)
+  const textOut = (usage.total_output_tokens || 0) - img + (usage.total_thought_tokens || 0)
+  return ((usage.total_input_tokens || 0) * r[0] + img * r[1] + textOut * r[2]) / 1e6
+}
 const MAX_CALLS = Number(process.env.SPIKE_MAX_CALLS || 40)                  // hard stop per run (cost guard)
 const GROWTH_IN_PER_MONTH = 0.5                                              // common figure, to confirm (research.md §4)
 
@@ -137,7 +152,15 @@ otherwise return confidence < 0.5 and ask for a reference photo in "notes".
 Vibes: "classic" → side part or taper with scissor-over-comb; "1930s" → short tapered sides, longer
 slicked or side-parted top, clean neckline; "clean" → low taper or mid fade, short top.
 min_top_in = the shortest top length at which this cut still works.
-If the wish is unclear or not about hair, return confidence < 0.5 and a one-line question in "notes".`
+Guards: write from_guard and to as "#0"…"#8" or "skin"; from_guard is the LONGER length (higher on the head),
+"to" the shorter one at the bottom.
+The client's current hair is given. A relative wish ("a bit shorter at the back", "same on top") is clear:
+apply it to the current length and keep confidence >= 0.7. A wish for MORE length than the client has now is
+also clear, NEVER a question: return the wished cut with confidence >= 0.7 and min_top_in = the length it
+really needs (e.g. shoulder length ≈ 10). The app compares it with the current length, explains the wait and
+shows the closest version possible today.
+Do not ask about layering, finish or other details the barber decides in the chair.
+Use confidence < 0.5 ONLY if the wish is not about hair, or names a person whose haircut is not a widely known style.`
 
 // ── Gemini calls ──────────────────────────────────────────────────────────────────────
 function loadKey() {
@@ -151,6 +174,8 @@ function loadKey() {
 let calls = 0
 async function interact(body) {
   if (++calls > MAX_CALLS) throw new Error(`SPIKE_MAX_CALLS=${MAX_CALLS} reached, stopping (cost guard)`)
+  const led = ledger()
+  if (led.usd >= BUDGET_USD) throw new Error(`stage budget $${BUDGET_USD} reached ($${led.usd.toFixed(2)} spent), stopping`)
   const key = loadKey()
   if (!key) throw new Error('GEMINI_API_KEY not found (see specs/003-ai-hairstyle/gemini-key.md)')
   const t0 = Date.now()
@@ -158,7 +183,10 @@ async function interact(body) {
   const ms = Date.now() - t0
   const json = await res.json().catch(() => ({}))
   if (!res.ok) throw new Error(`HTTP ${res.status}: ${JSON.stringify(json).slice(0, 300)}`)
-  return { json, ms }
+  const usd = costOf(body.model, json.usage)
+  fs.mkdirSync(path.dirname(LEDGER), { recursive: true })
+  fs.writeFileSync(LEDGER, JSON.stringify({ usd: led.usd + usd, calls: led.calls + 1 }))
+  return { json, ms, usd }
 }
 
 function outputs(json, type) {
@@ -169,25 +197,26 @@ function outputs(json, type) {
 
 const img = (p) => ({ type: 'image', mime_type: p.endsWith('.png') ? 'image/png' : 'image/jpeg', data: fs.readFileSync(path.resolve(HERE, p)).toString('base64') })
 
-async function interpret({ text, references }) {
-  const input = [{ type: 'text', text: `${INTERPRETER}\n\nClient wish: "${cleanNote(text) || '(see reference image)'}"` }]
+async function interpret({ text, references, answers }) {
+  const now = answers ? `Client's hair now: ${answers.texture}, ${answers.density}, about ${answers.current_top_in} inches on top.\n` : ''
+  const input = [{ type: 'text', text: `${INTERPRETER}\n\n${now}Client wish: "${cleanNote(text) || '(see reference image)'}"` }]
   for (const r of references || []) input.push(img(r))
-  const { json, ms } = await interact({ model: TEXT_MODEL, input, response_format: { type: 'text', mime_type: 'application/json', schema: CARD_SCHEMA } })
+  const { json, ms, usd } = await interact({ model: TEXT_MODEL, input, response_format: { type: 'text', mime_type: 'application/json', schema: CARD_SCHEMA } })
   const raw = json.output_text ?? outputs(json, 'text').map((c) => c.text).join('')
   const card = JSON.parse(raw)
   card.textures = []; card.id = 'interpreted'
   if (card.sides?.height === 'none') card.sides.height = null
   card.target_top_in = card.top_in
   card.notes = String(card.notes || '').replace(/\b[A-Z][a-z]+ [A-Z][a-z]+\b/g, '[name removed]')  // no names in the card
-  return { card, ms }
+  return { card, ms, usd }
 }
 
 async function generate({ photo, prompt, references }) {
   const input = [{ type: 'text', text: prompt }, img(photo), ...(references || []).map(img)]
-  const { json, ms } = await interact({ model: IMAGE_MODEL, input, response_format: { type: 'image', mime_type: 'image/jpeg' } })
+  const { json, ms, usd } = await interact({ model: IMAGE_MODEL, input, response_format: { type: 'image', mime_type: 'image/jpeg' } })
   const im = outputs(json, 'image')[0]
   if (!im) throw new Error('no image in response: ' + JSON.stringify(json).slice(0, 300))
-  return { data: Buffer.from(im.data, 'base64'), ms }
+  return { data: Buffer.from(im.data, 'base64'), ms, usd }
 }
 
 // ── commands ──────────────────────────────────────────────────────────────────────────
@@ -212,30 +241,48 @@ async function dry() {
 
 async function faces(n = 6) {
   const dir = path.join(HERE, 'photos/synthetic'); fs.mkdirSync(dir, { recursive: true })
-  const people = ['man in his 20s with straight dark hair', 'man in his 30s with thick curly hair', 'man in his 40s with fine wavy hair and slight temple recession',
-    'man in his 20s with short coily afro-textured hair', 'man in his 30s with straight red hair and a short beard', 'man in his 50s with grey wavy hair']
+  const people = [
+    'man in his 20s, light olive skin, straight dark brown hair about 2.5 inches on top',
+    'man in his 30s, deep brown skin, short coily afro-textured hair about 1 inch, short beard',
+    'man in his 40s, fair skin with freckles, fine wavy light-brown hair, slight temple recession',
+    'man in his 20s, medium brown skin, thick curly black hair about 3 inches on top',
+    'man in his 30s, East Asian, straight thick black hair about 3 inches on top',
+    'man in his 50s, tan skin, grey wavy hair about 2 inches on top, grey stubble']
   for (let i = 0; i < n; i++) {
     const who = people[i % people.length]
+    if (fs.existsSync(path.join(dir, `face-${String(i + 1).padStart(2, '0')}.jpg`))) continue
     const { json } = await interact({ model: IMAGE_MODEL, input: [{ type: 'text', text: `A photorealistic front-facing phone selfie of a fictional ${who}, a person who does not exist, neutral background, even daylight, hair fully visible, no hat, no sunglasses. Not a celebrity, not a look-alike of any real person.` }], response_format: { type: 'image', mime_type: 'image/jpeg' } })
     const im = outputs(json, 'image')[0]
     if (im) { const f = path.join(dir, `face-${String(i + 1).padStart(2, '0')}.jpg`); fs.writeFileSync(f, Buffer.from(im.data, 'base64')); console.log('saved', path.relative(HERE, f)) }
   }
 }
 
+async function refs() {
+  // Haircut references for path A: a DIFFERENT fictional person, so we can see if their face leaks.
+  const dir = path.join(HERE, 'photos/references'); fs.mkdirSync(dir, { recursive: true })
+  const looks = ['a fictional man with a classic 1930s style: short tapered sides, longer side-parted slicked top, clean neckline; a person who does not exist',
+    'a fictional man with a high skin fade and a textured curly top about 2 inches; a person who does not exist']
+  for (let i = 0; i < looks.length; i++) {
+    const { json } = await interact({ model: IMAGE_MODEL, input: [{ type: 'text', text: `A photorealistic three-quarter phone photo in a barbershop of ${looks[i]}. Hair fully visible. Not a celebrity, not a look-alike of any real person.` }], response_format: { type: 'image', mime_type: 'image/jpeg' } })
+    const im = outputs(json, 'image')[0]
+    if (im) { const f = path.join(dir, `ref-${String(i + 1).padStart(2, '0')}.jpg`); fs.writeFileSync(f, Buffer.from(im.data, 'base64')); console.log('saved', path.relative(HERE, f)) }
+  }
+}
+
 async function run(ids) {
-  const runDir = path.join(HERE, 'out', new Date().toISOString().replace(/[:.]/g, '-')); fs.mkdirSync(runDir, { recursive: true })
+  const runDir = path.join(HERE, 'out', new Date().toISOString().replace(/[:.]/g, '-') + '-' + IMAGE_MODEL); fs.mkdirSync(runDir, { recursive: true })
   const rows = []
   for (const c of loadCases().filter((x) => !ids.length || ids.includes(x.id))) {
     const row = { id: c.id, path: c.path }
     try {
-      let card, interpMs = 0
+      let card, interpMs = 0, interpUsd = 0
       if (c.path === 'C') card = cards.find((x) => x.id === c.card)
-      else ({ card, ms: interpMs } = await interpret({ text: c.text, references: c.path === 'A' ? c.references : [] }))
+      else ({ card, ms: interpMs, usd: interpUsd } = await interpret({ text: c.text, references: c.path === 'A' ? c.references : [], answers: c.answers }))
       if (card.confidence !== undefined && card.confidence < 0.5) { Object.assign(row, { status: 'ask-back', notes: card.notes }); rows.push(row); continue }
       const { prompt, achievable: a } = buildImagePrompt({ card, answers: c.answers, note: c.path === 'C' ? cleanNote(c.text) : '', withReference: c.path === 'A' })
-      const { data, ms } = await generate({ photo: c.photo, prompt, references: c.path === 'A' ? c.references.slice(0, 1) : [] })
+      const { data, ms, usd } = await generate({ photo: c.photo, prompt, references: c.path === 'A' ? c.references.slice(0, 1) : [] })
       fs.writeFileSync(path.join(runDir, `${c.id}.jpg`), data)
-      Object.assign(row, { status: 'ok', interp_ms: interpMs, gen_ms: ms, est_cost: PRICE_PER_IMAGE, achievable: a, card: cutCardText(card, c.answers, a), prompt, photo: c.photo })
+      Object.assign(row, { status: 'ok', model: IMAGE_MODEL, interp_ms: interpMs, gen_ms: ms, est_cost: PRICE_PER_IMAGE, usd: usd + interpUsd, achievable: a, card: cutCardText(card, c.answers, a), prompt, photo: c.photo })
     } catch (e) { Object.assign(row, { status: 'error', error: String(e.message || e) }) }
     rows.push(row); console.log(row.id, row.status, row.gen_ms ?? '', row.error ?? '')
   }
@@ -247,11 +294,12 @@ async function run(ids) {
   fs.writeFileSync(path.join(runDir, 'report.html'), html)
   const ok = rows.filter((r) => r.status === 'ok')
   const p = (q) => { const v = ok.map((r) => r.gen_ms).sort((x, y) => x - y); return v.length ? v[Math.min(v.length - 1, Math.floor(q * v.length))] : '-' }
-  console.log(`\n${ok.length}/${rows.length} ok · p50 ${p(0.5)} ms · p95 ${p(0.95)} ms · est. cost $${(ok.length * PRICE_PER_IMAGE).toFixed(2)} · report: ${path.relative(HERE, runDir)}/report.html`)
+  console.log(`\n${ok.length}/${rows.length} ok · p50 ${p(0.5)} ms · p95 ${p(0.95)} ms · actual $${ok.reduce((a, r) => a + r.usd, 0).toFixed(3)} (list $${(ok.length * PRICE_PER_IMAGE).toFixed(2)}) · report: ${path.relative(HERE, runDir)}/report.html`)
 }
 
 const [cmd, ...args] = process.argv.slice(2)
 if (cmd === 'dry') await dry()
 else if (cmd === 'faces') await faces(Number(args[0] || 6))
+else if (cmd === 'refs') await refs()
 else if (cmd === 'run') await run(args)
 else console.log('usage: node spike.mjs dry | faces [N] | run [caseId...]')
