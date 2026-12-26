@@ -38,6 +38,7 @@ const T = {
     entryTitle: 'Not sure what you want?', entrySub: 'Try a haircut on your photo with AI. Optional.', entryCta: 'Try it with AI',
     attached: 'Look attached', saved: 'AI look ready', remove: 'Remove', view: 'View',
     title: 'AI hairstyle preview', close: 'Close', back: 'Back', next: 'Continue',
+    unlimited: 'Test mode · unlimited',
     triesNotice: (n: number) => `You have ${n} ${n === 1 ? 'try' : 'tries'}.`, triesLeft: (n: number) => `${n} ${n === 1 ? 'try' : 'tries'} left`,
     consentLead: 'To create a preview, we send your photo to our AI provider (Google) to check where your hair grows (hair only) and to draw a new hairstyle on it. We don\'t keep your photo: it is deleted as soon as the preview is made, unless you choose to share it with the salon. We don\'t use it to identify you or to train AI. If you share a preview with the salon, they see it and your current photo until 30 days after your appointment.',
     policy: 'AI Photo Policy',
@@ -95,6 +96,7 @@ const T = {
     entryTitle: '¿No sabes qué quieres?', entrySub: 'Prueba un corte en tu foto con IA. Opcional.', entryCta: 'Probar con IA',
     attached: 'Look adjunto', saved: 'Look de IA listo', remove: 'Quitar', view: 'Ver',
     title: 'Vista previa de peinado con IA', close: 'Cerrar', back: 'Atrás', next: 'Continuar',
+    unlimited: 'Modo de prueba · ilimitado',
     triesNotice: (n: number) => `Tienes ${n} ${n === 1 ? 'intento' : 'intentos'}.`, triesLeft: (n: number) => `${n} ${n === 1 ? 'intento' : 'intentos'} restantes`,
     consentLead: 'Para crear la vista previa, enviamos tu foto a nuestro proveedor de IA (Google) para ver dónde crece tu pelo (solo el pelo) y dibujar un nuevo peinado. No guardamos tu foto: se borra en cuanto se crea la vista previa, salvo que decidas compartirla con el salón. No la usamos para identificarte ni para entrenar IA. Si compartes una vista previa con el salón, verá la vista previa y tu foto actual hasta 30 días después de tu cita.',
     policy: 'Política de fotos con IA',
@@ -191,11 +193,11 @@ export function AiLookEntry({ slug, salonName, lang, value, onChange }: {
 }) {
   const t = T[lang] ?? T.en
   const [available, setAvailable] = useState(false)
-  const [prefs, setPrefs] = useState<{ tries: number; cards: string[] | null }>({ tries: 3, cards: null })
+  const [prefs, setPrefs] = useState<{ tries: number; cards: string[] | null; unlimited: boolean }>({ tries: 3, cards: null, unlimited: false })
   const [open, setOpen] = useState(false)
   useEffect(() => {
     let alive = true
-    fetch(`/api/ai-looks/status?slug=${encodeURIComponent(slug)}`).then((r) => r.json()).then((j) => { if (!alive) return; setAvailable(!!j.available); setPrefs({ tries: Number(j.tries_per_client) || 3, cards: Array.isArray(j.card_ids) ? j.card_ids : null }) }).catch(() => {})
+    fetch(`/api/ai-looks/status?slug=${encodeURIComponent(slug)}`).then((r) => r.json()).then((j) => { if (!alive) return; setAvailable(!!j.available); setPrefs({ tries: Number(j.tries_per_client) || 3, cards: Array.isArray(j.card_ids) ? j.card_ids : null, unlimited: j.unlimited === true }) }).catch(() => {})
     return () => { alive = false }
   }, [slug])
   if (!available && !value) return null
@@ -223,7 +225,7 @@ export function AiLookEntry({ slug, salonName, lang, value, onChange }: {
           <span className="flex-none text-sm font-semibold text-salon-accent-ink">{t.entryCta} →</span>
         </button>
       )}
-      {open && <AiLookSheet t={t} slug={slug} salonName={salonName} lang={lang} initial={value} tries={prefs.tries} allowedCards={prefs.cards}
+      {open && <AiLookSheet t={t} slug={slug} salonName={salonName} lang={lang} initial={value} tries={prefs.tries} allowedCards={prefs.cards} unlimited={prefs.unlimited}
         onClose={() => setOpen(false)} onDone={(v) => { onChange(v); setOpen(false) }} />}
     </>
   )
@@ -232,8 +234,8 @@ export function AiLookEntry({ slug, salonName, lang, value, onChange }: {
 // ── The sheet ────────────────────────────────────────────────────────────────────────
 type Step = 'consent' | 'photo' | 'hair' | 'how' | 'ref' | 'words' | 'confirm' | 'cards' | 'generating' | 'result'
 
-function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, onClose, onDone }: {
-  t: Dict; slug: string; salonName: string; lang: Lang; initial: AiLookChoice | null; tries: number; allowedCards: string[] | null
+function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, unlimited, onClose, onDone }: {
+  t: Dict; slug: string; salonName: string; lang: Lang; initial: AiLookChoice | null; tries: number; allowedCards: string[] | null; unlimited: boolean
   onClose: () => void; onDone: (v: AiLookChoice | null) => void
 }) {
   const [step, setStep] = useState<Step>(initial ? 'result' : 'consent')
@@ -397,7 +399,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, o
         <h2 className="truncate text-[17px] font-semibold text-ink">{title}</h2>
       </div>
       <div className="flex flex-none items-center gap-2">
-        {sessionId && <span className="text-xs font-medium text-ink-muted tabular-nums" aria-live="polite">{t.triesLeft(triesLeft)}</span>}
+        {sessionId && <span className="text-xs font-medium text-ink-muted tabular-nums" aria-live="polite">{unlimited ? t.unlimited : t.triesLeft(triesLeft)}</span>}
         <button type="button" onClick={onClose} className={`${LINK} text-ink`} aria-label={t.close}>✕</button>
       </div>
     </div>
@@ -424,7 +426,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, o
     <>
       {header(t.title)}
       <div className="flex-1 overflow-y-auto px-4 py-5 text-sm text-ink">
-        <p className="font-semibold">{t.triesNotice(tries)}</p>
+        <p className="font-semibold">{unlimited ? t.unlimited : t.triesNotice(tries)}</p>
         <p className="mt-2 text-ink-secondary">{t.consentLead}</p>
         <details className="mt-2 text-ink-secondary">
           <summary className="cursor-pointer font-medium text-ink">{t.policy}</summary>
@@ -682,7 +684,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, o
         <button type="button" disabled={!share || !sessionId} onClick={() => onDone({ sessionId: sessionId!, draftId: current.draftId, image: current.image, cutCardText: current.text, attach: true, original: photo ?? undefined, sideImage: side?.draftId === current.draftId ? side.image : undefined })} className={`${BTN_PRIMARY} w-full`}>{t.attach}</button>
         <div className="flex items-center justify-between">
           {triesLeft > 0 && photo
-            ? <button type="button" onClick={() => setStep(path === 'reference' ? 'ref' : path === 'words' ? 'words' : 'cards')} className={LINK}>{t.another} ({t.triesLeft(triesLeft)})</button>
+            ? <button type="button" onClick={() => setStep(path === 'reference' ? 'ref' : path === 'words' ? 'words' : 'cards')} className={LINK}>{t.another} ({unlimited ? t.unlimited : t.triesLeft(triesLeft)})</button>
             : <span />}
           <button type="button" onClick={() => onDone(sessionId ? { sessionId, draftId: current.draftId, image: current.image, cutCardText: current.text, attach: false, sideImage: side?.draftId === current.draftId ? side.image : undefined } : null)} className={LINK}>{t.done}</button>
         </div>

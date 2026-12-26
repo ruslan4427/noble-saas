@@ -29,14 +29,14 @@ export async function POST(req: NextRequest) {
   if (!parsed.success) return fail(400, 'INVALID_DATA')
   const photo = form.get('photo')
   if (!(photo instanceof Blob) || photo.type !== 'image/jpeg' || photo.size === 0 || photo.size > AI_LIMITS.maxPhotoBytes) return fail(413, 'PHOTO_INVALID')
-  if (!(await allow([
-    { scope: 'ai:analyze:ip', value: clientIp(req), limit: 20, windowSeconds: 600 },
-    { scope: 'ai:analyze:session', value: parsed.data.session_id, limit: 6, windowSeconds: 3600 },
-  ]))) return tooMany()
+  if (!(await allow([{ scope: 'ai:analyze:ip', value: clientIp(req), limit: 20, windowSeconds: 600 }]))) return tooMany()
 
   const session = await getSession(parsed.data.session_id, knownDevice(req))
   if (!session) return fail(401, 'SESSION_EXPIRED')
-  if (!(await availability({ id: session.org_id })).ok) return unavailable()
+  const avail = await availability({ id: session.org_id })
+  if (!avail.ok) return unavailable()
+  // Per-session cap, except for test salons (AI_UNLIMITED_SLUGS); the per-IP cap above always applies.
+  if (!avail.org.unlimited && !(await allow([{ scope: 'ai:analyze:session', value: session.id, limit: 6, windowSeconds: 3600 }]))) return tooMany()
 
   try {
     const a = await getProvider().analyzeHair(Buffer.from(await photo.arrayBuffer()))
