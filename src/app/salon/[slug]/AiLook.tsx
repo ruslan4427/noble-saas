@@ -206,15 +206,15 @@ export function AiLookEntry({ slug, salonName, lang, value, onChange }: {
         </div>
       ) : (
         <button type="button" onClick={() => setOpen(true)}
-          className={`mb-4 flex w-full items-center gap-3 rounded-card border border-dashed border-border-control bg-surface p-4 text-left hover:bg-surface-hover transition-colors ${FOCUS}`}>
+          className={`mb-4 flex w-full min-w-0 flex-wrap items-center gap-3 rounded-card border border-dashed border-border-control bg-surface p-4 text-left hover:bg-surface-hover transition-colors sm:flex-nowrap ${FOCUS}`}>
           <span aria-hidden="true" className="flex h-10 w-10 flex-none items-center justify-center rounded-full bg-salon-accent-soft text-salon-accent-ink">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z" /><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" /></svg>
           </span>
-          <span className="min-w-0 flex-1">
+          <span className="min-w-0 flex-1 break-words">
             <span className="block text-[15px] font-semibold text-ink">{t.entryTitle}</span>
             <span className="block text-sm text-ink-muted">{t.entrySub}</span>
           </span>
-          <span className="flex-none text-sm font-semibold text-salon-accent-ink">{t.entryCta} →</span>
+          <span className="flex min-h-[44px] w-full items-center justify-center rounded-control border border-border-control text-sm font-semibold text-salon-accent-ink sm:min-h-0 sm:w-auto sm:flex-none sm:border-0 sm:justify-end">{t.entryCta} →</span>
         </button>
       )}
       {open && <AiLookSheet t={t} slug={slug} salonName={salonName} lang={lang} initial={value} tries={prefs.tries} allowedCards={prefs.cards} unlimited={prefs.unlimited}

@@ -370,14 +370,14 @@ export default function BookingCalendar({ orgId, orgTimezone, staff, orgWorkStar
   return (
     <div className="space-y-4" onDragEnd={() => setDragState(null)}>
       <div className="flex flex-wrap items-center gap-3 justify-between">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
           <button onClick={() => setCurrentDate(new Date())} disabled={isToday||isCurrentWeek}
             className="h-9 text-[13px] font-medium px-3 rounded-slot border border-border-control bg-surface text-ink hover:bg-surface-hover transition-colors disabled:bg-surface-muted disabled:text-ink-muted disabled:border-border disabled:cursor-default">Today</button>
           <div className="flex h-9 items-center border border-border-control rounded-slot overflow-hidden bg-surface">
             <button onClick={() => setCurrentDate(d => addDays(d, view==='week'?-7:-1))} className="px-3 py-1.5 text-ink-secondary hover:text-ink hover:bg-surface-hover transition min-h-[32px]">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
-            <span className="px-3 py-1.5 text-ink text-sm font-medium border-x border-border whitespace-nowrap">{headerLabel}</span>
+            <span className="px-2 sm:px-3 py-1.5 text-ink text-sm font-medium border-x border-border whitespace-nowrap">{headerLabel}</span>
             <button onClick={() => setCurrentDate(d => addDays(d, view==='week'?7:1))} className="px-3 py-1.5 text-ink-secondary hover:text-ink hover:bg-surface-hover transition min-h-[32px]">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><polyline points="9 18 15 12 9 6"/></svg>
             </button>

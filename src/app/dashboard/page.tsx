@@ -520,15 +520,15 @@ export default function Dashboard() {
       {toast && <Toast message={toast} ms={toastMs} onClose={() => setToast(null)} />}
       <TrialBanner />
 
-      <nav className="flex items-center justify-between px-6 py-3 border-b border-border sticky top-0 bg-surface/95 backdrop-blur z-40">
+      <nav className="flex items-center justify-between gap-3 px-4 sm:px-6 py-3 border-b border-border sticky top-0 bg-surface/95 backdrop-blur z-40">
         <div className="flex items-center gap-3">
           <Logo height={22} tone="light" />
           <span className="text-ink-muted">|</span>
           <span className="text-ink-secondary text-sm hidden sm:inline">{org?.name}</span>
         </div>
-        <div className="flex items-center gap-4">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-4">
           <span className={`${CHIP.replace('inline-flex ', '')} bg-accent-soft text-accent-ink capitalize hidden sm:inline-flex`}>{org?.plan_id} plan</span>
-          <div className="flex items-center gap-2.5">
+          <div className="hidden sm:flex items-center gap-2.5">
             <Avatar name={org?.owner_name} url={org?.owner_avatar_url} size={8} />
             <div className="hidden md:block">
               <p className="text-ink text-sm font-medium leading-none">{org?.owner_name || 'Manager'}</p>
@@ -536,7 +536,7 @@ export default function Dashboard() {
             </div>
           </div>
           <LangToggle lang={lang} onChange={setLang} tone="light" />
-          <button onClick={handleLogout} className="text-sm text-ink-muted hover:text-ink transition">{t.signOut}</button>
+          <button onClick={handleLogout} className="whitespace-nowrap text-sm text-ink-muted hover:text-ink transition">{t.signOut}</button>
         </div>
       </nav>
 
@@ -574,8 +574,8 @@ export default function Dashboard() {
             {org && ['pro', 'business'].includes(org.plan_id) ? (
               <CapacityWidget orgId={org.id} refreshKey={bookingsVersion} />
             ) : (
-              <div className="bg-surface border border-border rounded-card p-6 flex items-center justify-between gap-4">
-                <div className="flex items-center gap-4">
+              <div className="bg-surface border border-border rounded-card p-6 flex flex-wrap items-center justify-between gap-4">
+                <div className="flex min-w-0 items-center gap-4">
                   <div className="w-10 h-10 rounded-full bg-accent-soft text-accent-ink flex items-center justify-center flex-none" aria-hidden="true"><BarChart3 size={20} strokeWidth={1.75} /></div>
                   <div>
                     <p className="font-semibold text-ink text-sm">Advanced analytics</p>
