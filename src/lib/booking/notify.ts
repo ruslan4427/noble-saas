@@ -4,6 +4,8 @@ import { sendSMS, smsConfirmation, SMS_ENABLED } from '@/lib/sms'
 import { logger } from '@/lib/logger'
 import { visitDate } from '@/lib/email-templates'
 import { issueLink } from '@/lib/booking/manage-token'
+import { pushOrSms } from '@/lib/client/push'
+import { toAmPm } from '@/lib/time'
 
 // Messages about a new booking. All content comes from the database row.
 // Best effort: failures are logged, never surfaced to the client.
@@ -46,13 +48,15 @@ export async function notifyNewBooking(bookingId: string, smsConsent: boolean): 
       }).catch(err => logger.error({ event: 'booking_email_owner_failed', bookingId, err }))
     }
 
-    if (SMS_ENABLED && booking.client_phone) {
-      if (smsConsent) {
-        await supabase.from('sms_consent').upsert(
-          { org_id: booking.org_id, phone: booking.client_phone, consented: true },
-          { onConflict: 'org_id,phone' },
-        )
-      }
+    if (SMS_ENABLED && booking.client_phone && smsConsent) {
+      await supabase.from('sms_consent').upsert(
+        { org_id: booking.org_id, phone: booking.client_phone, consented: true },
+        { onConflict: 'org_id,phone' },
+      )
+    }
+    // Spec 006: push to the Noble app first; the SMS is the fallback (no change while the app is dark).
+    const sms = async () => {
+      if (!SMS_ENABLED || !booking.client_phone) return
       const { data: consent } = await supabase
         .from('sms_consent').select('consented')
         .eq('org_id', booking.org_id).eq('phone', booking.client_phone).maybeSingle()
@@ -64,6 +68,11 @@ export async function notifyNewBooking(bookingId: string, smsConsent: boolean): 
         })).catch(err => logger.warn({ event: 'booking_sms_failed', bookingId, err: String(err) }))
       }
     }
+    await pushOrSms(booking.client_phone, {
+      title: org.name,
+      body: `Booked: ${booking.service_name}${masterName ? ` with ${masterName}` : ''}, ${dateLabel} at ${toAmPm(String(booking.time_slot).slice(0, 5))}.`,
+      data: { kind: 'booking_confirmed', booking_id: booking.id },
+    }, sms)
   } catch (err) {
     logger.error({ event: 'booking_notify_failed', bookingId, err })
   }

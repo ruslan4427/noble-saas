@@ -27,6 +27,9 @@ vi.mock('@/lib/rate-limit', () => ({
   tooMany: () => Response.json({ code: 'RATE_LIMITED' }, { status: 429 }),
 }))
 
+const clientCheck = vi.fn()
+vi.mock('@/lib/client/auth', () => ({ clientAppOn: () => process.env.CLIENT_APP_ENABLED === 'true', requireClient: () => clientCheck() }))
+
 import { POST } from './route'
 
 const body = {
@@ -97,5 +100,19 @@ describe('POST /api/bookings', () => {
     expect((await call({ ...body, date: '2020-01-01' })).status).toBe(400)
     expect((await call({ ...body, date: futureDate(), client_phone: '123' })).status).toBe(400)
     expect(db.inserted).toHaveLength(0)
+  })
+
+  it('spec 006: a signed-in app client with the same verified phone is linked; web bookings are not', async () => {
+    const date = futureDate()
+    const withBearer = (b: unknown) => POST(new Request('http://x/api/bookings', { method: 'POST', headers: { authorization: 'Bearer t' }, body: JSON.stringify(b) }) as never)
+    process.env.CLIENT_APP_ENABLED = 'true'
+    clientCheck.mockResolvedValue({ ok: true, client: { id: 'acc1', phone: '+12125550001' } })
+    await withBearer({ ...body, date }); expect(db.inserted.at(-1)).toMatchObject({ client_account_id: 'acc1' })
+    await call({ ...body, date }); expect(db.inserted.at(-1)).not.toHaveProperty('client_account_id')
+    clientCheck.mockResolvedValue({ ok: true, client: { id: 'acc1', phone: '+12125559999' } })
+    await withBearer({ ...body, date }); expect(db.inserted.at(-1)).not.toHaveProperty('client_account_id')
+    process.env.CLIENT_APP_ENABLED = ''
+    clientCheck.mockClear(); await withBearer({ ...body, date })
+    expect(clientCheck).not.toHaveBeenCalled(); expect(db.inserted.at(-1)).not.toHaveProperty('client_account_id')
   })
 })
