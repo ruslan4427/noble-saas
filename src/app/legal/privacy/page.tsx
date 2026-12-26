@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: 'Privacy Policy for Noble booking platform.',
 }
 
-const UPDATED = 'April 25, 2025'
+const UPDATED = 'December 26, 2026'
 const COMPANY = 'Noble'
 const SITE = 'noblelink.app'
 const EMAIL = 'support@noblelink.app'
@@ -85,7 +85,18 @@ export default function PrivacyPolicy() {
           <p>We retain booking records for up to 3 years for business reporting purposes. Account data is retained while your account is active. You may request deletion at any time by contacting {EMAIL}.</p>
         </Section>
 
-        <Section title="7. Your Rights">
+        <Section id="ai-photos" title="7. AI Hairstyle Previews">
+          <p>If a salon offers the AI hairstyle consultant, a client can choose to try a haircut on their own photo. This is optional and starts only after the client confirms they are 18 or older, that the photo is of them, and that they agree to this processing.</p>
+          <ul>
+            <li>We send the photo to our AI provider (Google) to draw the new hairstyle. We don&apos;t keep the uploaded photo: it is deleted as soon as the preview is made. Reference photos are deleted right away too.</li>
+            <li>Previews the client does not attach to a booking are deleted within 24 hours.</li>
+            <li>If the client attaches a preview to a booking, the salon can see it. We delete it 30 days after the appointment, or right away if the appointment is cancelled. The salon can delete it at any time.</li>
+            <li>We never use these photos to identify anyone, to build face templates, or to train AI.</li>
+            <li>The salon decided to offer this feature and is responsible for its use.</li>
+          </ul>
+        </Section>
+
+        <Section title="8. Your Rights">
           <p>Depending on your jurisdiction, you may have the right to:</p>
           <ul>
             <li>Access the personal data we hold about you.</li>
@@ -96,19 +107,19 @@ export default function PrivacyPolicy() {
           <p className="mt-2">To exercise these rights, contact {EMAIL}.</p>
         </Section>
 
-        <Section title="8. Security">
+        <Section title="9. Security">
           <p>We use industry-standard security measures including encrypted connections (HTTPS), row-level security in our database, and restricted access to production systems. No method of transmission over the internet is 100% secure.</p>
         </Section>
 
-        <Section title="9. Children's Privacy">
+        <Section title="10. Children's Privacy">
           <p>Our platform is not directed to children under 13. We do not knowingly collect personal information from children.</p>
         </Section>
 
-        <Section title="10. Changes to This Policy">
+        <Section title="11. Changes to This Policy">
           <p>We may update this Privacy Policy from time to time. We will notify account holders by email of material changes. Continued use of the platform after changes constitutes acceptance.</p>
         </Section>
 
-        <Section title="11. Contact Us">
+        <Section title="12. Contact Us">
           <p>For privacy-related questions or requests:</p>
           <p className="mt-2">
             <strong>{COMPANY}</strong><br />
@@ -121,9 +132,9 @@ export default function PrivacyPolicy() {
   )
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-2">
+    <section id={id} className="space-y-2 scroll-mt-20">
       <h2 className="text-[17px] leading-6 font-semibold text-ink">{title}</h2>
       <div className="text-ink-secondary text-sm leading-relaxed space-y-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:space-y-1.5 [&_strong]:text-ink">
         {children}
