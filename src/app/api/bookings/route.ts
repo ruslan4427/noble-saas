@@ -6,6 +6,7 @@ import { BookingRequest, slotTimes, isSlotConflict } from '@/lib/booking/request
 import { notifyNewBooking } from '@/lib/booking/notify'
 import { logger } from '@/lib/logger'
 import { allow, clientIp, tooMany } from '@/lib/rate-limit'
+import { clientAppOn, requireClient } from '@/lib/client/auth'
 
 // The only way to create a booking from the public page (spec 001).
 // Everything except the visitor's own details is taken from the database:
@@ -56,8 +57,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ code, error: invalid.message }, { status: invalid.status })
   }
 
+  // Spec 006: a booking from the Noble app (Bearer session of a client whose verified phone is the booking phone)
+  // remembers the account. Web bookings never send a Bearer token and are unchanged.
+  let clientAccountId: string | null = null
+  if (clientAppOn() && (req.headers.get('authorization') ?? '').toLowerCase().startsWith('bearer ')) {
+    const c = await requireClient(req)
+    if (c.ok && c.client.phone === d.client_phone) clientAccountId = c.client.id
+  }
+
   const id = randomUUID()
   const { error } = await supabaseAdmin.from('bookings').insert({
+    ...(clientAccountId ? { client_account_id: clientAccountId } : {}),
     id,
     org_id:        d.org_id,
     master_id:     d.master_id,

@@ -5,6 +5,8 @@ import { sendSMS, smsReminder, SMS_ENABLED } from '@/lib/sms'
 import { logger } from '@/lib/logger'
 import { visitDate } from '@/lib/email-templates'
 import { issueLink } from '@/lib/booking/manage-token'
+import { pushOrSms } from '@/lib/client/push'
+import { toAmPm } from '@/lib/time'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -33,6 +35,7 @@ export async function GET(req: Request) {
 
     let emailSent = 0
     let smsSent = 0
+    let pushSent = 0
     const errors: string[] = []
 
     for (const booking of bookings) {
@@ -74,8 +77,9 @@ export async function GET(req: Request) {
           emailSent++
         }
 
-        // SMS reminder — disabled until SMS_ENABLED = true
-        if (SMS_ENABLED && booking.client_phone) {
+        // Spec 006: push to the Noble app first; SMS reminder only as the fallback (unchanged while the app is dark).
+        const sms = async () => {
+          if (!SMS_ENABLED || !booking.client_phone) return
           const { data: consent } = await supabase
             .from('sms_consent')
             .select('consented')
@@ -98,6 +102,12 @@ export async function GET(req: Request) {
             smsSent++
           }
         }
+        const via = await pushOrSms(booking.client_phone ?? null, {
+          title: salonName,
+          body: `Reminder: ${booking.service_name}${masterName ? ` with ${masterName}` : ''} at ${toAmPm(String(booking.time_slot).slice(0, 5))}.`,
+          data: { kind: 'booking_reminder', booking_id: booking.id },
+        }, sms)
+        if (via !== 'sms') pushSent++
 
       } catch (err) {
         // Release the claim so the next run retries (only while the visit is still ahead).
@@ -107,9 +117,9 @@ export async function GET(req: Request) {
       }
     }
 
-    logger.info({ event: 'reminders_run', emailSent, smsSent, total: bookings.length, failed: errors.length })
+    logger.info({ event: 'reminders_run', emailSent, smsSent, pushSent, total: bookings.length, failed: errors.length })
     // No details in the response: the GitHub Actions log that calls this is public.
-    return NextResponse.json({ ok: true, emailSent, smsSent, total: bookings.length, failed: errors.length })
+    return NextResponse.json({ ok: true, emailSent, smsSent, pushSent, total: bookings.length, failed: errors.length })
   } catch (err) {
     logger.error({ event: 'reminders_cron_failed', err })
     return NextResponse.json({ error: 'Reminder run failed' }, { status: 500 })

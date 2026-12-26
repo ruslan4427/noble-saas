@@ -56,3 +56,27 @@ export interface ClientBookingsResponse { upcoming: ClientBooking[]; past: Clien
 export type ClientErrorCode =
   | 'UNAVAILABLE' | 'UNAUTHORIZED' | 'PHONE_NOT_VERIFIED' | 'PHONE_NOT_SUPPORTED' | 'NOT_FOUND'
   | 'INVALID_DATA' | 'NOT_ACTIVE' | 'TOO_LATE' | 'SLOT_OCCUPIED' | 'TOO_MANY' | 'SERVER_ERROR'
+
+/** Expo push token as issued by expo-notifications. */
+export const EXPO_TOKEN_RE = /^Expo(nent)?PushToken\[[A-Za-z0-9_-]{10,100}\]$/
+export const DeviceRegister = z.object({
+  token: z.string().regex(EXPO_TOKEN_RE),
+  platform: z.enum(['ios', 'android']),
+}).strict()
+export type DeviceRegister = z.infer<typeof DeviceRegister>
+
+export const FavoriteBody = z.object({
+  org_id: z.string().uuid(),
+  staff_id: z.string().uuid().nullable().optional(),
+}).strict()
+export type FavoriteBody = z.infer<typeof FavoriteBody>
+
+export interface ClientFavorite {
+  org_id: string
+  salon: { name: string; slug: string }
+  staff_id: string | null
+  barber: string | null
+}
+
+/** What a push carries for the app to open (no personal data beyond what the message text shows). */
+export interface ClientPushData { kind: 'booking_confirmed' | 'booking_reminder'; booking_id: string }
