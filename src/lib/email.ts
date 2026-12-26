@@ -1,5 +1,5 @@
 import { Resend } from 'resend'
-import { escapeHtml } from '@/lib/html'
+import * as T from '@/lib/email-templates'
 
 // Lazy: constructing Resend without a key throws, and `next build` imports every route.
 let _resend: Resend | null = null
@@ -7,22 +7,43 @@ const resend = { emails: { send: (...a: Parameters<Resend['emails']['send']>) =>
 const FROM = 'Noble <notifications@noblelink.app>'
 const NOREPLY = 'Noble <noreply@noblelink.app>'
 
-export async function sendBookingConfirmation({to,clientName,salonName,masterName,serviceName,date,time,price}:{to:string;clientName:string;salonName:string;masterName:string;serviceName:string;date:string;time:string;price:number}){
-  return resend.emails.send({from:FROM,to,subject:`Booking confirmed — ${salonName}`,html:`<div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;background:#f5f0e8;padding:32px;border-radius:12px"><h1 style="color:#C9A84C;text-align:center">✂ ${escapeHtml(salonName)}</h1><div style="background:white;border-radius:8px;padding:24px"><h2 style="color:#1a1208">Booking confirmed!</h2><p style="color:#8b7a65">Hi ${escapeHtml(clientName)}, your appointment is booked.</p><p><b>Master:</b> ${escapeHtml(masterName)}<br><b>Service:</b> ${escapeHtml(serviceName)}<br><b>Date:</b> ${escapeHtml(date)}<br><b>Time:</b> ${escapeHtml(time)}<br><b>Price:</b> $${escapeHtml(price)}</p></div><p style="color:#8b7a65;font-size:12px;text-align:center">Noble · noblelink.app</p></div>`})
+// Templates live in email-templates.ts (spec 005: Noble style, text part included).
+const send = (from: string, to: string, e: T.Email) => resend.emails.send({ from, to, subject: e.subject, html: e.html, text: e.text })
+
+type VisitIn = { salonName: string; masterName: string; serviceName: string; date: string; time: string; address?: string | null }
+
+export async function sendBookingConfirmation(p: VisitIn & { to: string; clientName: string; price: number; manageUrl?: string | null }) {
+  return send(FROM, p.to, T.clientConfirmed(p))
 }
 
-export async function sendBookingNotification({to,salonName,clientName,clientPhone,masterName,serviceName,date,time,price}:{to:string;salonName:string;clientName:string;clientPhone:string;masterName:string;serviceName:string;date:string;time:string;price:number}){
-  return resend.emails.send({from:FROM,to,subject:`New booking — ${clientName}`,html:`<div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;background:#0F0A00;padding:32px;border-radius:12px"><h1 style="color:#C9A84C;text-align:center">✂ ${escapeHtml(salonName)}</h1><div style="background:#1a1208;border-radius:8px;padding:24px;border:1px solid rgba(201,168,76,0.2)"><h2 style="color:white">New booking!</h2><p style="color:rgba(255,255,255,0.6)"><b style="color:white">Client:</b> ${escapeHtml(clientName)}<br><b style="color:white">Phone:</b> ${escapeHtml(clientPhone)}<br><b style="color:white">Master:</b> ${escapeHtml(masterName)}<br><b style="color:white">Service:</b> ${escapeHtml(serviceName)}<br><b style="color:white">Date:</b> ${escapeHtml(date)}<br><b style="color:white">Time:</b> ${escapeHtml(time)}<br><b style="color:#C9A84C">Price:</b> $${escapeHtml(price)}</p></div></div>`})
+export async function sendBookingNotification(p: VisitIn & { to: string; clientName: string; clientPhone: string; price: number }) {
+  return send(FROM, p.to, T.ownerNewBooking(p))
 }
 
-export async function sendTrialEnding({to,ownerName,salonName,daysLeft}:{to:string;ownerName:string;salonName:string;daysLeft:number}){
-  return resend.emails.send({from:FROM,to,subject:`${daysLeft} days left in your Noble trial`,html:`<div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;background:#0F0A00;padding:32px;border-radius:12px"><h1 style="color:#C9A84C;text-align:center">✂ Noble</h1><div style="background:#1a1208;border-radius:8px;padding:24px;border:1px solid rgba(201,168,76,0.2)"><h2 style="color:white">${escapeHtml(daysLeft)} days left in your trial</h2><p style="color:rgba(255,255,255,0.6)">Hi ${escapeHtml(ownerName)}, your trial for <b style="color:white">${escapeHtml(salonName)}</b> expires soon.</p><a href="https://www.noblelink.app/billing" style="display:inline-block;background:#C9A84C;color:black;font-weight:bold;padding:12px 24px;border-radius:6px;text-decoration:none">Upgrade now</a></div></div>`})
+export async function sendBookingReminder(p: VisitIn & { to: string; clientName: string; manageUrl?: string | null }) {
+  return send(NOREPLY, p.to, T.clientReminder(p))
 }
 
-export async function sendPaymentSuccess({to,ownerName,salonName,planName,amount}:{to:string;ownerName:string;salonName:string;planName:string;amount:number}){
-  return resend.emails.send({from:FROM,to,subject:`Payment confirmed — ${planName} plan`,html:`<div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;background:#0F0A00;padding:32px;border-radius:12px"><h1 style="color:#C9A84C;text-align:center">✂ Noble</h1><div style="background:#1a1208;border-radius:8px;padding:24px;border:1px solid rgba(201,168,76,0.2)"><h2 style="color:white">Payment confirmed!</h2><p style="color:rgba(255,255,255,0.6)">Hi ${escapeHtml(ownerName)}, thank you for subscribing.<br><b style="color:white">Salon:</b> ${escapeHtml(salonName)}<br><b style="color:white">Plan:</b> ${escapeHtml(planName)}<br><b style="color:#C9A84C">Amount:</b> $${escapeHtml(amount)}/mo</p></div></div>`})
+export async function sendClientRescheduled(p: VisitIn & { to: string; clientName: string; was: string; by: 'client' | 'salon'; manageUrl?: string | null }) {
+  return send(FROM, p.to, T.clientRescheduled(p))
 }
 
-export async function sendBookingReminder({to,clientName,salonName,masterName,serviceName,date,time}:{to:string;clientName:string;salonName:string;masterName:string;serviceName:string;date:string;time:string}){
-  return resend.emails.send({from:NOREPLY,to,subject:`Reminder: your appointment in 2 hours at ${time} — ${salonName}`,html:`<div style="font-family:Georgia,serif;max-width:480px;margin:0 auto;background:#f5f0e8;padding:32px;border-radius:12px"><h1 style="color:#C9A84C;text-align:center">✂ ${escapeHtml(salonName)}</h1><div style="background:white;border-radius:8px;padding:24px"><h2 style="color:#1a1208">Your appointment is in 2 hours!</h2><p style="color:#8b7a65">Hi ${escapeHtml(clientName)}, just a quick reminder about your upcoming appointment.</p><div style="background:#f5f0e8;border-radius:8px;padding:16px;margin:16px 0"><p style="margin:0;color:#1a1208"><b>Master:</b> ${escapeHtml(masterName)}<br><b>Service:</b> ${escapeHtml(serviceName)}<br><b>Date:</b> ${escapeHtml(date)}<br><b>Time:</b> ${escapeHtml(time)}</p></div><p style="color:#8b7a65;font-size:13px">If you need to cancel or reschedule, please contact the salon directly.</p></div><p style="color:#8b7a65;font-size:12px;text-align:center">Noble · noblelink.app</p></div>`})
+export async function sendOwnerRescheduled(p: VisitIn & { to: string; clientName: string; clientPhone: string; was: string; by: 'client' | 'owner' }) {
+  return send(FROM, p.to, T.ownerRescheduled(p))
+}
+
+export async function sendClientCancelled(p: VisitIn & { to: string; clientName: string; by: 'client' | 'salon'; bookUrl?: string | null }) {
+  return send(FROM, p.to, T.clientCancelled(p))
+}
+
+export async function sendOwnerCancelled(p: VisitIn & { to: string; clientName: string; clientPhone: string }) {
+  return send(FROM, p.to, T.ownerCancelled(p))
+}
+
+export async function sendTrialEnding(p: { to: string; ownerName: string; salonName: string; daysLeft: number }) {
+  return send(FROM, p.to, T.trialEnding(p))
+}
+
+export async function sendPaymentSuccess(p: { to: string; ownerName: string; salonName: string; planName: string; amount: number }) {
+  return send(FROM, p.to, T.paymentSuccess(p))
 }
