@@ -3,6 +3,7 @@ import { supabaseAdmin as supabase } from '@/lib/supabase-server'
 import { sendBookingReminder } from '@/lib/email'
 import { sendSMS, smsReminder, SMS_ENABLED } from '@/lib/sms'
 import { logger } from '@/lib/logger'
+import { visitDate } from '@/lib/email-templates'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -53,9 +54,7 @@ export async function GET(req: Request) {
         const masterName = master?.name ?? 'Your master'
         const timezone   = org?.timezone ?? 'America/New_York'
 
-        const dateLabel = new Date(booking.date + 'T12:00:00Z').toLocaleDateString('en-US', {
-          weekday: 'long', year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
-        })
+        const dateLabel = visitDate(booking.date)
 
         // Email reminder
         if (booking.client_email) {

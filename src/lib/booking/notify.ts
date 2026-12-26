@@ -2,6 +2,7 @@ import { supabaseAdmin as supabase } from '@/lib/supabase-server'
 import { sendBookingConfirmation, sendBookingNotification } from '@/lib/email'
 import { sendSMS, smsConfirmation, SMS_ENABLED } from '@/lib/sms'
 import { logger } from '@/lib/logger'
+import { visitDate } from '@/lib/email-templates'
 
 // Messages about a new booking. All content comes from the database row.
 // Best effort: failures are logged, never surfaced to the client.
@@ -22,9 +23,7 @@ export async function notifyNewBooking(bookingId: string, smsConsent: boolean): 
 
     const price      = Math.round((booking.price_cents || 0) / 100)
     const masterName = master?.name ?? ''
-    const dateLabel  = new Date(booking.date + 'T12:00:00Z').toLocaleDateString('en-US', {
-      day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-    })
+    const dateLabel  = visitDate(booking.date)
 
     if (booking.client_email) {
       await sendBookingConfirmation({
