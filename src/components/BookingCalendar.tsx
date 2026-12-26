@@ -16,7 +16,7 @@ interface CalendarBlock {
   start_time: string; end_time: string; reason: string
 }
 interface Staff { id: string; name: string; role: string }
-interface Props { orgId: string; orgTimezone: string; staff: Staff[]; orgWorkStart?: string; orgWorkEnd?: string }
+interface Props { orgId: string; orgTimezone: string; staff: Staff[]; orgWorkStart?: string; orgWorkEnd?: string; refreshKey?: number }
 interface DragState { bookingId: string; originDate: string; originTime: string; originMasterId: string }
 interface DropTarget { date: string; time: string; masterId: string }
 interface RescheduleConfirm { booking: Booking; newDate: string; newTime: string; newMasterId: string }
@@ -254,7 +254,7 @@ function DayView({ date, bookings, blocks, staffColorMap, staff, onBookingClick,
   )
 }
 
-export default function BookingCalendar({ orgId, orgTimezone, staff, orgWorkStart, orgWorkEnd }: Props) {
+export default function BookingCalendar({ orgId, orgTimezone, staff, orgWorkStart, orgWorkEnd, refreshKey = 0 }: Props) {
   const [view, setView] = useState<'week'|'day'>('week')
   const [currentDate, setCurrentDate] = useState(() => new Date())
   const [bookings, setBookings] = useState<Booking[]>([])
@@ -274,8 +274,8 @@ export default function BookingCalendar({ orgId, orgTimezone, staff, orgWorkStar
   const rangeStart = view==='week' ? weekStart : new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate())
   const rangeEnd = view==='week' ? addDays(weekStart,7) : addDays(rangeStart,1)
 
-  const fetchBookings = useCallback(async () => {
-    setLoading(true)
+  const fetchBookings = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true)
     const start = rangeStart.toISOString().split('T')[0]
     const end = rangeEnd.toISOString().split('T')[0]
     let q = supabase.from('bookings').select('*').eq('org_id',orgId).gte('date',start).lt('date',end).order('date').order('time_slot')
@@ -292,6 +292,9 @@ export default function BookingCalendar({ orgId, orgTimezone, staff, orgWorkStar
   }, [orgId, filterStaff, rangeStart.toISOString(), rangeEnd.toISOString()])
 
   useEffect(() => { fetchBookings() }, [fetchBookings])
+  // Live dashboard: reload quietly when bookings change elsewhere (keeps the open view and selection).
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { if (refreshKey) void fetchBookings(true) }, [refreshKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleStatusChange(bookingId: string, newStatus: string) {
     setBookings(prev => prev.map(b => b.id===bookingId ? {...b, status:newStatus} : b))
