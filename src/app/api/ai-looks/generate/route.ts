@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     } else if (f.path === 'words') {
       card = { ...f.card, notes: f.card.notes ? cleanNote(f.card.notes) : undefined }
     } else {
-      const raw = CutCardSchema.safeParse(await provider.interpret({ text: cleanNote(f.note), references: refBufs }))
+      const raw = CutCardSchema.safeParse(await provider.interpret({ text: cleanNote(f.note), references: refBufs, hair: f.answers }))
       if (!raw.success || (raw.data.confidence ?? 1) < 0.5) {
         await refundTry(session.id, reserved)
         return fail(422, 'REFERENCE_UNCLEAR', { tries_left: triesLeft + 1 })

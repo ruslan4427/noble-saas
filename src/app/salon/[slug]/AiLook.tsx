@@ -263,7 +263,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, onClose, onDone }: {
     if (!sessionId) return
     setBusy(true); setError(null)
     try {
-      const r = await fetch('/api/ai-looks/interpret', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: sessionId, text: words }) })
+      const r = await fetch('/api/ai-looks/interpret', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: sessionId, text: words, answers: hairDone ? answers : undefined }) })
       const j = await r.json()
       if (!r.ok) throw new Error(j.code ?? 'default')
       if (j.ask) { setError(j.ask); return }
@@ -471,10 +471,14 @@ function AiLookSheet({ t, slug, salonName, lang, initial, onClose, onDone }: {
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
             {list.map((c) => (
               <button key={c.id} type="button" aria-pressed={cardId === c.id} onClick={() => setCardId(c.id)}
-                className={`flex min-h-[112px] flex-col justify-between rounded-card border p-3 text-left transition-colors ${FOCUS} ${cardId === c.id ? 'border-salon-accent ring-1 ring-salon-accent' : 'border-border hover:bg-surface-hover'}`}>
-                <span className="text-sm font-semibold text-ink">{c.name}</span>
-                <span className="mt-2 text-xs text-ink-muted">{c.styling_min} {t.styling} · {t.visit(c.upkeep_weeks[0], c.upkeep_weeks[1])}</span>
-                {c.fits && <span className="mt-1 text-xs font-semibold text-salon-accent-ink">{t.fits}</span>}
+                className={`flex flex-col rounded-card border p-2 text-left transition-colors ${FOCUS} ${cardId === c.id ? 'border-salon-accent ring-1 ring-salon-accent' : 'border-border hover:bg-surface-hover'}`}>
+                {/* Illustrations are fictional people (spec 003 P10), never real clients. */}
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={`/ai-looks/cards/${c.image}.webp`} alt="" width={480} height={640} loading="lazy" decoding="async"
+                  className="aspect-[3/4] w-full rounded-control bg-surface-hover object-cover" />
+                <span className="mt-2 px-1 text-sm font-semibold text-ink">{c.name}</span>
+                <span className="mt-1 px-1 text-xs text-ink-muted">{c.styling_min} {t.styling} · {t.visit(c.upkeep_weeks[0], c.upkeep_weeks[1])}</span>
+                {c.fits && <span className="mt-1 px-1 pb-1 text-xs font-semibold text-salon-accent-ink">{t.fits}</span>}
               </button>
             ))}
           </div>

@@ -10,8 +10,9 @@ export const AI_LIMITS = {
   perSalonPerMonth: 150,
   /** Global Noble budget per month in USD, overridable by AI_MONTHLY_BUDGET_USD (P2). */
   globalMonthlyBudgetUsd: 50,
-  /** Estimated cost of one generation in USD (Gemini 1K image + input, plan.md §Cost). */
-  estCostPerImageUsd: 0.036,
+  /** Cost of one generation in USD, kept on the safe side. Stage 0 measured $0.038–0.058 with nano-banana-3
+   *  (list $0.0336 per 1K image, plus input and thinking tokens, plus the interpreter on paths A/B). */
+  estCostPerImageUsd: 0.06,
   sessionTtlMinutes: 120,
   draftTtlHours: 24,
   keepAfterVisitDays: 30,

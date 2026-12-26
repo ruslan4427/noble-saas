@@ -1,5 +1,5 @@
 // Spec 003 · image provider interface. The app talks only to this; the vendor is one file.
-import type { CutCard } from './types'
+import type { CutCard, HairAnswers } from './types'
 import { MockProvider } from './providers/mock'
 import { GeminiProvider } from './providers/gemini'
 
@@ -12,7 +12,12 @@ export interface GenerateInput {
 }
 export interface GenerateOutput { image: Buffer; mime: 'image/jpeg' | 'image/png'; ms: number; mock: boolean }
 
-export interface InterpretInput { text: string; references: Buffer[] }
+export interface InterpretInput {
+  text: string
+  references: Buffer[]
+  /** The client's hair now (from the hair step), so relative and longer-than-now wishes are clear. */
+  hair?: Pick<HairAnswers, 'texture' | 'density' | 'current_top_in'>
+}
 
 export interface ImageProvider {
   readonly name: 'mock' | 'gemini'

@@ -1,0 +1,85 @@
+{
+ "_note": "Card illustrations for path C. Every person is fictional (does not exist). One image per card; textures and skin tones spread across the set.",
+ "cards": [
+  {
+   "id": "low-taper-textured",
+   "who": "man in his 20s, medium brown skin, wavy dark hair",
+   "hair": "low taper on the sides and nape (#3 to #1), about 2 inches of matte textured hair on top pushed slightly forward"
+  },
+  {
+   "id": "textured-crop-mid-fade",
+   "who": "man in his 20s, fair skin, straight light-brown hair",
+   "hair": "textured French crop: mid skin fade, about 1.5 inches on top, choppy matte texture, short blunt fringe pointing forward"
+  },
+  {
+   "id": "buzz-lineup",
+   "who": "man in his 30s, deep brown skin, coily hair",
+   "hair": "even buzz cut all over (#2), sharp natural line-up at the front hairline and temples"
+  },
+  {
+   "id": "modern-mullet",
+   "who": "man in his 20s, light skin with freckles, wavy auburn hair",
+   "hair": "modern mullet: soft mid taper on the sides, textured top about 3 inches, longer wavy hair at the back over the collar"
+  },
+  {
+   "id": "curly-top-taper",
+   "who": "man in his 30s, light tan skin, thick loose curly dark-brown hair, short stubble",
+   "hair": "loose defined curls on top about 3 inches falling slightly forward, low taper at the temples and nape, clean edges"
+  },
+  {
+   "id": "scissor-medium-flow",
+   "who": "man in his 30s, East Asian, straight black hair",
+   "hair": "medium-length scissor cut, about 4 inches on top, soft swept back with natural movement, sides covering the top of the ears, rounded back"
+  },
+  {
+   "id": "classic-side-part",
+   "who": "man in his 40s, fair skin, straight dark-blond hair",
+   "hair": "classic side part: a clearly visible straight part line on the left, top about 2.5 inches combed neatly to the side with light shine, short tidy scissor-over-comb sides, sideburns at mid-ear"
+  },
+  {
+   "id": "curtains-middle-part",
+   "who": "man in his 20s, South Asian, straight black hair",
+   "hair": "curtain hairstyle: middle part, about 3.5 inches on top, soft fringe falling to both sides of the forehead, scissor-cut sides"
+  },
+  {
+   "id": "textured-quiff-low-fade",
+   "who": "man in his 30s, Middle Eastern, wavy dark-brown hair",
+   "hair": "textured quiff with volume at the front, about 2.5 inches on top, matte finish, low fade on the sides"
+  },
+  {
+   "id": "high-and-tight",
+   "who": "man in his 30s, tan skin, straight dark hair",
+   "hair": "high and tight: high skin fade on the sides and back, very short even top about 3/4 inch"
+  },
+  {
+   "id": "waves-taper",
+   "who": "man in his 20s, dark brown skin, coily black hair",
+   "hair": "360 waves: very short brushed coily hair with a visible wave pattern, low taper to skin at the temples and nape, sharp line-up"
+  },
+  {
+   "id": "twists-taper",
+   "who": "man in his 20s, brown skin, coily black hair",
+   "hair": "two-strand twists on top about 3 inches, low taper on the sides and nape, clean line-up"
+  },
+  {
+   "id": "sponge-curls-fade",
+   "who": "man in his 20s, deep brown skin, coily black hair",
+   "hair": "short defined sponge curls on top about 1.5 inches, mid skin fade on the sides, sharp line-up"
+  },
+  {
+   "id": "caesar-crop",
+   "who": "man in his 40s, light brown skin, short dark curly hair with a little grey",
+   "hair": "Caesar cut: short even top about 1 inch with a short straight fringe forward, low fade on the sides, crisp line-up"
+  },
+  {
+   "id": "afro-taper",
+   "who": "man in his 30s, brown skin, coily black hair",
+   "hair": "rounded afro about 3 inches, even natural shape, low taper at the temples and nape, clean line-up"
+  },
+  {
+   "id": "burst-fade-curls",
+   "who": "man in his 20s, light brown skin, curly dark hair",
+   "hair": "burst fade curving around the ear down to skin, curly top about 2 inches, line-up"
+  }
+ ]
+}

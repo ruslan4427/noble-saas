@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   const text = parsed.data.text.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/https?:\/\/\S+/gi, '').trim()
   if (!text) return NextResponse.json({ ask: 'Tell us what you would like: the top, the sides, or both.' })
   try {
-    const raw = await getProvider().interpret({ text, references: [] })
+    const raw = await getProvider().interpret({ text, references: [], hair: parsed.data.answers })
     const card = CutCardSchema.safeParse(raw)
     if (!card.success) return NextResponse.json({ ask: 'Could you describe it a bit more? For example: shorter on the sides, 2 inches on top.' })
     if (card.data.notes) card.data.notes = stripNames(card.data.notes)
