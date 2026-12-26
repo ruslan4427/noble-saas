@@ -110,7 +110,8 @@ async function run(baseline = false) {
       const useRefs = w.path === 'reference' && (baseline || !dropReference(feas))
       for (const strict of baseline ? [false] : [false, true]) {
         const { prompt } = buildImagePrompt({ card, answers: PEOPLE[id].answers, withReference: useRefs, analysis: baseline ? undefined : before, strict })
-        const out = await provider.generate({ photo, references: useRefs ? refs : [], prompt })
+        const out = await provider.generate({ photo, references: useRefs ? refs : [], prompt }).catch((e: Error) => { console.log(`  ${w.id}: provider error ${e.message} (in the app: try refunded)`); return null })
+        if (!out) break
         const [check, after] = await Promise.all([provider.compareHair(photo, out.image), provider.analyzeHair(out.image)])
         const bad = postCheckFails(before, after, check)
         const note = bad ? `ADDED (${check.zones.join(',')}${check.hairline_lowered ? ' hairline' : ''}${check.beard_added ? ' beard' : ''})` : 'ok'
