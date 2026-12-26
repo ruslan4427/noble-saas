@@ -248,6 +248,11 @@
    their own swipe and do not hand it to the page. */
 html, body { overflow-x: clip; overscroll-behavior-x: none; }
 .overflow-x-auto { overscroll-behavior-x: contain; }
+/* iOS < 16 has no overflow: clip. There body clips with hidden instead (html stays visible, so the
+   window still scrolls vertically and sticky headers keep working). */
+@supports not (overflow-x: clip) {
+  body { overflow-x: hidden; }
+}
 
 body {
   background: var(--background);
