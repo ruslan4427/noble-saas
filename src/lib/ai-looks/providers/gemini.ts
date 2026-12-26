@@ -5,13 +5,35 @@
 import type { ImageProvider, GenerateInput, GenerateOutput, InterpretInput } from '../provider'
 import { ProviderError } from '../provider'
 import type { CutCard } from '../types'
-import { INTERPRETER_PROMPT, stripNames } from '../prompts'
+import { INTERPRETER_PROMPT, hairNowLine, stripNames } from '../prompts'
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 const API_REVISION = '2026-05-20'
 const IMAGE_MODEL = 'gemini-nano-banana-3'
 const TEXT_MODEL = 'gemini-3.1-flash-lite'
-const TIMEOUT_MS = 90_000
+// Path A runs interpret + generate in one request: 15 s + 38 s stays below the route's maxDuration (60 s),
+// so a slow call ends as a refunded try, not a cut-off function. Stage 0: generate p50 ≈ 9 s, max 19 s.
+const IMAGE_TIMEOUT_MS = 38_000
+const TEXT_TIMEOUT_MS = 15_000
+
+/** JSON schema for the interpreter output, so the reply parses into CutCardSchema (same as the stage 0 spike). */
+const GUARDS = ['#0', '#1', '#2', '#3', '#4', '#5', '#6', '#7', '#8']
+export const CARD_JSON_SCHEMA = {
+  type: 'object',
+  properties: {
+    name: { type: 'string' }, top_in: { type: 'number' }, min_top_in: { type: 'number' },
+    sides: { type: 'object', properties: {
+      type: { type: 'string', enum: ['taper', 'fade', 'scissor', 'clipper'] },
+      height: { type: 'string', enum: ['low', 'mid', 'high'] },
+      from_guard: { type: 'string', enum: GUARDS }, to: { type: 'string', enum: [...GUARDS, 'skin'] } }, required: ['type'] },
+    back: { type: 'string', enum: ['tapered', 'block', 'rounded'] },
+    fringe: { type: 'string', enum: ['forward', 'up', 'side', 'none'] },
+    part: { type: 'string', enum: ['left', 'right', 'middle', 'none'] },
+    sideburns: { type: 'string', enum: ['short', 'mid-ear', 'long', 'faded'] },
+    lineup: { type: 'boolean' }, finish: { type: 'string' }, notes: { type: 'string' }, confidence: { type: 'number' },
+  },
+  required: ['name', 'top_in', 'min_top_in', 'sides', 'back', 'finish', 'confidence'],
+}
 
 type Content = { type: string; text?: string; data?: string }
 type Interaction = { steps?: { type: string; content?: Content[] }[]; output_text?: string }
@@ -22,9 +44,9 @@ export class GeminiProvider implements ImageProvider {
   readonly name = 'gemini' as const
   constructor(private key: string) {}
 
-  private async call(body: unknown): Promise<Interaction> {
+  private async call(body: unknown, timeoutMs: number): Promise<Interaction> {
     const ctrl = new AbortController()
-    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS)
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs)
     try {
       const res = await fetch(API, {
         method: 'POST', signal: ctrl.signal,
@@ -50,7 +72,7 @@ export class GeminiProvider implements ImageProvider {
       model: IMAGE_MODEL,
       input: [{ type: 'text', text: input.prompt }, img(input.photo), ...input.references.slice(0, 1).map(img)],
       response_format: { type: 'image', mime_type: 'image/jpeg' },
-    })
+    }, IMAGE_TIMEOUT_MS)
     const out = GeminiProvider.outputs(json, 'image')[0]
     if (!out?.data) throw new ProviderError('blocked', 'no image in response')
     return { image: Buffer.from(out.data, 'base64'), mime: 'image/jpeg', ms: Date.now() - t0, mock: false }
@@ -59,9 +81,9 @@ export class GeminiProvider implements ImageProvider {
   async interpret(input: InterpretInput): Promise<CutCard> {
     const json = await this.call({
       model: TEXT_MODEL,
-      input: [{ type: 'text', text: `${INTERPRETER_PROMPT}\n\nClient wish: "${input.text || '(see reference image)'}"` }, ...input.references.map(img)],
-      response_format: { type: 'text', mime_type: 'application/json' },
-    })
+      input: [{ type: 'text', text: `${INTERPRETER_PROMPT}\n\n${hairNowLine(input.hair)}Client wish: "${input.text || '(see reference image)'}"` }, ...input.references.map(img)],
+      response_format: { type: 'text', mime_type: 'application/json', schema: CARD_JSON_SCHEMA },
+    }, TEXT_TIMEOUT_MS)
     const raw = json.output_text ?? GeminiProvider.outputs(json, 'text').map((c) => c.text ?? '').join('')
     try {
       const card = JSON.parse(raw) as CutCard

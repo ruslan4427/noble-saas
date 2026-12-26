@@ -43,6 +43,7 @@ export const SessionRequest = z.object({
 export const InterpretRequest = z.object({
   session_id: z.string().uuid(),
   text: z.string().max(300),
+  answers: HairAnswersSchema.optional(),
 })
 
 /** Fields of the multipart generate request (files are checked separately). */

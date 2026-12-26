@@ -144,3 +144,9 @@ really needs (e.g. shoulder length ≈ 10). The app compares it with the current
 shows the closest version possible today.
 Do not ask about layering, finish or other details the barber decides in the chair.
 Use confidence < 0.5 ONLY if the wish is not about hair, or names a person whose haircut is not a widely known style.`
+
+/** One line for the interpreter about the client's hair now (stage 0: without it, clear wishes got ask-backs). */
+export function hairNowLine(hair?: { texture: string; density: string; current_top_in: number }): string {
+  if (!hair) return ''
+  return `Client's hair now: ${hair.texture}, ${hair.density}, about ${hair.current_top_in} inches on top.\n`
+}

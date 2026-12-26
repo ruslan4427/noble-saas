@@ -1,5 +1,6 @@
 // Spec 003 · example cards for path C ("I don't know what I want"), research.md §3, P10.
-// Illustrations live in /public/ai-looks/cards/<id>.webp (people who don't exist; added in PR 3).
+// Illustrations live in /public/ai-looks/cards/<image>.webp: fictional people made with gemini-nano-banana-3
+// (spec 003 P10, prompts in specs/003-ai-hairstyle/spike/card-art.json), reviewed by a person. Never real clients.
 import type { ExampleCard, HairAnswers, HairTexture } from './types'
 
 const ALL: HairTexture[] = ['straight', 'wavy', 'curly', 'coily']
