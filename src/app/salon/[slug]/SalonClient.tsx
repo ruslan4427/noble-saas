@@ -19,7 +19,8 @@ const S_BTN_PRIMARY = `inline-flex items-center justify-center gap-2 rounded-con
 const S_CARD = 'rounded-card border border-border bg-surface'
 const S_OPTION = `w-full bg-surface rounded-card border border-border hover:border-salon-accent hover:bg-surface-hover transition-colors duration-150 active:scale-[0.99] ${S_FOCUS}`
 const S_INPUT = 'w-full rounded-control border border-border-control bg-surface px-4 text-base sm:text-[15px] text-ink placeholder:text-ink-muted min-h-[52px] outline-none focus:border-salon-accent-ink transition-colors'
-const S_BACK = `text-sm font-medium text-ink-muted hover:text-ink transition-colors px-1 py-2 min-h-[44px] rounded-control ${S_FOCUS}`
+// Phones: a clear secondary button (48px, 16px text, full width) so it is easy to hit. ≥640px: the quiet text link.
+const S_BACK = `inline-flex w-full items-center justify-center min-h-[48px] px-4 rounded-control border border-border-control bg-surface text-base font-semibold text-ink hover:bg-surface-hover transition-colors sm:w-auto sm:min-h-[44px] sm:px-1 sm:py-2 sm:border-0 sm:bg-transparent sm:text-sm sm:font-medium sm:text-ink-muted sm:hover:bg-transparent sm:hover:text-ink ${S_FOCUS}`
 const S_LABEL = 'block text-sm font-medium text-ink mb-2'
 const S_H2 = 'text-[22px] leading-7 font-semibold tracking-[-0.01em] text-ink'
 const S_SUB = 'text-sm text-ink-muted mt-1'
@@ -892,7 +893,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
             <button
               onClick={resetBooking}
               aria-label={t.back}
-              className={`text-ink-secondary hover:text-ink hover:bg-surface-hover transition-colors rounded-control -ml-1 min-h-[44px] min-w-[44px] flex items-center justify-center ${S_FOCUS}`}>
+              className={`text-ink-secondary hover:text-ink hover:bg-surface-hover transition-colors rounded-control -ml-2 min-h-[48px] min-w-[48px] sm:-ml-1 sm:min-h-[44px] sm:min-w-[44px] flex items-center justify-center ${S_FOCUS}`}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
             </button>
             <span className="contents lg:hidden">
@@ -1191,7 +1192,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                 </>
               )}
 
-              <div className="flex items-center justify-between mt-6">
+              <div className="mt-6 flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
                 <button
                   onClick={() => setStep(staff.length === 1 ? 'service' : 'staff')}
                   className={S_BACK}>
@@ -1200,7 +1201,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                 {selectedDate && selectedTime && !slotsLoading && (
                   <button
                     onClick={() => setStep('confirm')}
-                    className={`${S_BTN_PRIMARY} h-12 px-7 text-[15px]`}>
+                    className={`${S_BTN_PRIMARY} h-12 w-full px-7 text-[15px] sm:w-auto`}>
                     {t.continue}
                   </button>
                 )}
@@ -1330,7 +1331,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                 )}
               </div>
 
-              <div className="space-y-2.5">
+              <div className="space-y-4 sm:space-y-2.5">
                 <button
                   onClick={handleConfirm}
                   disabled={submitting}
@@ -1341,7 +1342,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                 </button>
                 <button
                   onClick={() => setStep('time')}
-                  className={`w-full ${S_BACK}`}>
+                  className={`${S_BACK.replace('sm:w-auto ', '')}`}>
                   {t.back}
                 </button>
               </div>

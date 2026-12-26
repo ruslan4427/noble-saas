@@ -177,7 +177,7 @@ export default function ManageClient({ token }: { token: string }) {
               </div>
             </div>
           )}
-          {mode === 'pick' && <button className="mt-4 text-sm font-medium text-ink-muted hover:text-ink min-h-[44px]" onClick={() => setMode('view')}>Keep current time</button>}
+          {mode === 'pick' && <button className={`${SECONDARY} mt-5 w-full text-base sm:mt-4 sm:w-auto sm:min-h-[44px] sm:border-0 sm:bg-transparent sm:px-0 sm:text-sm sm:font-medium sm:text-ink-muted sm:hover:bg-transparent sm:hover:text-ink`} onClick={() => setMode('view')}>Keep current time</button>}
         </section>
       )}
 
