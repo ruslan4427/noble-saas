@@ -1,8 +1,10 @@
 'use client'
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect, useMemo, useRef } from 'react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase'
 import { toAmPm, salonNow } from '@/lib/time'
+import { readParam, writeParams } from '@/lib/url-state'
+import { planRestore, stateToQuery } from '@/lib/salon-url'
 import { AiLookEntry, showsAiEntry, type AiLookChoice } from './AiLook'
 import { attachAiLook } from '@/lib/ai-looks/attach-client'
 
@@ -611,6 +613,62 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
   }, [bookedSlotsMap, localBookedSlots, selectedStaff, selectedDate, selectedService, blocks, slotsLoading, org.timezone])
 
   const freeCount = useMemo(() => allSlots.filter(s => s.available).length, [allSlots])
+
+  // ── State in the URL (2026-12-26): reload or a shared link reopens the same step and choices.
+  // No personal data in the URL; contact fields are kept in sessionStorage for this tab only.
+  const urlRestored = useRef(false)
+  const recheckSlot = useRef(false)
+  const contactKey = `nb_contact_${org.slug}`
+  useEffect(() => {
+    const plan = planRestore(
+      { step: readParam('step'), svc: readParam('svc'), staff: readParam('staff'), date: readParam('date'), time: readParam('time') },
+      { serviceIds: services.map(s => s.id), staffIds: staff.map(s => s.id), todayYmd: salonNow(org.timezone).ymd },
+    )
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (plan.step !== 'hero') {
+      setSelectedService(services.find(s => s.id === plan.svc) ?? null)
+      setSelectedStaff(staff.find(s => s.id === plan.staff) ?? null)
+      if (plan.date) { const [y, m, d] = plan.date.split('-').map(Number); setSelectedDate(new Date(y, m - 1, d)) }
+      setSelectedTime(plan.time)
+      setStep(plan.step)
+      recheckSlot.current = !!plan.date
+    }
+    try {
+      const c = JSON.parse(sessionStorage.getItem(contactKey) || 'null')
+      if (c && typeof c === 'object') {
+        if (typeof c.name === 'string') setName(c.name)
+        if (typeof c.phoneLocal === 'string') setPhoneLocal(c.phoneLocal)
+        if (typeof c.countryCode === 'string' && COUNTRIES.some(x => x.code === c.countryCode)) setCountryCode(c.countryCode)
+        if (typeof c.clientEmail === 'string') setClientEmail(c.clientEmail)
+      }
+    } catch { /* storage blocked: nothing to restore */ }
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Mirror the choices into the URL (after the restore above has landed).
+  useEffect(() => {
+    if (!urlRestored.current) { urlRestored.current = true; return }
+    writeParams(stateToQuery({ step, svc: selectedService?.id, staff: selectedStaff?.id, date: selectedDate ? toDateStr(selectedDate) : null, time: selectedTime }))
+  }, [step, selectedService, selectedStaff, selectedDate, selectedTime])
+
+  // Contact fields: this tab only, cleared once the booking is done.
+  useEffect(() => {
+    try {
+      if (step === 'done') sessionStorage.removeItem(contactKey)
+      else if (name || phoneLocal || clientEmail) sessionStorage.setItem(contactKey, JSON.stringify({ name, phoneLocal, countryCode, clientEmail }))
+    } catch { /* storage blocked */ }
+  }, [name, phoneLocal, countryCode, clientEmail, step, contactKey])
+
+  // A restored day/time may be gone by now (day off, vacation, slot taken): step back to picking a time.
+  useEffect(() => {
+    if (!recheckSlot.current || !selectedStaff || !selectedDate) return
+    if (scheduleMap[selectedStaff.id] === undefined || slotsLoading) return
+    recheckSlot.current = false
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (isDateUnavailable(selectedStaff.id, selectedDate)) { setSelectedDate(null); setSelectedTime(null); if (step === 'confirm') setStep('time'); return }
+    if (selectedTime && !allSlots.some(s => s.time === selectedTime && s.available)) { setSelectedTime(null); if (step === 'confirm') setStep('time') }
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [scheduleMap, slotsLoading, allSlots, selectedStaff, selectedDate, selectedTime, step]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasStaff = staff.length > 0
   const hasServices = services.length > 0

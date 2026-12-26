@@ -2,6 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { createClient } from '@/lib/supabase'
 import { toAmPm } from '@/lib/time'
+import { useQueryState } from '@/lib/url-state'
 import { STATUS_STYLE, ACTION_STYLE, STAFF_COLORS } from '@/components/status'
 import { SEG_TRACK, seg, CHIP } from '@/components/ui'
 import { AiLookPanel } from '@/components/AiLookPanel'
@@ -233,7 +234,7 @@ function BookingRow({ booking, staffMap, staffIndex, onStatusChange, hasLook = f
 export default function RecentBookings({ orgId, staff, refreshKey = 0, highlightIds }: Props) {
   const [bookings, setBookings] = useState<Booking[]>([])
   const [loading, setLoading] = useState(true)
-  const [filter, setFilter] = useState<'upcoming' | 'recent'>('upcoming')
+  const [filter, setFilter] = useQueryState<'upcoming' | 'recent'>('list', 'upcoming', ['upcoming', 'recent'])
   const supabase = createClient()
   const [lookIds, setLookIds] = useState<Set<string>>(new Set())
   useEffect(() => { let alive = true; aiLookIds(orgId).then((s) => { if (alive) setLookIds(s) }); return () => { alive = false } }, [orgId])

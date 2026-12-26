@@ -11,6 +11,7 @@ import BookingCalendar from '@/components/BookingCalendar'
 import StaffSchedule from '@/components/StaffSchedule'
 import RecentBookings from '@/components/RecentBookings'
 import { useBookingsLive, type LiveRow } from '@/lib/bookings-live'
+import { useQueryState } from '@/lib/url-state'
 import { toAmPm } from '@/lib/time'
 import CalendarBlocks from '@/components/CalendarBlocks'
 import TimePicker from '@/components/TimePicker'
@@ -287,10 +288,11 @@ export default function Dashboard() {
   const [staff, setStaff] = useState<Staff[]>([])
   const [services, setServices] = useState<Service[]>([])
   const [loading, setLoading] = useState(true)
-  const [activeTab, setActiveTab] = useState<Tab>('overview')
+  // Tab, calendar and team views live in the URL (?tab=, ?cal=, ?team=): reload keeps them.
+  const [activeTab, setActiveTab] = useQueryState<Tab>('tab', 'overview', TABS)
   const [aiReview, setAiReview] = useState(false)
-  const [staffTab, setStaffTab] = useState<StaffTab>('members')
-  const [calendarTab, setCalendarTab] = useState<CalendarTab>('bookings')
+  const [staffTab, setStaffTab] = useQueryState<StaffTab>('team', 'members', STAFF_TABS)
+  const [calendarTab, setCalendarTab] = useQueryState<CalendarTab>('cal', 'bookings', CALENDAR_TABS)
   const [toast, setToast] = useState<string | null>(null)
   const [toastMs, setToastMs] = useState(2500)
   const [hasCopiedLink, setHasCopiedLink] = useState(false)
