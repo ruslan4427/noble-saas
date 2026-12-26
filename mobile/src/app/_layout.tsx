@@ -20,6 +20,7 @@ function Gate() {
       <Stack.Screen name="index" options={{ title: 'My bookings' }} />
       <Stack.Screen name="booking/[id]" options={{ title: 'Booking' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
+      <Stack.Screen name="salon/[slug]" options={{ title: '' }} />
       <Stack.Screen name="sign-in" options={{ headerShown: false }} />
     </Stack>
   )

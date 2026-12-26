@@ -1,4 +1,4 @@
-import type { BookingAction, ClientBooking, ClientBookingsResponse, ClientErrorCode, ClientFavorite, ClientMe, DeviceRegister, MePatch } from '@shared/client-api'
+import type { BookingAction, BookingCreate, ClientSalon, ClientBooking, ClientBookingsResponse, ClientErrorCode, ClientFavorite, ClientMe, DeviceRegister, MePatch } from '@shared/client-api'
 import { API_BASE } from './config'
 import { supabase } from './supabase'
 
@@ -33,6 +33,11 @@ export const api = {
   registerDevice: (d: DeviceRegister) => call<{ ok: true }>('/api/client/devices', { method: 'POST', body: JSON.stringify(d) }),
   removeDevice: (token: string) => call<{ ok: true }>(`/api/client/devices?token=${encodeURIComponent(token)}`, { method: 'DELETE' }),
   favorites: () => call<{ favorites: ClientFavorite[] }>('/api/client/favorites'),
+  addFavorite: (org_id: string, staff_id: string | null = null) => call<{ favorites: ClientFavorite[] }>('/api/client/favorites', { method: 'POST', body: JSON.stringify({ org_id, staff_id }) }),
+  removeFavorite: (org_id: string, staff_id: string | null = null) => call<{ favorites: ClientFavorite[] }>(`/api/client/favorites?${new URLSearchParams(staff_id ? { org_id, staff_id } : { org_id })}`, { method: 'DELETE' }),
+  salon: (slug: string) => call<ClientSalon>(`/api/client/salons/${encodeURIComponent(slug)}`),
+  /** The web's public booking endpoint; the Bearer session links the booking to this account. */
+  book: (b: BookingCreate) => call<{ id: string; time: string; duration_min: number; price_cents: number }>('/api/bookings', { method: 'POST', body: JSON.stringify(b) }),
   /** Public: free times for a barber on a day (the same endpoint the salon page uses). */
   availability: (q: { date: string; staff_id: string; org_id: string; duration: number }) =>
     call<{ slots: { time: string; available: boolean }[] }>(`/api/availability?${new URLSearchParams({ ...q, duration: String(q.duration) })}`),

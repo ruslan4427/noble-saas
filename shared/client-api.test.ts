@@ -16,3 +16,13 @@ describe('client API contract', () => {
     expect(BookingAction.safeParse({ action: 'reschedule', date: '2026-12-30', time: '9:30' }).success).toBe(false)
   })
 })
+
+import { readFileSync } from 'node:fs'
+import { SMS_CONSENT_TEXT } from './client-api'
+
+describe('SMS consent text', () => {
+  it('is word for word the one on the salon page', () => {
+    const page = readFileSync(new URL('../src/app/salon/[slug]/SalonClient.tsx', import.meta.url), 'utf8')
+    expect(page).toContain(`smsConsent: '${SMS_CONSENT_TEXT}'`)
+  })
+})
