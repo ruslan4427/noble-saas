@@ -8,6 +8,9 @@ import LangToggle, { type Lang } from '@/components/LangToggle'
 import { isReservedSlug } from '@/lib/slugs'
 import { Store } from 'lucide-react'
 import Logo from '@/components/Logo'
+import Link from 'next/link'
+import { ownerFetch } from '@/components/aiLooksApi'
+import { AI_OWNER_TERMS_VERSION } from '@/lib/ai-looks/config'
 
 const CATEGORIES_EN = ['Barbershop', 'Hair salon', 'Nail salon', 'Spa & wellness', 'Tattoo studio', 'Other']
 const CATEGORIES_ES = ['Barbería', 'Salón de cabello', 'Salón de uñas', 'Spa & bienestar', 'Estudio de tatuajes', 'Otro']
@@ -36,6 +39,7 @@ const T = {
     opensAt: 'Opens at', closesAt: 'Closes at',
     hoursNote: 'You can customize per-staff schedules later in the dashboard.',
     trialNote: 'Your 14-day free trial starts now.',
+    termsLead: 'By launching your salon you agree to our', termsLink: 'Terms', termsAi: ', including the AI hairstyle consultant terms. The consultant is on for your clients; you can turn it off in Settings.',
     back: '← Back', next: 'Continue →', finish: 'Launch my salon →', finishing: 'Creating...',
     preview: (name: string, cat: string, tz: string, open: string, close: string) => ({
       name, cat, tz: TZ_LABELS[tz] ?? tz, hours: `${open} – ${close}`, manager: 'Manager',
@@ -53,6 +57,7 @@ const T = {
     opensAt: 'Abre a las', closesAt: 'Cierra a las',
     hoursNote: 'Puedes personalizar los horarios por empleado más tarde en el panel.',
     trialNote: 'Tu prueba gratuita de 14 días comienza ahora.',
+    termsLead: 'Al lanzar tu salón aceptas nuestros', termsLink: 'Términos', termsAi: ', incluidos los términos del asesor de peinado con IA. El asesor está activo para tus clientes; puedes desactivarlo en Ajustes.',
     back: '← Atrás', next: 'Continuar →', finish: 'Lanzar mi salón →', finishing: 'Creando...',
     preview: (name: string, cat: string, tz: string, open: string, close: string) => ({
       name, cat, tz: TZ_LABELS[tz] ?? tz, hours: `${open} – ${close}`, manager: 'Manager',
@@ -106,6 +111,10 @@ export default function Onboarding() {
       if (orgError) throw orgError
       const { data: org } = await supabase.from('organizations').select('id').eq('slug', data.slug).single()
       if (org) {
+        // Spec 003 A2: the AI consultant is on for new salons; the owner accepted its terms with the
+        // general Terms on this screen. Server checks owner + version; best effort (404 while the feature is off).
+        await ownerFetch('/api/ai-looks/owner', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ org_id: org.id, enabled: true, accept_terms_version: AI_OWNER_TERMS_VERSION }) }).catch(() => {})
         await supabase.from('onboarding_progress').update({
           step_salon_name: true, step_category: true, step_timezone: true,
           step_first_staff: true, step_working_hours: true, step_preview: true,
@@ -252,6 +261,11 @@ export default function Onboarding() {
           )}
         </div>
 
+        {step === t.steps.length - 1 && (
+          <p className="mt-4 text-xs leading-5 text-ink-muted">
+            {t.termsLead}{' '}<Link href="/legal/terms#ai-consultant" target="_blank" className="text-accent-ink hover:underline">{t.termsLink}</Link>{t.termsAi}
+          </p>
+        )}
         <div className="flex gap-3 mt-4">
           {step > 0 && (
             <button onClick={() => setStep(s => s - 1)}

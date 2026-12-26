@@ -1,7 +1,7 @@
 'use client'
 // Spec 003 · Settings card: the owner turns the AI hairstyle consultant on (accepting the owner
 // terms, version + time recorded) or off. Hidden entirely while the feature is off for Noble.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BTN_PRIMARY, BTN_SECONDARY, BTN_MD, FOCUS } from '@/components/ui'
 import { ownerFetch } from '@/components/aiLooksApi'
 
@@ -10,7 +10,7 @@ interface State { enabled: boolean; terms_version: string | null; terms_accepted
 
 const T = {
   en: {
-    title: 'AI hairstyle consultant', sub: 'Clients can try a haircut on their own photo before booking and attach the result to the appointment. Optional, off by default.',
+    title: 'AI hairstyle consultant', sub: 'Clients can try a haircut on their own photo before booking and attach the result to the appointment. On for new salons; you can turn it off anytime.',
     on: 'On', off: 'Off', turnOn: 'Turn on', turnOff: 'Turn off', usage: (g: number, c: number) => `This month: ${g} / ${c} previews`,
     accepted: (v: string, d: string) => `Terms ${v} accepted ${d}`,
     termsTitle: 'Before you turn it on',
@@ -23,7 +23,7 @@ const T = {
     agree: (v: string) => `I agree to the AI consultant terms (version ${v}).`, cancel: 'Cancel', error: 'Could not save. Try again.',
   },
   es: {
-    title: 'Asesor de peinado con IA', sub: 'Los clientes pueden probar un corte en su propia foto antes de reservar y adjuntar el resultado a la cita. Opcional, desactivado por defecto.',
+    title: 'Asesor de peinado con IA', sub: 'Los clientes pueden probar un corte en su propia foto antes de reservar y adjuntar el resultado a la cita. Activo en salones nuevos; puedes desactivarlo cuando quieras.',
     on: 'Activado', off: 'Desactivado', turnOn: 'Activar', turnOff: 'Desactivar', usage: (g: number, c: number) => `Este mes: ${g} / ${c} vistas previas`,
     accepted: (v: string, d: string) => `Términos ${v} aceptados el ${d}`,
     termsTitle: 'Antes de activarlo',
@@ -37,19 +37,28 @@ const T = {
   },
 }
 
-export function AiLooksSettings({ orgId, lang = 'en' }: { orgId: string; lang?: Lang }) {
+export function AiLooksSettings({ orgId, lang = 'en', autoAsk = false }: { orgId: string; lang?: Lang; autoAsk?: boolean }) {
   const t = T[lang] ?? T.en
   const [state, setState] = useState<State | null>(null)
   const [asking, setAsking] = useState(false)
   const [agree, setAgree] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const box = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     let alive = true
     ownerFetch(`/api/ai-looks/owner?org_id=${encodeURIComponent(orgId)}`).then(async (r) => { if (alive && r.ok) setState(await r.json()) }).catch(() => {})
     return () => { alive = false }
   }, [orgId])
+  // From the overview banner: open the terms right away and bring the card into view.
+  const needsTermsNow = !!state && (state.terms_version !== state.current_terms_version || !state.terms_accepted_at)
+  useEffect(() => {
+    if (!autoAsk || !needsTermsNow) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time open requested by the banner
+    setAsking(true)
+    box.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [autoAsk, needsTermsNow])
   if (!state) return null
 
   const needsTerms = state.terms_version !== state.current_terms_version || !state.terms_accepted_at
@@ -63,7 +72,7 @@ export function AiLooksSettings({ orgId, lang = 'en' }: { orgId: string; lang?: 
   }
 
   return (
-    <div className="bg-surface border border-border rounded-card p-6 space-y-3">
+    <div id="ai-consultant" ref={box} className="bg-surface border border-border rounded-card p-6 space-y-3 scroll-mt-20">
       <div className="flex items-start justify-between gap-4">
         <div>
           <h3 className="font-semibold text-ink">{t.title}</h3>

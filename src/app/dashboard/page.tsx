@@ -19,6 +19,7 @@ import { BarChart3 } from 'lucide-react'
 import Logo from '@/components/Logo'
 import LangToggle from '@/components/LangToggle'
 import NewLookBanner from '@/components/NewLookBanner'
+import AiLooksBanner from '@/components/AiLooksBanner'
 
 const APP_URL = 'https://www.noblelink.app'
 const SUPABASE_URL = 'https://ecszrloosntejjawlalv.supabase.co'
@@ -279,6 +280,7 @@ export default function Dashboard() {
   const [services, setServices] = useState<Service[]>([])
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState<Tab>('overview')
+  const [aiReview, setAiReview] = useState(false)
   const [staffTab, setStaffTab] = useState<StaffTab>('members')
   const [calendarTab, setCalendarTab] = useState<CalendarTab>('bookings')
   const [toast, setToast] = useState<string | null>(null)
@@ -505,6 +507,7 @@ export default function Dashboard() {
       </nav>
 
       <div className="max-w-5xl mx-auto px-4 md:px-6 pt-8 pb-24 sm:pb-8">
+        {org && activeTab === 'overview' && <AiLooksBanner orgId={org.id} lang={lang} onReview={() => { setAiReview(true); setActiveTab('settings') }} />}
         <NewLookBanner lang={lang} />
         <div role="tablist" className={`${TAB_LIST} mb-8`}>
           {TABS.map(tab => (
@@ -796,7 +799,7 @@ export default function Dashboard() {
 
             {settingsError && <div className="text-danger text-sm bg-danger-soft border border-danger/30 rounded-control px-3 py-2">{settingsError}</div>}
             <button onClick={handleSaveSettings} disabled={settingsSaving || !settingsName.trim() || !settingsSlug.trim()} className="w-full bg-accent text-on-accent font-bold px-4 py-3 rounded-control hover:bg-accent-hover transition text-sm disabled:bg-surface-muted disabled:text-ink-muted disabled:cursor-not-allowed">{settingsSaving ? t.settings.saving : t.settings.save}</button>
-            {org && <AiLooksSettings orgId={org.id} lang={lang} />}
+            {org && <AiLooksSettings orgId={org.id} lang={lang} autoAsk={aiReview} />}
             <div className="bg-surface border border-border rounded-card p-6">
               <h3 className="font-semibold mb-3">{t.settings.subscription}</h3>
               <p className="text-ink-secondary text-sm mb-4">{t.settings.plan}: <span className="text-ink capitalize">{org?.plan_id}</span> · {t.settings.status}: <span className="text-ink capitalize">{org?.sub_status}</span></p>
