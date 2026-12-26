@@ -26,12 +26,14 @@
 - [ ] quiet hours for non-urgent pushes: deferred, today every push is transactional (confirmation, reminder) and goes out at once
 
 ## 1d · Links, legal, stores
-- [ ] `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json` (values from env vars)
-- [ ] app handles `/salon/<slug>` and `/b/<token>`
-- [ ] "Get the Noble app" on "You're booked!", in the confirmation email and on `/b/` (hidden until store URLs are set)
-- [ ] saved AI looks (tick, private bucket, delete)
-- [ ] Privacy and Terms: "Noble app" section; web `/account/delete` (OTP)
-- [ ] store listings, screenshots (synthetic data), App Privacy labels, Data safety, review demo account
+- [x] `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json` (values from env vars, 404 while unset)
+- [x] app handles `/salon/<slug>` and `/b/<token>` (signed out: sign in first, then the link; `/b/` opens My bookings)
+- [x] "Get the Noble app" on "You're booked!", in the confirmation email and on `/b/` (hidden until store URLs are set)
+- [ ] saved AI looks (tick, private bucket, delete): waits for the AI consultant in the app; the web flow has no client account. Table, bucket and deletion are ready
+- [x] Privacy §8 and Terms §8a "Noble app"; web `/account/delete` (steps in the app + request by email; no web OTP form, so no extra SMS cost)
+- [x] store listings, App Privacy labels, Data safety drafts: `store-listing.md`; icons and splash from the approved mark
+- [ ] screenshots (synthetic data), review demo account (needs a running build)
+- [x] activation checklist for Ruslan: `activation-checklist.md`; rollback SQL; `mobile/eas.json`
 - [ ] TestFlight and Play internal testing → Ruslan checks on his phone
 
 ## 1e · Release

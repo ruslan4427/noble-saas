@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { toAmPm, salonNow } from '@/lib/time'
 import { displayPhone, telHref } from '@/lib/phone-display'
+import GetTheApp from '@/components/GetTheApp'
 
 interface View {
   salon: { name: string; slug: string; phone: string | null; address: string | null }
@@ -202,6 +203,7 @@ function Shell({ children, salon }: { children: React.ReactNode; salon?: string 
     <main className="mx-auto max-w-lg px-4 py-6 sm:py-10">
       <p className="text-base font-semibold text-ink mb-4 min-h-6">{salon ?? ''}</p>
       {children}
+      <GetTheApp className="mt-6 text-center" />
       <p className="mt-8 text-center text-xs text-ink-muted">Powered by <Link href="/" className="font-semibold text-ink-secondary">Noble</Link></p>
     </main>
   )

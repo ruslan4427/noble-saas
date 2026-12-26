@@ -4,6 +4,7 @@ import { StyleSheet, Text, TextInput, View } from 'react-native'
 import { Button, Notice } from '@/components/ui'
 import { api } from '@/lib/api'
 import { color, font, radius, space, TOUCH } from '@/lib/theme'
+import { afterSignIn } from '@/lib/pending-link'
 
 // Step 3 (first sign-in only): the name the salon sees on your bookings made in the app.
 export default function Name() {
@@ -13,7 +14,7 @@ export default function Name() {
   const [err, setErr] = useState('')
   async function save() {
     setBusy(true); setErr('')
-    try { await api.updateMe({ name: name.trim() }); router.replace('/') } catch { setErr('Could not save. Please try again.') } finally { setBusy(false) }
+    try { await api.updateMe({ name: name.trim() }); router.replace(afterSignIn() as never) } catch { setErr('Could not save. Please try again.') } finally { setBusy(false) }
   }
   return (
     <View style={s.wrap}>
@@ -22,7 +23,7 @@ export default function Name() {
       <TextInput accessibilityLabel="Your name" value={name} onChangeText={setName} autoFocus textContentType="name" autoComplete="name" maxLength={80} style={[font.body, s.input]} returnKeyType="done" onSubmitEditing={save} />
       {!!err && <Notice tone="danger" text={err} />}
       <Button title="Continue" onPress={save} busy={busy} disabled={!name.trim()} />
-      <Button title="Skip for now" tone="quiet" onPress={() => router.replace('/')} />
+      <Button title="Skip for now" tone="quiet" onPress={() => router.replace(afterSignIn() as never)} />
     </View>
   )
 }

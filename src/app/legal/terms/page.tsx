@@ -145,6 +145,10 @@ export default function TermsAndConditions() {
           <p>If we change these AI terms, the version above changes and we ask you to accept the new version before the consultant stays on.</p>
         </Section>
 
+        <Section id="noble-app" title="8a. The Noble App for Clients">
+          <p>Clients can also use the free Noble app for iPhone and Android to sign in with their phone number, see their bookings at salons that use {COMPANY}, book again, and change or cancel a booking within the salon&apos;s rules. The salon stays responsible for its services, prices and policies; {COMPANY} provides the booking tool. A Client can delete their app account at any time in the app (Settings → Delete account) or as described at <Link href="/account/delete" className="text-accent-ink underline underline-offset-2 hover:text-accent-ink-hover">noblelink.app/account/delete</Link>.</p>
+        </Section>
+
         <Section title="9. Intellectual Property">
           <p>{COMPANY} owns all rights to the Platform, including its design, code, and branding. Your business data (salon name, services, bookings) remains yours.</p>
           <p>You grant {COMPANY} a limited license to use your data solely to operate and improve the Platform.</p>

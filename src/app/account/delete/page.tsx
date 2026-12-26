@@ -1,0 +1,52 @@
+import Link from 'next/link'
+import type { Metadata } from 'next'
+import Logo from '@/components/Logo'
+
+export const metadata: Metadata = {
+  title: 'Delete your Noble app account — Noble',
+  description: 'How to delete your Noble app account and what we delete.',
+}
+
+const EMAIL = 'support@noblelink.app'
+const A = 'text-accent-ink underline underline-offset-2 hover:text-accent-ink-hover'
+
+// Spec 006 · the account-deletion page Google Play and the App Store ask for (reachable without the app).
+export default function DeleteAccount() {
+  return (
+    <main className="min-h-screen bg-bg text-ink">
+      <nav className="flex h-16 items-center justify-between border-b border-border bg-surface px-6">
+        <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={26} title="" tone="light" /></Link>
+        <Link href="/legal/privacy" className="text-sm text-ink-secondary hover:text-ink transition">Privacy</Link>
+      </nav>
+      <div className="max-w-2xl mx-auto px-6 py-12 space-y-6 text-sm leading-relaxed text-ink-secondary">
+        <h1 className="text-[32px] leading-[38px] font-semibold tracking-[-0.03em] text-ink">Delete your Noble app account</h1>
+        <p>This page is for clients who use the Noble app to book at salons. Salon owners can close their salon account in the dashboard.</p>
+
+        <section className="space-y-2">
+          <h2 className="text-[17px] leading-6 font-semibold text-ink">In the app (fastest)</h2>
+          <ol className="list-decimal pl-5 space-y-1.5">
+            <li>Open the Noble app and sign in.</li>
+            <li>Tap <strong className="text-ink">Settings</strong>.</li>
+            <li>Tap <strong className="text-ink">Delete account</strong> and confirm.</li>
+          </ol>
+          <p>Your account is deleted right away.</p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-[17px] leading-6 font-semibold text-ink">Without the app</h2>
+          <p>Write to <a className={A} href={`mailto:${EMAIL}?subject=Delete%20my%20Noble%20app%20account`}>{EMAIL}</a> from any address with the subject &quot;Delete my Noble app account&quot; and the phone number you sign in with. We check that the number is yours before deleting anything, then delete the account within 7 days and reply when it is done.</p>
+        </section>
+
+        <section className="space-y-2">
+          <h2 className="text-[17px] leading-6 font-semibold text-ink">What we delete</h2>
+          <ul className="list-disc pl-5 space-y-1.5">
+            <li>Your app account: phone number, name and email.</li>
+            <li>Your devices and push notification tokens.</li>
+            <li>Your favorite salons and barbers, and your saved looks.</li>
+          </ul>
+          <p>Salons keep the records of visits you booked with them (date, service, the name and phone on the booking), as their business records, for up to 3 years as our <Link className={A} href="/legal/privacy">Privacy Policy</Link> describes. To remove those, contact the salon or write to us.</p>
+        </section>
+      </div>
+    </main>
+  )
+}

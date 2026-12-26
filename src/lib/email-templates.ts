@@ -3,6 +3,7 @@
 // no serif, no ✂. Client mail leads with the salon's name and ends with "Powered by Noble"; owner and
 // account mail leads with Noble. Table layout and inline styles only: that is what Gmail/Outlook render.
 // Every value from the database goes through escapeHtml. Each message also has a plain-text part.
+import { storeLinks } from '@/lib/app-links'
 import { escapeHtml } from '@/lib/html'
 import { toAmPm } from '@/lib/time'
 import { displayPhone } from './phone-display'
@@ -28,6 +29,8 @@ interface Layout {
   was?: string
   button?: { label: string; url: string }
   note?: string
+  /** small store links under the note ("Get the Noble app"), only when store URLs are set */
+  app?: { label: string; url: string }[]
 }
 
 const esc = escapeHtml
@@ -67,6 +70,8 @@ export function render(l: Layout): { html: string; text: string } {
     + (l.button ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 0 0"><tr><td style="background:${C.btn};border-radius:10px">`
       + `<a href="${esc(l.button.url)}" style="display:inline-block;padding:12px 20px;font:600 15px/20px ${FONT};color:${C.btnInk};text-decoration:none">${esc(l.button.label)}</a></td></tr></table>` : '')
     + (l.note ? `<p style="margin:20px 0 0 0;font:400 13px/19px ${FONT};color:${C.muted}">${esc(l.note)}</p>` : '')
+    + (l.app?.length ? `<p style="margin:12px 0 0 0;font:400 13px/19px ${FONT};color:${C.muted}">Get the Noble app: `
+      + l.app.map((a) => `<a href="${esc(a.url)}" style="color:${C.ink2};font-weight:600">${esc(a.label)}</a>`).join(' · ') + `</p>` : '')
     + `</td></tr>`
     + `<tr><td style="padding:16px 4px 0 4px;font:400 12px/18px ${FONT};color:${C.muted};text-align:center">${footer}</td></tr>`
     + `</table></td></tr></table></body></html>`
@@ -77,6 +82,7 @@ export function render(l: Layout): { html: string; text: string } {
     ...(l.rows ?? []).map(([k, v]) => `${k}: ${v}`),
     l.button ? `\n${l.button.label}: ${l.button.url}` : '',
     l.note ? `\n${l.note}` : '',
+    l.app?.length ? `Get the Noble app: ${l.app.map((a) => `${a.label} ${a.url}`).join(' · ')}` : '',
     '', l.brand.kind === 'salon' ? 'Powered by Noble · noblelink.app' : 'Noble · noblelink.app',
   ].filter((s, i, a) => s !== '' || a[i - 1] !== '').join('\n').trim()
   return { html, text }
@@ -118,8 +124,13 @@ export function clientConfirmed(v: Visit & { clientName: string; manageUrl?: str
     preheader: `${when(v)} with ${v.masterName || v.salonName}.`,
     brand: { kind: 'salon', name: v.salonName },
     title: 'You’re booked', intro: `Hi ${v.clientName}, see you soon.`,
-    rows: visitRows(v), button: manage(v.manageUrl), note: manageNote(v.manageUrl),
+    rows: visitRows(v), button: manage(v.manageUrl), note: manageNote(v.manageUrl), app: appLinks(),
   }) }
+}
+
+function appLinks(): Layout['app'] {
+  const { ios, android } = storeLinks()
+  return [...(ios ? [{ label: 'App Store', url: ios }] : []), ...(android ? [{ label: 'Google Play', url: android }] : [])]
 }
 
 export function clientReminder(v: Visit & { clientName: string; manageUrl?: string | null }): Email {

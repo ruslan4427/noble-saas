@@ -7,6 +7,7 @@ import { readParam, writeParams } from '@/lib/url-state'
 import { planRestore, stateToQuery } from '@/lib/salon-url'
 import { AiLookEntry, showsAiEntry, type AiLookChoice } from './AiLook'
 import { attachAiLook } from '@/lib/ai-looks/attach-client'
+import GetTheApp from '@/components/GetTheApp'
 
 function avatarUrl(url: string): string {
   return url
@@ -811,6 +812,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
             className={`${S_BTN_PRIMARY} w-full h-[52px] text-[15px]`}>
             {t.bookAnother}
           </button>
+          <GetTheApp className="mt-4" />
         </div>
       </div>
       <SalonFooter org={org} />
