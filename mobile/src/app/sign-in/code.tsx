@@ -6,6 +6,7 @@ import { api } from '@/lib/api'
 import { displayPhone } from '@/lib/format'
 import { supabase } from '@/lib/supabase'
 import { color, font, radius, space, TOUCH } from '@/lib/theme'
+import { afterSignIn } from '@/lib/pending-link'
 
 // Step 2: the 6-digit code. After it, the server links bookings made with this (now confirmed) number.
 export default function Code() {
@@ -22,7 +23,7 @@ export default function Code() {
     if (error) { setBusy(false); setErr('That code did not work. Check it or send a new one.'); return }
     const me = await api.me().catch(() => null)
     setBusy(false)
-    router.replace(me && !me.name ? '/sign-in/name' : '/')
+    router.replace(me && !me.name ? '/sign-in/name' : (afterSignIn() as never))
   }
 
   return (

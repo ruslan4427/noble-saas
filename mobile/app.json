@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Noble",
+    "name": "Noble Booking",
     "slug": "noble-client",
     "version": "0.1.0",
     "orientation": "portrait",
@@ -13,12 +13,13 @@
         "applinks:www.noblelink.app"
       ],
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "CFBundleDisplayName": "Noble"
       }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#16181b",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -55,6 +56,14 @@
         "expo-notifications",
         {
           "color": "#16181b"
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120,
+          "backgroundColor": "#f4f5f6"
         }
       ]
     ],

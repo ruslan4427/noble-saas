@@ -12,6 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/signup`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${BASE}/legal/privacy`, changeFrequency: 'yearly', priority: 0.2 },
     { url: `${BASE}/legal/terms`, changeFrequency: 'yearly', priority: 0.2 },
+    { url: `${BASE}/account/delete`, changeFrequency: 'yearly', priority: 0.1 },
   ]
   try {
     // Only the slug (public: it is the page URL). Without server env (CI build) this is skipped.

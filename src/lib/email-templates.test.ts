@@ -55,3 +55,17 @@ describe('Noble emails', () => {
     }
   })
 })
+
+describe('Get the Noble app (spec 006)', () => {
+  const v = { ...visit, clientName: 'R' }
+  it('hidden while store URLs are unset, shown in the confirmation when set', () => {
+    expect(T.clientConfirmed(v).text).not.toContain('Get the Noble app')
+    process.env.NEXT_PUBLIC_APP_STORE_URL = 'https://apps.apple.com/app/id1'
+    try {
+      const e = T.clientConfirmed(v)
+      expect(e.text).toContain('Get the Noble app: App Store https://apps.apple.com/app/id1')
+      expect(e.html).toContain('href="https://apps.apple.com/app/id1"')
+      expect(T.clientReminder(v).text).not.toContain('Get the Noble app')
+    } finally { delete process.env.NEXT_PUBLIC_APP_STORE_URL }
+  })
+})

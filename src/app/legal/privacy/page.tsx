@@ -97,7 +97,19 @@ export default function PrivacyPolicy() {
           </ul>
         </Section>
 
-        <Section title="8. Your Rights">
+        <Section id="noble-app" title="8. The Noble App (for clients)">
+          <p>Clients can use the optional Noble app for iPhone and Android. If you use it:</p>
+          <ul>
+            <li><strong>Sign-in:</strong> you sign in with your US phone number and a one-time code we send by SMS (through our SMS provider, Twilio). We keep your phone number, and the name and email you choose to add.</li>
+            <li><strong>Your bookings:</strong> the app shows bookings made with your verified phone number at salons that use Noble, for the last 12 months. Salons see the bookings you make, as they do on the web.</li>
+            <li><strong>Notifications:</strong> if you allow them, we keep a push token for your device and send booking confirmations and reminders through Apple, Google and Expo push services. You can turn them off in the app or in your phone&apos;s settings. While push works, we send SMS only as a fallback.</li>
+            <li><strong>Favorites:</strong> the salons and barbers you star.</li>
+            <li>We do not use advertising trackers in the app and do not sell your data.</li>
+            <li><strong>Deleting your account:</strong> in the app, Settings → Delete account, or as described at <Link href="/account/delete" className="text-accent-ink underline underline-offset-2 hover:text-accent-ink-hover">noblelink.app/account/delete</Link>. We delete your app account, devices, favorites and saved looks right away. Salons keep the records of your past visits, as business records, as described in section 6.</li>
+          </ul>
+        </Section>
+
+        <Section title="9. Your Rights">
           <p>Depending on your jurisdiction, you may have the right to:</p>
           <ul>
             <li>Access the personal data we hold about you.</li>
@@ -108,19 +120,19 @@ export default function PrivacyPolicy() {
           <p className="mt-2">To exercise these rights, contact {EMAIL}.</p>
         </Section>
 
-        <Section title="9. Security">
+        <Section title="10. Security">
           <p>We use industry-standard security measures including encrypted connections (HTTPS), row-level security in our database, and restricted access to production systems. No method of transmission over the internet is 100% secure.</p>
         </Section>
 
-        <Section title="10. Children's Privacy">
+        <Section title="11. Children's Privacy">
           <p>Our platform is not directed to children under 13. We do not knowingly collect personal information from children.</p>
         </Section>
 
-        <Section title="11. Changes to This Policy">
+        <Section title="12. Changes to This Policy">
           <p>We may update this Privacy Policy from time to time. We will notify account holders by email of material changes. Continued use of the platform after changes constitutes acceptance.</p>
         </Section>
 
-        <Section title="12. Contact Us">
+        <Section title="13. Contact Us">
           <p>For privacy-related questions or requests:</p>
           <p className="mt-2">
             <strong>{COMPANY}</strong><br />
