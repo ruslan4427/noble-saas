@@ -18,6 +18,10 @@ export interface AiLookChoice {
   cutCardText: string
   /** true = the client agreed to share it with the salon for this booking */
   attach: boolean
+  /** The client's current photo: sent with the look only when they share it (addendum A4). Memory only. */
+  original?: Blob
+  /** Approximate side view of the chosen look, if the client made one (addendum A5). */
+  sideImage?: string
 }
 
 const FOCUS = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring'
@@ -34,9 +38,9 @@ const T = {
     attached: 'Look attached', saved: 'AI look ready', remove: 'Remove', view: 'View',
     title: 'AI hairstyle preview', close: 'Close', back: 'Back', next: 'Continue',
     triesNotice: (n: number) => `You have ${n} tries.`, triesLeft: (n: number) => `${n} ${n === 1 ? 'try' : 'tries'} left`,
-    consentLead: 'To create a preview, we send your photo to our AI provider (Google) to draw a new hairstyle on it. We don\'t keep your photo: it is deleted as soon as the preview is made. We don\'t use it to identify you or to train AI. If you attach a preview to your booking, the salon can see it until 30 days after your appointment.',
+    consentLead: 'To create a preview, we send your photo to our AI provider (Google) to draw a new hairstyle on it. We don\'t keep your photo: it is deleted as soon as the preview is made, unless you choose to share it with the salon. We don\'t use it to identify you or to train AI. If you share a preview with the salon, they see it and your current photo until 30 days after your appointment.',
     policy: 'AI Photo Policy',
-    policyText: "We delete the photo you upload as soon as your preview is created; we never store it. Reference photos are deleted right away too. Previews you do not attach are deleted within 24 hours. If you attach a preview to a booking, we keep it so your barber can see it, and delete it 30 days after your appointment, or right away if the appointment is cancelled. We never use your photos to identify you, to build face templates or to train AI. The salon decided to offer this feature and is responsible for its use.",
+    policyText: "We delete the photo you upload as soon as your preview is created, unless you choose to share your look with the salon. Reference photos are deleted right away. Previews you do not share are deleted within 24 hours. If you share a look with the salon, we keep the preview, its side view if you made one, and your current photo (without location data) so your barber can see the work before your visit, and delete them 30 days after your appointment, or right away if the appointment is cancelled. We never use your photos to identify you, to build face templates or to train AI. The salon decided to offer this feature and is responsible for its use.",
     adult: 'I am 18 or older.', own: 'This is a photo of me.', processing: 'I agree to the processing described above.',
     photoTitle: 'Your photo', photoHint: 'Face the camera, good light, hair visible. No hat or sunglasses.',
     upload: 'Upload photo', takePhoto: 'Take a photo', choose: 'Choose from library', change: 'Change photo',
@@ -64,7 +68,8 @@ const T = {
     resultTitle: 'Your preview', demo: 'Demo preview (AI is not connected yet)',
     disclaimer: 'AI preview to help you talk with your barber. Your real result depends on your hair.',
     notYet: (w: number) => `With your current length this is what's possible today. For the full look, grow it about ${w} weeks.`,
-    cutCard: 'Cut card for your barber', save: 'Save to my phone', share: (s: string) => `Share this image with ${s} for my appointment`,
+    cutCard: 'Cut card for your barber', save: 'Save to my phone', share: (s: string) => `Share with ${s} for my appointment: they'll see my current photo and this look. Deleted 30 days after my visit or if I cancel.`,
+    sideBtn: 'See it from the side', sideMaking: 'Making the side view…', sideApprox: 'Side view is approximate: the side of your head is drawn by AI.', sideOnce: 'One side view per visit, for the look you pick.', front: 'Front', sideLbl: 'Side',
     attach: 'Attach to my booking', another: 'Try another', changeWay: 'Change the way I choose', done: 'Done',
     outOfTries: "That's 3 tries. Pick the one you like, or book without it.",
     err: {
@@ -83,9 +88,9 @@ const T = {
     attached: 'Look adjunto', saved: 'Look de IA listo', remove: 'Quitar', view: 'Ver',
     title: 'Vista previa de peinado con IA', close: 'Cerrar', back: 'Atrás', next: 'Continuar',
     triesNotice: (n: number) => `Tienes ${n} intentos.`, triesLeft: (n: number) => `${n} ${n === 1 ? 'intento' : 'intentos'} restantes`,
-    consentLead: 'Para crear la vista previa, enviamos tu foto a nuestro proveedor de IA (Google) para dibujar un nuevo peinado. No guardamos tu foto: se borra en cuanto se crea la vista previa. No la usamos para identificarte ni para entrenar IA. Si adjuntas una vista previa a tu cita, el salón podrá verla hasta 30 días después de tu cita.',
+    consentLead: 'Para crear la vista previa, enviamos tu foto a nuestro proveedor de IA (Google) para dibujar un nuevo peinado. No guardamos tu foto: se borra en cuanto se crea la vista previa, salvo que decidas compartirla con el salón. No la usamos para identificarte ni para entrenar IA. Si compartes una vista previa con el salón, verá la vista previa y tu foto actual hasta 30 días después de tu cita.',
     policy: 'Política de fotos con IA',
-    policyText: 'Borramos la foto que subes en cuanto se crea la vista previa; nunca la guardamos. Las fotos de referencia también se borran enseguida. Las vistas previas que no adjuntes se borran en 24 horas. Si adjuntas una a tu cita, la guardamos para que tu barbero la vea y la borramos 30 días después de la cita, o de inmediato si se cancela. Nunca usamos tus fotos para identificarte, crear plantillas faciales ni entrenar IA. El salón decidió ofrecer esta función y es responsable de su uso.',
+    policyText: 'Borramos la foto que subes en cuanto se crea la vista previa, salvo que decidas compartir tu look con el salón. Las fotos de referencia se borran enseguida. Las vistas previas que no compartas se borran en 24 horas. Si compartes un look con el salón, guardamos la vista previa, su vista lateral si la creaste y tu foto actual (sin datos de ubicación) para que tu barbero vea el trabajo antes de la visita, y los borramos 30 días después de la cita, o de inmediato si se cancela. Nunca usamos tus fotos para identificarte, crear plantillas faciales ni entrenar IA. El salón decidió ofrecer esta función y es responsable de su uso.',
     adult: 'Tengo 18 años o más.', own: 'Esta es una foto mía.', processing: 'Acepto el procesamiento descrito arriba.',
     photoTitle: 'Tu foto', photoHint: 'De frente, buena luz, cabello visible. Sin gorra ni gafas de sol.',
     upload: 'Subir foto', takePhoto: 'Tomar foto', choose: 'Elegir de la galería', change: 'Cambiar foto',
@@ -113,7 +118,8 @@ const T = {
     resultTitle: 'Tu vista previa', demo: 'Vista previa de demostración (la IA aún no está conectada)',
     disclaimer: 'Vista previa con IA para hablar con tu barbero. El resultado real depende de tu cabello.',
     notYet: (w: number) => `Con tu largo actual, esto es lo posible hoy. Para el look completo, deja crecer unas ${w} semanas.`,
-    cutCard: 'Ficha del corte para tu barbero', save: 'Guardar en mi teléfono', share: (s: string) => `Compartir esta imagen con ${s} para mi cita`,
+    cutCard: 'Ficha del corte para tu barbero', save: 'Guardar en mi teléfono', share: (s: string) => `Compartir con ${s} para mi cita: verá mi foto actual y este look. Se borra 30 días después de mi visita o si cancelo.`,
+    sideBtn: 'Verlo de lado', sideMaking: 'Creando la vista lateral…', sideApprox: 'La vista lateral es aproximada: la IA dibuja el lado de tu cabeza.', sideOnce: 'Una vista lateral por visita, para el look que elijas.', front: 'Frente', sideLbl: 'Lado',
     attach: 'Adjuntar a mi cita', another: 'Probar otro', changeWay: 'Cambiar cómo elijo', done: 'Listo',
     outOfTries: 'Ya usaste 3 intentos. Elige el que te guste o reserva sin él.',
     err: {
@@ -220,6 +226,8 @@ function AiLookSheet({ t, slug, salonName, lang, initial, onClose, onDone }: {
   const [refConsent, setRefConsent] = useState(false)
   const [words, setWords] = useState('')
   const [styleId, setStyleId] = useState<string | null>(null)
+  const [side, setSide] = useState<{ draftId: string; image: string } | null>(initial?.sideImage ? { draftId: initial.draftId, image: initial.sideImage } : null)
+  const [sideBusy, setSideBusy] = useState(false)
   const [card, setCard] = useState<CutCard | null>(null)
   const [cardId, setCardId] = useState<string | null>(null)
   const [note, setNote] = useState('')
@@ -317,6 +325,20 @@ function AiLookSheet({ t, slug, salonName, lang, initial, onClose, onDone }: {
       setError(errText(code))
       setStep(results.length ? 'result' : code === 'SESSION_EXPIRED' ? 'consent' : path === 'reference' ? 'ref' : path === 'words' ? 'confirm' : 'cards')
     } finally { setBusy(false) }
+  }
+
+  async function makeSide() {
+    if (!sessionId || !photo || !current || side) return
+    setSideBusy(true); setError(null)
+    const fd = new FormData()
+    fd.set('fields', JSON.stringify({ session_id: sessionId, draft_id: current.draftId }))
+    fd.set('photo', photo, 'photo.jpg')
+    try {
+      const r = await fetch('/api/ai-looks/side', { method: 'POST', body: fd })
+      const j = await r.json()
+      if (!r.ok) throw new Error(j.code ?? 'default')
+      setSide({ draftId: current.draftId, image: j.image })
+    } catch (e) { setError(errText((e as Error).message)) } finally { setSideBusy(false) }
   }
 
   const current = results[picked]
@@ -567,6 +589,18 @@ function AiLookSheet({ t, slug, salonName, lang, initial, onClose, onDone }: {
             ))}
           </div>
         )}
+        {side && side.draftId === current.draftId ? (
+          <figure className="mt-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={side.image} alt={t.sideLbl} className="aspect-[3/4] w-full rounded-card object-cover sm:w-1/2" />
+            <figcaption className="mt-1 text-xs text-ink-muted">{t.sideApprox}</figcaption>
+          </figure>
+        ) : !side && photo && sessionId ? (
+          <div className="mt-3">
+            <button type="button" disabled={sideBusy} onClick={makeSide} className={`${BTN_SECONDARY} w-full`}>{sideBusy ? t.sideMaking : t.sideBtn}</button>
+            <p className="mt-1 text-xs text-ink-muted">{t.sideOnce}</p>
+          </div>
+        ) : null}
         {current.styleImage && (
           <div className="mt-3 flex items-center gap-3 rounded-card border border-border p-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -588,12 +622,12 @@ function AiLookSheet({ t, slug, salonName, lang, initial, onClose, onDone }: {
         {errorBox}
       </div>
       <div className="flex flex-col gap-2 border-t border-border p-4">
-        <button type="button" disabled={!share || !sessionId} onClick={() => onDone({ sessionId: sessionId!, draftId: current.draftId, image: current.image, cutCardText: current.text, attach: true })} className={`${BTN_PRIMARY} w-full`}>{t.attach}</button>
+        <button type="button" disabled={!share || !sessionId} onClick={() => onDone({ sessionId: sessionId!, draftId: current.draftId, image: current.image, cutCardText: current.text, attach: true, original: photo ?? undefined, sideImage: side?.draftId === current.draftId ? side.image : undefined })} className={`${BTN_PRIMARY} w-full`}>{t.attach}</button>
         <div className="flex items-center justify-between">
           {triesLeft > 0 && photo
             ? <button type="button" onClick={() => setStep(path === 'reference' ? 'ref' : path === 'words' ? 'words' : 'cards')} className={LINK}>{t.another} ({t.triesLeft(triesLeft)})</button>
             : <span />}
-          <button type="button" onClick={() => onDone(sessionId ? { sessionId, draftId: current.draftId, image: current.image, cutCardText: current.text, attach: false } : null)} className={LINK}>{t.done}</button>
+          <button type="button" onClick={() => onDone(sessionId ? { sessionId, draftId: current.draftId, image: current.image, cutCardText: current.text, attach: false, sideImage: side?.draftId === current.draftId ? side.image : undefined } : null)} className={LINK}>{t.done}</button>
         </div>
         {triesLeft > 0 && photo && <button type="button" onClick={() => setStep('how')} className={`${LINK} self-start`}>{t.changeWay}</button>}
       </div>

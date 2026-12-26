@@ -150,3 +150,16 @@ export function hairNowLine(hair?: { texture: string; density: string; current_t
   if (!hair) return ''
   return `Client's hair now: ${hair.texture}, ${hair.density}, about ${hair.current_top_in} inches on top.\n`
 }
+
+/** Side view from one front photo (addendum A5). Image 1 = client's photo, image 2 = the chosen front
+ *  preview. Approximate by nature (the side of the head is not in the photo): the UI labels it so.
+ *  Stage 0 check: 3/3 synthetic cases kept the person and the cut, ~$0.05 and 12–19 s each. */
+export const SIDE_PROMPT = `Image 1 is the client's original photo. Image 2 is the SAME client after the new haircut, front view.
+Create a photorealistic side profile view (the client's left side, head turned 90 degrees) of exactly this
+person with exactly the haircut from image 2: same length on top, same fade or taper height, same
+neckline, same sideburns, same hair colour and texture. Show the side of the head, the ear and the back
+of the neck clearly, so a barber can see the fade and the neckline.
+Keep exactly the same person: face shape, nose, skin tone and texture, age, ethnicity, facial hair,
+clothing and the same lighting as image 2. Plain background similar to the original. Head and shoulders.
+Do not: change identity, make the person younger or older, smooth skin, add makeup, glasses, earrings,
+tattoos, text, logos or other people; do not change the haircut from image 2.`

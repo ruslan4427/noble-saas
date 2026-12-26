@@ -289,6 +289,34 @@ soft even light, plain dark t-shirt, relaxed neutral expression. Vertical 3:4. N
   }
 }
 
+export const SIDE_PROMPT = `Image 1 is the client's original photo. Image 2 is the SAME client after the new haircut, front view.
+Create a photorealistic side profile view (the client's left side, head turned 90 degrees) of exactly this
+person with exactly the haircut from image 2: same length on top, same fade or taper height, same
+neckline, same sideburns, same hair colour and texture. Show the side of the head, the ear and the back
+of the neck clearly, so a barber can see the fade and the neckline.
+Keep exactly the same person: face shape, nose, skin tone and texture, age, ethnicity, facial hair,
+clothing and the same lighting as image 2. Plain background similar to the original. Head and shoulders.
+Do not: change identity, make the person younger or older, smooth skin, add makeup, glasses, earrings,
+tattoos, text, logos or other people; do not change the haircut from image 2.`
+
+async function side(pairs) {
+  // pairs: "<origPhoto>=<frontResult>" ... → out/side-<time>/  (stage 0 A2 test: side view from one front photo)
+  const dir = path.join(HERE, 'out', 'side-' + new Date().toISOString().replace(/[:.]/g, '-')); fs.mkdirSync(dir, { recursive: true })
+  const rows = []
+  for (const [i, pair] of pairs.entries()) {
+    const [orig, front] = pair.split('=')
+    try {
+      const t0 = Date.now()
+      const { json, usd } = await interact({ model: IMAGE_MODEL, input: [{ type: 'text', text: SIDE_PROMPT }, img(orig), img(front)], response_format: { type: 'image', mime_type: 'image/jpeg' } })
+      const im = outputs(json, 'image')[0]
+      if (!im) throw new Error('no image')
+      fs.writeFileSync(path.join(dir, `side-${i + 1}.jpg`), Buffer.from(im.data, 'base64'))
+      rows.push({ i: i + 1, orig, front, ms: Date.now() - t0, usd }); console.log('side', i + 1, Date.now() - t0, 'ms', `$${usd.toFixed(3)}`)
+    } catch (e) { console.log('side', i + 1, 'error', String(e.message || e).slice(0, 200)) }
+  }
+  fs.writeFileSync(path.join(dir, 'results.json'), JSON.stringify(rows, null, 2))
+}
+
 async function run(ids) {
   const runDir = path.join(HERE, 'out', new Date().toISOString().replace(/[:.]/g, '-') + '-' + IMAGE_MODEL); fs.mkdirSync(runDir, { recursive: true })
   const rows = []
@@ -322,5 +350,6 @@ if (cmd === 'dry') await dry()
 else if (cmd === 'faces') await faces(Number(args[0] || 6))
 else if (cmd === 'refs') await refs()
 else if (cmd === 'art') await art(args)
+else if (cmd === 'side') await side(args)
 else if (cmd === 'run') await run(args)
 else console.log('usage: node spike.mjs dry | faces [N] | run [caseId...]')
