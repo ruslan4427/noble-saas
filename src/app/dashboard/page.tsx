@@ -79,7 +79,7 @@ const DT = {
       urlWarning: 'Changing this will break existing links shared with clients.',
       phone: 'Phone', address: 'Address',
       workingHours: 'Working hours', workingHoursSub: 'Sets the booking window for all staff. Changes apply to existing schedules.',
-      clientChanges: 'Client changes', clientChangesSub: 'Clients get a Manage booking link in their confirmation and reminder. Up to this many hours before the visit they can cancel or pick another time themselves; later, they are asked to call you.', hoursBefore: 'hours before the visit', anytime: 'Until the visit starts',
+      clientChanges: 'Client changes', clientChangesSub: 'Clients get a Manage booking link in their confirmation and reminder. They can cancel or pick another time themselves until the visit starts. Set hours only if you want changes to close earlier; after that, they are asked to call you.', anytimeHint: '0 = clients can change any time before the visit', hoursBefore: 'hours before the visit', anytime: 'Until the visit starts',
       opensAt: 'Opens at', closesAt: 'Closes at',
       managerProfile: 'Manager profile', yourName: 'Your name',
       socialMedia: 'Social media', socialSub: 'Links appear on your booking page so clients can follow you.',
@@ -142,7 +142,7 @@ const DT = {
       urlWarning: 'Cambiar esto romperá los enlaces existentes compartidos con los clientes.',
       phone: 'Teléfono', address: 'Dirección',
       workingHours: 'Horario de trabajo', workingHoursSub: 'Define la ventana de reservas para todo el personal.',
-      clientChanges: 'Cambios del cliente', clientChangesSub: 'Los clientes reciben un enlace para gestionar su reserva. Hasta estas horas antes de la cita pueden cancelarla o cambiarla; después se les pide que llamen.', hoursBefore: 'horas antes de la cita', anytime: 'Hasta que empiece la cita',
+      clientChanges: 'Cambios del cliente', clientChangesSub: 'Los clientes reciben un enlace para gestionar su reserva. Pueden cancelarla o cambiarla hasta que empiece la cita. Elige horas solo si quieres cerrar los cambios antes; después se les pide que llamen.', anytimeHint: '0 = los clientes pueden cambiar en cualquier momento antes de la cita', hoursBefore: 'horas antes de la cita', anytime: 'Hasta que empiece la cita',
       opensAt: 'Abre a las', closesAt: 'Cierra a las',
       managerProfile: 'Perfil del manager', yourName: 'Tu nombre',
       socialMedia: 'Redes sociales', socialSub: 'Los enlaces aparecen en tu página de reservas.',
@@ -816,6 +816,7 @@ export default function Dashboard() {
                   </select>
                   {settingsCancelWindow !== 0 && <span>{t.settings.hoursBefore}</span>}
                 </label>
+                <p className="text-ink-muted text-xs">{t.settings.anytimeHint}</p>
               </div>
             )}
 

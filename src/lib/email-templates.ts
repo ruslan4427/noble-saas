@@ -5,6 +5,7 @@
 // Every value from the database goes through escapeHtml. Each message also has a plain-text part.
 import { escapeHtml } from '@/lib/html'
 import { toAmPm } from '@/lib/time'
+import { displayPhone } from './phone-display'
 
 const C = {
   bg: '#f4f5f6', surface: '#ffffff', border: '#e3e5e8', ink: '#16181b', ink2: '#4b5058', muted: '#5f656e',
@@ -152,7 +153,7 @@ export function clientCancelled(v: Visit & { clientName: string; by: 'client' | 
 }
 
 interface OwnerVisit extends Visit { clientName: string; clientPhone: string }
-const ownerRows = (v: OwnerVisit): Row[] => [['Client', v.clientName], ['Phone', v.clientPhone || '—'], ...visitRows({ ...v, address: null })]
+const ownerRows = (v: OwnerVisit): Row[] => [['Client', v.clientName], ['Phone', v.clientPhone && v.clientPhone !== '—' ? displayPhone(v.clientPhone) : '—'], ...visitRows({ ...v, address: null })]
 const DASH = `${SITE}/dashboard`
 
 export function ownerNewBooking(v: OwnerVisit): Email {

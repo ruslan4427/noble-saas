@@ -4,12 +4,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import { toAmPm, salonNow } from '@/lib/time'
+import { displayPhone, telHref } from '@/lib/phone-display'
 
 interface View {
   salon: { name: string; slug: string; phone: string | null; address: string | null }
   barber: string; service: string; date: string; time: string; duration_min: number; price_cents: number
   status: string; active: boolean; can_change: boolean; window_hours: number; client_first_name: string
-  org_id: string; master_id: string; tz?: string
+  org_id: string; master_id: string; tz?: string; changes_close_at?: string; started?: boolean
 }
 type Mode = 'view' | 'confirm-cancel' | 'pick' | 'confirm-move'
 type Done = null | 'cancelled' | 'moved'
@@ -85,7 +86,7 @@ export default function ManageClient({ token }: { token: string }) {
 
   const priceLabel = view.price_cents ? `$${Math.round(view.price_cents / 100)}` : null
   const phone = view.salon.phone
-  const call = phone ? <a href={`tel:${phone.replace(/[^\d+]/g, '')}`} className={`${SECONDARY} w-full sm:w-auto`}>Call {phone}</a> : null
+  const call = phone ? <a href={telHref(phone)} className={`${SECONDARY} w-full sm:w-auto`}>Call {displayPhone(phone)}</a> : null
 
   return (
     <Shell salon={view.salon.name}>
@@ -116,8 +117,15 @@ export default function ManageClient({ token }: { token: string }) {
 
       {view.active && !view.can_change && (
         <div className={`${CARD} mt-4 p-5`}>
-          <p className="text-sm text-ink font-medium">Changes online close {view.window_hours} {view.window_hours === 1 ? 'hour' : 'hours'} before the visit.</p>
-          <p className="text-sm text-ink-muted mt-1">{phone ? 'To cancel or move it now, call the salon.' : 'To cancel or move it now, contact the salon.'}</p>
+          {view.started || view.window_hours === 0 ? (
+            <p className="text-sm text-ink font-medium">This visit has started or passed, so it can’t be changed online.</p>
+          ) : (
+            <>
+              <p className="text-sm text-ink font-medium">{closedAt(view) ? `Online changes closed at ${closedAt(view)}.` : 'Online changes are closed.'}</p>
+              <p className="text-sm text-ink-muted mt-1">This salon closes them {view.window_hours} {view.window_hours === 1 ? 'hour' : 'hours'} before the visit.</p>
+            </>
+          )}
+          <p className="text-sm text-ink-muted mt-1">{phone ? 'To cancel or move it, call the salon.' : 'To cancel or move it, contact the salon.'}</p>
           {call && <div className="mt-4">{call}</div>}
         </div>
       )}
@@ -180,6 +188,15 @@ export default function ManageClient({ token }: { token: string }) {
   )
 }
 
+/** "11:00 AM" in the salon's time zone; adds the day when it was not the visit day. */
+function closedAt(v: View): string | null {
+  if (!v.changes_close_at) return null
+  const at = new Date(v.changes_close_at); if (Number.isNaN(at.getTime())) return null
+  const tz = v.tz || 'America/New_York'
+  const time = at.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: tz })
+  const ymd = at.toLocaleDateString('en-CA', { timeZone: tz })
+  return ymd === v.date ? time : `${time} on ${at.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: tz })}`
+}
 function Shell({ children, salon }: { children: React.ReactNode; salon?: string }) {
   return (
     <main className="mx-auto max-w-lg px-4 py-6 sm:py-10">

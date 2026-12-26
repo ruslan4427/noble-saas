@@ -31,7 +31,7 @@ describe('manage token', () => {
     expect(canChange(start, 0, start + 1)).toBe(false)
   })
   it('window is clamped to 0–48, default 2', () => {
-    expect(clampWindow(-3)).toBe(0); expect(clampWindow(100)).toBe(48); expect(clampWindow('x')).toBe(2); expect(clampWindow(6)).toBe(6)
+    expect(clampWindow(-3)).toBe(0); expect(clampWindow(100)).toBe(48); expect(clampWindow('x')).toBe(0); expect(clampWindow(null)).toBe(0); expect(clampWindow(undefined)).toBe(0); expect(clampWindow(6)).toBe(6)
   })
   it('lookup: malformed tokens never reach the database; expired and unknown → null', async () => {
     expect(await bookingIdForToken('short')).toBeNull()

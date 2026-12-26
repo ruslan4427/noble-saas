@@ -30,6 +30,9 @@ export interface ManageView {
   master_id: string
   /** salon timezone: the reschedule strip starts at the salon's today */
   tz: string
+  changes_close_at: string
+  /** the visit has started (or passed): no changes at all, only "call the salon" */
+  started: boolean
 }
 
 interface Row { id: string; org_id: string; master_id: string; client_name: string; client_phone: string | null; client_email: string | null; service_name: string; price_cents: number | null; date: string; time_slot: string; start_time: string | null; duration_min: number | null; status: string }
@@ -64,6 +67,8 @@ export async function loadManaged(token: string, nowMs = Date.now()): Promise<Ma
       active, can_change: active && canChange(startMs, window, nowMs), window_hours: window,
       client_first_name: (row.client_name || '').trim().split(/\s+/)[0] ?? '',
       org_id: row.org_id, master_id: row.master_id, tz,
+      changes_close_at: new Date(startMs - window * 3_600_000).toISOString(),
+      started: nowMs > startMs,
     },
   }
 }
