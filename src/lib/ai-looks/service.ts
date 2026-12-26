@@ -6,6 +6,7 @@ import { supabaseAdmin as db } from '@/lib/supabase-server'
 import { limitKey } from '@/lib/rate-limit'
 import { AI_CONSENT_VERSION, AI_LIMITS, aiFeatureOn, globalBudgetUsd, orgAiOn, subscriptionAllows, unlimitedSalon } from './config'
 import type { StoredCutCard } from './types'
+import { readComment, stripJpegMetadata, withComment } from './jpeg'
 
 export const DEVICE_COOKIE = 'nb_ai_dev'
 const DRAFTS = 'ai-drafts'
@@ -123,9 +124,11 @@ export async function recordUsage(orgId: string, costUsd: number): Promise<void>
 export async function saveDraft(sessionId: string, image: Buffer, card: StoredCutCard): Promise<string> {
   const id = randomUUID()
   const base = `${sessionId}/${id}`
-  const up = await db.storage.from(DRAFTS).upload(`${base}.jpg`, image, { contentType: 'image/jpeg' })
+  // The cut card rides inside the JPEG (the bucket accepts image/jpeg only; see jpeg.ts withComment).
+  const tagged = withComment(image, JSON.stringify(card))
+  if (!tagged) throw new Error('draft_not_jpeg')
+  const up = await db.storage.from(DRAFTS).upload(`${base}.jpg`, tagged, { contentType: 'image/jpeg' })
   if (up.error) throw new Error('draft_upload_failed')
-  await db.storage.from(DRAFTS).upload(`${base}.json`, Buffer.from(JSON.stringify(card)), { contentType: 'application/json' })
   return id
 }
 
@@ -134,7 +137,9 @@ const sideKey = (sessionId: string, draftId: string) => `${sessionId}/${draftId}
 /** The front preview of a draft, for the side view (addendum A5). */
 export async function draftImage(sessionId: string, draftId: string): Promise<Buffer | null> {
   const r = await db.storage.from(DRAFTS).download(`${sessionId}/${draftId}.jpg`)
-  return r.error || !r.data ? null : Buffer.from(await r.data.arrayBuffer())
+  if (r.error || !r.data) return null
+  const b = Buffer.from(await r.data.arrayBuffer())
+  return stripJpegMetadata(b) ?? b
 }
 
 /** One side view per client session: the existing one for this draft, 'other' if used on another draft. */
@@ -165,16 +170,17 @@ export async function attachDraft(session: AiSession, draftId: string, bookingId
   if (booking.org_id !== session.org_id || booking.status === 'cancelled') return 'forbidden'
   if (booking.created_at && new Date(booking.created_at) < new Date(session.created_at)) return 'forbidden'
 
-  const base = `${session.id}/${draftId}`
-  const [img, meta] = await Promise.all([
-    db.storage.from(DRAFTS).download(`${base}.jpg`),
-    db.storage.from(DRAFTS).download(`${base}.json`),
-  ])
-  if (img.error || !img.data || meta.error || !meta.data) return 'not_found'
-  const stored = JSON.parse(await meta.data.text()) as StoredCutCard
+  const img = await db.storage.from(DRAFTS).download(`${session.id}/${draftId}.jpg`)
+  if (img.error || !img.data) return 'not_found'
+  const raw = Buffer.from(await img.data.arrayBuffer())
+  const cardText = readComment(raw)
+  let stored: StoredCutCard
+  try { stored = JSON.parse(cardText ?? '') as StoredCutCard } catch { return 'not_found' }
+  const clean = stripJpegMetadata(raw)
+  if (!clean) return 'failed'
 
   const path = `${session.org_id}/${bookingId}.jpg`
-  const up = await db.storage.from(LOOKS).upload(path, Buffer.from(await img.data.arrayBuffer()), { contentType: 'image/jpeg', upsert: false })
+  const up = await db.storage.from(LOOKS).upload(path, clean, { contentType: 'image/jpeg', upsert: false })
   if (up.error) return 'exists'
   const deleteAfter = addDays(booking.date, AI_LIMITS.keepAfterVisitDays)
   const ins = await db.from('ai_looks').insert({ org_id: session.org_id, booking_id: bookingId, storage_path: path,

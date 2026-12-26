@@ -23,3 +23,15 @@ describe('stripJpegMetadata', () => {
     expect(stripJpegMetadata(Buffer.from([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x40]))).toBeNull()
   })
 })
+
+describe('cut card inside the draft JPEG', () => {
+  it('round-trips and is removed by stripJpegMetadata', async () => {
+    const { withComment, readComment, stripJpegMetadata } = await import('./jpeg')
+    const j = Buffer.from([0xff, 0xd8, 0xff, 0xdb, 0x00, 0x03, 0x01, 0xff, 0xda, 0x00, 0x02, 0x07, 0xff, 0xd9])
+    const tagged = withComment(j, '{"a":"ü"}')!
+    expect(readComment(tagged)).toBe('{"a":"ü"}')
+    expect(readComment(j)).toBeNull()
+    expect(readComment(stripJpegMetadata(tagged)!)).toBeNull()
+    expect(withComment(Buffer.from('png'), 'x')).toBeNull()
+  })
+})
