@@ -38,12 +38,28 @@ FTC Act §5 (do what we say), COPPA (no under-13 use).
 | Data | Where | Kept for | Who can see |
 |---|---|---|---|
 | Original photo | Server memory only → vendor API | Duration of the request (vendor: per its terms; ZDR = not kept) | Nobody at Noble |
+| Original photo, **only if the client shares the look** (addendum A4) | Private bucket `ai-looks`, `{org}/{booking}-original.jpg`, re-encoded in the browser and stripped of all JPEG metadata (EXIF/GPS) on the server | Same as the shared look: **30 days after the visit**, at once if cancelled, or when the owner deletes the look (one button removes all files) | Owner of that salon (10-minute signed links) |
+| Side view of the chosen look (addendum A5, approximate, max 1 per client) | Draft in `ai-drafts` (24 h); if shared, `ai-looks/{org}/{booking}-side.jpg` | Same as the draft / the shared look | Client; owner if shared |
 | Reference photos (path A, often other people) | Server memory only → interpreter + image model | Duration of the request; never stored or logged; no identification | Nobody at Noble |
 | Draft results (not chosen) | Private bucket `ai-drafts` | **24 hours**, then the cron job deletes them (or sooner, when the session ends with a booking) | The client's session only (unguessable ID) |
 | Result saved by the client to the phone | The client's device only | The client decides | The client |
 | Chosen result (only if attached) | Private bucket `ai-looks` + row `ai_looks` | Until **30 days after the visit date** (P4); at once if the booking is cancelled or the owner/client asks | Owner of that salon |
 | Consent record | Table `ai_consents` | 3 years (proof of consent), **without any image** | Server only |
 | Usage counters | `rate_limits`, `ai_usage` | Counters only; keys are hashes | Server only |
+
+## Addendum A4 (2026-12-26): we now store a face photo, with consent — higher risk
+When a client shares a look with the salon, the barber sees **now / wants** side by side, so we store
+the client's current photo next to the preview. Before this, no client photo was ever stored.
+- It happens only after an explicit, separate choice on the result screen ("Share with {salon}…: they'll
+  see my current photo and this look. Deleted 30 days after my visit or if I cancel."), recorded in
+  `ai_consents` (kind `share`, version `2026-12-26.1`). Without sharing, nothing changes: the photo is
+  never stored.
+- Stored photo: ≤1024 px, no metadata, private bucket, signed links only, same retention and deletion
+  as the look. Not used for identification, templates or training.
+- **Risk is higher** than before: a stored face photo of a named booking client is more sensitive
+  under BIPA (IL), CUBI (TX), WA My Health My Data and CCPA "sensitive personal information", even
+  though we do no face geometry. **The lawyer must review this flow and texts before real salons
+  use it** (add to the open questions below).
 
 ## Retention schedule (public text, draft)
 "We delete the photo you upload as soon as your preview is created; we never store it.
@@ -88,3 +104,4 @@ Noble is the processor for the salon; the lawyer decides who is the "private ent
 5. Is the vendor's processing (with ZDR) a "disclosure" that needs separate consent? (We already name the vendor.)
 6. Do we need an arbitration clause or other wording changes in `/legal/terms` and `/legal/privacy`?
 7. Insurance: does our current cover (if any) include privacy claims?
+8. Addendum A4: is storing the client's current photo (only when they share the look with the salon, 30 days after the visit) acceptable with the share checkbox as consent? Does it change the answers to 1–3 (BIPA written release, retention policy publisher)?

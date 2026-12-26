@@ -10,6 +10,7 @@ import { POST as session } from './session/route'
 import { POST as interpret } from './interpret/route'
 import { POST as generate } from './generate/route'
 import { POST as attach } from './attach/route'
+import { POST as side } from './side/route'
 import { GET as status } from './status/route'
 import { GET as ownerGet, POST as ownerPost } from './owner/route'
 import { GET as lookGet, DELETE as lookDelete } from './look/[bookingId]/route'
@@ -19,7 +20,7 @@ const post = (body: BodyInit) => new NextRequest('http://x', { method: 'POST', b
 beforeEach(() => { delete process.env.AI_LOOKS_ENABLED })
 
 describe('AI_LOOKS_ENABLED off', () => {
-  for (const [name, handler] of [['session', session], ['interpret', interpret], ['generate', generate], ['attach', attach]] as const) {
+  for (const [name, handler] of [['session', session], ['interpret', interpret], ['generate', generate], ['attach', attach], ['side', side]] as const) {
     it(`${name}: 404 before parsing, for empty, invalid and valid-looking bodies`, async () => {
       for (const body of ['', 'not json', JSON.stringify({ slug: 'x', consent: { adult: true, own_photo: true, processing: true } })]) {
         const res = await handler(post(body))

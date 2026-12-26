@@ -29,3 +29,21 @@ describe('attachAiLook', () => {
     expect(await attachAiLook(choice, 'b-1', off)).toBe(false)
   })
 })
+
+describe('attachAiLook with the current photo', () => {
+  it('sends multipart with fields + original when the client shares', async () => {
+    const f = vi.fn(async () => new Response('{"ok":true}', { status: 200 })) as unknown as typeof fetch
+    const original = new Blob([new Uint8Array([0xff, 0xd8, 0xff])], { type: 'image/jpeg' })
+    expect(await attachAiLook({ sessionId: 's-1', draftId: 'd-1', attach: true, original }, 'b-1', f)).toBe(true)
+    const [, init] = (f as unknown as ReturnType<typeof vi.fn>).mock.calls[0] as [string, RequestInit]
+    const fd = init.body as FormData
+    expect(JSON.parse(String(fd.get('fields')))).toEqual({ session_id: 's-1', draft_id: 'd-1', booking_id: 'b-1', share_consent: true })
+    expect(fd.get('original')).toBeInstanceOf(Blob)
+  })
+  it('never sends the photo without share consent', async () => {
+    const f = vi.fn() as unknown as typeof fetch
+    const original = new Blob([new Uint8Array([1])], { type: 'image/jpeg' })
+    expect(await attachAiLook({ sessionId: 's', draftId: 'd', attach: false, original }, 'b', f)).toBe(false)
+    expect(f).not.toHaveBeenCalled()
+  })
+})

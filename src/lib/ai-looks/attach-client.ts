@@ -6,6 +6,8 @@ export interface AttachChoice {
   sessionId: string
   draftId: string
   attach: boolean
+  /** Client's current photo (JPEG, re-encoded in the browser). Sent only together with share consent. */
+  original?: Blob
 }
 
 export async function attachAiLook(
@@ -15,16 +17,15 @@ export async function attachAiLook(
 ): Promise<boolean> {
   if (!choice?.attach || typeof bookingId !== 'string' || !bookingId) return false
   try {
-    const res = await fetcher('/api/ai-looks/attach', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        session_id: choice.sessionId,
-        draft_id: choice.draftId,
-        booking_id: bookingId,
-        share_consent: true,
-      }),
-    })
+    const fields = { session_id: choice.sessionId, draft_id: choice.draftId, booking_id: bookingId, share_consent: true }
+    let init: RequestInit
+    if (choice.original) {
+      const fd = new FormData()
+      fd.set('fields', JSON.stringify(fields))
+      fd.set('original', choice.original, 'original.jpg')
+      init = { method: 'POST', body: fd }
+    } else init = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fields) }
+    const res = await fetcher('/api/ai-looks/attach', init)
     return res.ok
   } catch {
     return false

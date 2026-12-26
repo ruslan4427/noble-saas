@@ -18,7 +18,7 @@ export async function GET(req: NextRequest, { params }: Ctx) {
   if (!auth.ok) return auth.response
   const look = await lookForBooking(bookingId)
   if (!look) return fail(404, 'NOT_FOUND')
-  return NextResponse.json({ url: look.url, cut_card_text: cutCardText(look.stored), path: look.stored.path, created_at: look.created_at, delete_after: look.delete_after })
+  return NextResponse.json({ url: look.url, original_url: look.original_url, side_url: look.side_url, cut_card_text: cutCardText(look.stored), path: look.stored.path, created_at: look.created_at, delete_after: look.delete_after })
 }
 
 export async function DELETE(req: NextRequest, { params }: Ctx) {

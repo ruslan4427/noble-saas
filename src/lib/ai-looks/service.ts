@@ -1,5 +1,6 @@
 // Spec 003 · server-side data access for the AI consultant. Service role only.
-// Photos never pass through here except as the generated draft (bucket ai-drafts, ≤24h).
+// Photos never pass through here except as the generated draft (bucket ai-drafts, ≤24h) and, only when
+// the client shares the look with the salon, their current photo next to it (addendum A4, privacy.md).
 import { randomUUID } from 'crypto'
 import { supabaseAdmin as db } from '@/lib/supabase-server'
 import { limitKey } from '@/lib/rate-limit'
@@ -106,8 +107,37 @@ export async function saveDraft(sessionId: string, image: Buffer, card: StoredCu
   return id
 }
 
-/** Attach a draft to a booking made in this session (spec flow step 7). */
-export async function attachDraft(session: AiSession, draftId: string, bookingId: string): Promise<'ok' | 'not_found' | 'forbidden' | 'exists' | 'failed'> {
+const sideKey = (sessionId: string, draftId: string) => `${sessionId}/${draftId}-side.jpg`
+
+/** The front preview of a draft, for the side view (addendum A5). */
+export async function draftImage(sessionId: string, draftId: string): Promise<Buffer | null> {
+  const r = await db.storage.from(DRAFTS).download(`${sessionId}/${draftId}.jpg`)
+  return r.error || !r.data ? null : Buffer.from(await r.data.arrayBuffer())
+}
+
+/** One side view per client session: the existing one for this draft, 'other' if used on another draft. */
+export async function sideDraftState(sessionId: string, draftId: string): Promise<'none' | 'this' | 'other'> {
+  const { data } = await db.storage.from(DRAFTS).list(sessionId, { limit: 100 })
+  const sides = (data ?? []).map((f) => f.name).filter((n) => n.endsWith('-side.jpg'))
+  if (sides.includes(`${draftId}-side.jpg`)) return 'this'
+  return sides.length ? 'other' : 'none'
+}
+
+export async function saveSideDraft(sessionId: string, draftId: string, image: Buffer): Promise<void> {
+  const up = await db.storage.from(DRAFTS).upload(sideKey(sessionId, draftId), image, { contentType: 'image/jpeg', upsert: false })
+  if (up.error) throw new Error('side_upload_failed')
+}
+
+/** Files of a shared look sit next to each other: {org}/{booking}.jpg, -original.jpg, -side.jpg. */
+export const lookFiles = (storagePath: string) => {
+  const base = storagePath.replace(/\.jpg$/, '')
+  return { look: storagePath, original: `${base}-original.jpg`, side: `${base}-side.jpg` }
+}
+const allLookFiles = (storagePath: string) => Object.values(lookFiles(storagePath))
+
+/** Attach a draft to a booking made in this session (spec flow step 7). With `original` (the client's
+ *  current photo, already stripped of metadata) the barber sees "now" next to "wants" (addendum A4). */
+export async function attachDraft(session: AiSession, draftId: string, bookingId: string, original?: Buffer): Promise<'ok' | 'not_found' | 'forbidden' | 'exists' | 'failed'> {
   const { data: booking } = await db.from('bookings').select('id, org_id, date, status, created_at').eq('id', bookingId).maybeSingle()
   if (!booking) return 'not_found'
   if (booking.org_id !== session.org_id || booking.status === 'cancelled') return 'forbidden'
@@ -128,6 +158,10 @@ export async function attachDraft(session: AiSession, draftId: string, bookingId
   const ins = await db.from('ai_looks').insert({ org_id: session.org_id, booking_id: bookingId, storage_path: path,
     path_kind: stored.path, cut_card: stored, delete_after: deleteAfter })
   if (ins.error) { await db.storage.from(LOOKS).remove([path]); return ins.error.code === '23505' ? 'exists' : 'failed' }
+  const files = lookFiles(path)
+  if (original) await db.storage.from(LOOKS).upload(files.original, original, { contentType: 'image/jpeg', upsert: true })
+  const side = await db.storage.from(DRAFTS).download(sideKey(session.id, draftId))
+  if (!side.error && side.data) await db.storage.from(LOOKS).upload(files.side, Buffer.from(await side.data.arrayBuffer()), { contentType: 'image/jpeg', upsert: true })
   await db.from('ai_consents').insert({ session_id: session.id, org_id: session.org_id, kind: 'share', version: AI_CONSENT_VERSION, ip_hash: session.ip_hash })
   await removeSessionDrafts(session.id)
   return 'ok'
@@ -167,7 +201,7 @@ export async function cleanup(now = new Date()): Promise<{ skipped?: true; draft
   const doomed = [...(expired.data ?? []), ...(looks.data ?? []).filter((l) => cancelledSet.has(l.booking_id))]
   const unique = [...new Map(doomed.map((l) => [l.id, l])).values()]
   if (unique.length) {
-    await db.storage.from(LOOKS).remove(unique.map((l) => l.storage_path))
+    await db.storage.from(LOOKS).remove(unique.flatMap((l) => allLookFiles(l.storage_path)))
     await db.from('ai_looks').delete().in('id', unique.map((l) => l.id))
     res.looks = unique.length
   }
@@ -212,18 +246,30 @@ export async function setOwnerAi(orgId: string, enabled: boolean, acceptVersion:
   return error ? 'failed' : 'ok'
 }
 
-export async function lookForBooking(bookingId: string): Promise<{ url: string; stored: StoredCutCard; created_at: string; delete_after: string } | null> {
+export interface LookView { url: string; original_url: string | null; side_url: string | null; stored: StoredCutCard; created_at: string; delete_after: string }
+
+export async function lookForBooking(bookingId: string): Promise<LookView | null> {
   const { data } = await db.from('ai_looks').select('storage_path, cut_card, created_at, delete_after').eq('booking_id', bookingId).maybeSingle()
   if (!data) return null
-  const signed = await db.storage.from(LOOKS).createSignedUrl(data.storage_path, 600)
-  if (signed.error || !signed.data) return null
-  return { url: signed.data.signedUrl, stored: data.cut_card as StoredCutCard, created_at: data.created_at, delete_after: data.delete_after }
+  const files = lookFiles(data.storage_path)
+  const dir = files.look.slice(0, files.look.lastIndexOf('/'))
+  const name = (p: string) => p.slice(p.lastIndexOf('/') + 1)
+  const listed = await db.storage.from(LOOKS).list(dir, { limit: 10, search: name(files.look).replace(/\.jpg$/, '') })
+  const present = new Set((listed.data ?? []).map((f) => f.name))
+  const sign = async (p: string) => {
+    if (p !== files.look && !present.has(name(p))) return null
+    const s = await db.storage.from(LOOKS).createSignedUrl(p, 600)
+    return s.error || !s.data ? null : s.data.signedUrl
+  }
+  const [url, original_url, side_url] = await Promise.all([sign(files.look), sign(files.original), sign(files.side)])
+  if (!url) return null
+  return { url, original_url, side_url, stored: data.cut_card as StoredCutCard, created_at: data.created_at, delete_after: data.delete_after }
 }
 
 export async function deleteLookForBooking(bookingId: string): Promise<boolean> {
   const { data } = await db.from('ai_looks').select('id, storage_path').eq('booking_id', bookingId).maybeSingle()
   if (!data) return false
-  await db.storage.from(LOOKS).remove([data.storage_path])
+  await db.storage.from(LOOKS).remove(allLookFiles(data.storage_path))
   await db.from('ai_looks').delete().eq('id', data.id)
   return true
 }
