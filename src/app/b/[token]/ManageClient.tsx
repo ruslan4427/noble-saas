@@ -3,13 +3,13 @@
 // and service. Every action is confirmed first; the server re-checks everything.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { toAmPm } from '@/lib/time'
+import { toAmPm, salonNow } from '@/lib/time'
 
 interface View {
   salon: { name: string; slug: string; phone: string | null; address: string | null }
   barber: string; service: string; date: string; time: string; duration_min: number; price_cents: number
   status: string; active: boolean; can_change: boolean; window_hours: number; client_first_name: string
-  org_id: string; master_id: string
+  org_id: string; master_id: string; tz?: string
 }
 type Mode = 'view' | 'confirm-cancel' | 'pick' | 'confirm-move'
 type Done = null | 'cancelled' | 'moved'
@@ -24,9 +24,10 @@ const CARD = 'rounded-card border border-border bg-surface'
 const longDate = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })
 const shortDay = (d: string) => new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })
 const dayNum = (d: string) => Number(d.slice(8, 10))
-function nextDays(n: number): string[] {
-  const out: string[] = []; const now = new Date()
-  for (let i = 0; i < n; i++) { const x = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i); out.push(`${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`) }
+/** 14 days from the salon's today (not the browser's): YYYY-MM-DD strings. */
+function nextDays(n: number, todayYmd: string): string[] {
+  const [y, m, d] = todayYmd.split('-').map(Number); const out: string[] = []
+  for (let i = 0; i < n; i++) { const x = new Date(Date.UTC(y, m - 1, d + i)); out.push(x.toISOString().slice(0, 10)) }
   return out
 }
 
@@ -40,7 +41,8 @@ export default function ManageClient({ token }: { token: string }) {
   const [day, setDay] = useState<string | null>(null)
   const [slots, setSlots] = useState<{ time: string; available: boolean }[] | null>(null)
   const [time, setTime] = useState<string | null>(null)
-  const days = useMemo(() => nextDays(14), [])
+  const today = view ? salonNow(view.tz).ymd : salonNow().ymd
+  const days = useMemo(() => nextDays(14, today), [today])
 
   useEffect(() => {
     let alive = true

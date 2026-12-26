@@ -28,6 +28,8 @@ export interface ManageView {
   /** for the reschedule picker (/api/availability); both are public on the salon page anyway */
   org_id: string
   master_id: string
+  /** salon timezone: the reschedule strip starts at the salon's today */
+  tz: string
 }
 
 interface Row { id: string; org_id: string; master_id: string; client_name: string; client_phone: string | null; client_email: string | null; service_name: string; price_cents: number | null; date: string; time_slot: string; start_time: string | null; duration_min: number | null; status: string }
@@ -61,7 +63,7 @@ export async function loadManaged(token: string, nowMs = Date.now()): Promise<Ma
       duration_min: row.duration_min ?? 30, price_cents: row.price_cents ?? 0, status: row.status,
       active, can_change: active && canChange(startMs, window, nowMs), window_hours: window,
       client_first_name: (row.client_name || '').trim().split(/\s+/)[0] ?? '',
-      org_id: row.org_id, master_id: row.master_id,
+      org_id: row.org_id, master_id: row.master_id, tz,
     },
   }
 }

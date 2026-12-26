@@ -22,7 +22,7 @@ export async function GET(req: NextRequest) {
 
   const dow = new Date(date + 'T12:00:00Z').getDay()
 
-  const [schedRes, bookedRes, blockRes, vacRes] = await Promise.all([
+  const [schedRes, bookedRes, blockRes, vacRes, orgRes] = await Promise.all([
     supabaseAdmin
       .from('staff_schedule')
       .select('is_day_off,work_start,work_end,break_start,break_end')
@@ -52,6 +52,8 @@ export async function GET(req: NextRequest) {
       .lte('date_from', date)
       .gte('date_to',   date)
       .limit(1),
+
+    supabaseAdmin.from('organizations').select('timezone').eq('id', orgId).maybeSingle(),
   ])
 
   if (vacRes.data && vacRes.data.length > 0) {
@@ -81,6 +83,7 @@ export async function GET(req: NextRequest) {
     duration,
     blocks,
     staffId,
+    orgRes.data?.timezone,
   )
 
   return NextResponse.json({ slots }, {

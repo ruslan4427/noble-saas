@@ -1,3 +1,4 @@
+import { salonNow } from '@/lib/time'
 import type { DaySchedule } from '@/types'
 
 export interface Slot { time: string; available: boolean }
@@ -83,6 +84,8 @@ export function buildSlots(
   serviceDuration: number,
   blocks:          CalendarBlock[],
   staffId:         string,
+  /** salon timezone: "today" and past times are judged on the salon's clock, not the server's (UTC) */
+  tz?:             string | null,
 ): Slot[] {
   if (schedule?.is_day_off) return []
 
@@ -96,10 +99,11 @@ export function buildSlots(
   const bsMin = validBreak ? rawBsMin : null
   const beMin = validBreak ? rawBeMin : null
 
-  const now     = new Date()
-  const isToday = date.toDateString() === now.toDateString()
-  const cutoff  = isToday ? now.getHours() * 60 + now.getMinutes() : -1
+  const now     = salonNow(tz)
   const ds      = toDateStr(date)
+  if (ds < now.ymd) return []
+  const isToday = ds === now.ymd
+  const cutoff  = isToday ? now.minutes : -1
 
   const slots: Slot[] = []
   for (let min = wsMin; min + serviceDuration <= weMin; min += 30) {
