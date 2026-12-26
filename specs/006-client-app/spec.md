@@ -1,7 +1,7 @@
 # Spec 006 · Noble client app ("My salons")
 
-Status: **draft, waiting for Ruslan's "yes"** (direction approved 2026-12-26 via the Office; no code before the spec
-is approved). Class L.
+Status: **approved by Ruslan 2026-12-26** (via the Office). Expo/React Native; push replaces SMS and SMS is the fallback;
+the same Apple Developer account as Lexora. Other defaults: open-questions.md. Class L.
 
 ## Problem
 A client who books through a salon's Instagram link gets an email/SMS and a `/b/<token>` link. They have no place
@@ -40,8 +40,8 @@ from the Instagram bio again, and every reminder is an SMS we pay for.
 5. **Push reminders instead of SMS.**
    - When the app has push permission for this account, the 2-hour reminder goes as a push, not an SMS. Email stays.
    - If push is off, or the token is invalid, the SMS goes as today, under today's consent rules.
-   - Confirmations and changes also come as push. SMS for them is then skipped only if the client chose
-     "Notifications in the app only" (default: app + SMS until the first push is delivered).
+   - Confirmations and changes also come as push. Once the client has an enabled push device, SMS is sent only
+     when the push fails or the device is gone (Ruslan's decision).
 6. **Favorites.** Star a salon or a barber; favorites are shown first.
 7. **Saved AI looks (spec 003).**
    - A look that the client attached to a booking is saved to their account only if they tick "Save to my Noble
@@ -63,7 +63,7 @@ from the Instagram bio again, and every reminder is an SMS we pay for.
 - Server routes `/api/client/*` use the service role. They return bookings where `client_phone` equals the
   **verified** phone of the signed-in account (`auth.users.phone` with `phone_confirmed_at` set).
 - History limit: only bookings created in the last **12 months**. This limits what a new owner of a recycled number
-  can see. (Open question: 6 or 12 months.)
+  can see.
 - Each booking shows what the client already received in their own messages: no notes added by the salon, no other
   clients' data.
 - A booking made in the app stores `client_account_id`. A booking made on the web is matched by phone only after an
@@ -77,7 +77,7 @@ from the Instagram bio again, and every reminder is an SMS we pay for.
 - Reviews.
 - Barber app (stage 3).
 - Loyalty programmes.
-- Booking for another person (open question).
+- Booking for another person (later).
 
 ## Stage 2 (outline): catalog
 - A salon opts in under Settings → "Show my salon in the Noble app" (default off).

@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS public.client_accounts (
   phone text NOT NULL UNIQUE CHECK (phone ~ '^\+1\d{10}$'),
   name text CHECK (name IS NULL OR char_length(name) <= 80),
   email text CHECK (email IS NULL OR char_length(email) <= 254),
-  notify_sms_too boolean NOT NULL DEFAULT true,
+  notify_sms_too boolean NOT NULL DEFAULT false,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 

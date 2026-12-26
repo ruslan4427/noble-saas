@@ -68,7 +68,8 @@ his apps (open question).
 - **SMS pumping / toll fraud is the main OTP risk.**
   - Allow +1 numbers only.
   - Rate limit per phone (3 per hour) and per IP/device (10 per hour), using our `rate_limit_hit`.
-  - Turn on Twilio Verify Fraud Guard if Verify is used (verify).
+  - Decision: OTP over plain Twilio SMS, not Verify. It is about $0.012 per OTP against about $0.058; the numbers
+    are in open-questions.md.
   - Watch the cost metric in spec.md.
 
 ## 6. Push
@@ -121,7 +122,7 @@ his apps (open question).
 | Google Play developer account | $25 once | new identity verification can take days |
 | Expo EAS | free tier: a limited number of builds per month and an OTA update quota (verify numbers); paid Production plan if we outgrow it | start free |
 | Expo push | free | |
-| SMS OTP | about $0.01–0.05 per OTP via Twilio: plain SMS is cheaper, Verify costs more but includes fraud tools (verify) | one OTP per sign-in, sessions last long |
+| SMS OTP | plain Twilio SMS ≈ $0.012 per OTP (Verify would be ≈ $0.058) | one OTP per sign-in, sessions last long |
 | SMS saved | each push reminder replaces one SMS (about $0.01 with carrier fees, verify) | metric in spec.md |
 | Universal-link hosting | none (Vercel route handlers) | |
 
