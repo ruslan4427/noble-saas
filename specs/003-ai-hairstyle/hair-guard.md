@@ -33,6 +33,26 @@ and a thick-hair reference (path A).
 | Calibration | The comparison alone missed the stubble on the bald top; the zone analysis alone was noisy on temples. Final rule = comparison OR bare top/crown gained hair (temples left to the comparison); reference dropped on thin/receding/bare tops. Checked on the bald baseline pair: caught. |
 | Stopped | Gemini answered **HTTP 402 "prepayment credits are depleted"** before the final rule could be re-run end to end. |
 
-Spent $0.87 of the $1.50 limit (incl. $0.08 for the two new card illustrations). Still to do once credits are back
-(≈ $0.50): re-run `hair-guard run` with the final rule; target 0 added-hair results and fewer false rejections on
-the thin top.
+Spent $0.87 of the $1.50 limit (incl. $0.08 for the two new card illustrations).
+
+## Re-run with the final rule (2026-12-26, new key: project noble-saas-feedback)
+Models checked on the new key: `gemini-nano-banana-3` and `gemini-3.1-flash-lite` are listed and answer
+(`gemini-2.5-flash-lite` is not used anywhere). Spent $0.30 of the $0.50 limit.
+
+| Case | Result (final rule) | Person's look at the image |
+|---|---|---|
+| bald · words, bald · thick reference | not feasible, no generation, try refunded | — |
+| receding · words | shown | hairline and temples unchanged |
+| receding · thick reference (reference dropped) | shown | hairline unchanged |
+| thin · words | attempt 1 rejected (top + temples filled), attempt 2 shown | 1: hair really added; 2: still thin, same hairline |
+| thin · thick reference (reference dropped) | shown on attempt 1 | same hairline, slightly smoother styling |
+| buzz · words | shown | unchanged coverage |
+| buzz · thick reference | provider timeout at 38 s (in the app: try refunded) | — |
+
+**Shown results with added hair: 0.** Rejections in this run: 1, and it was real.
+Calibration of the final rule on the saved images from both runs, with a person's labels: 5 of 5 labelled pairs
+agree (2 fine thin-top results now pass: these were v1's false rejections; 3 with added hair are caught,
+including the stubble on the bald top). 2 pairs labelled "unclear" by the person are rejected (strict side).
+**False rejections on the thin top: 0 of 4 known-good images** (v1 rejected all of them).
+Dropping the thick-hair reference on a thin or receding top worked: both reference cases passed on the first try.
+Open: one image timeout in 8 generations; small sample (4 synthetic people), re-check on real use.
