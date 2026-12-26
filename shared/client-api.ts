@@ -1,0 +1,58 @@
+// Spec 006 · the contract between the Noble client app and /api/client/*. Pure TypeScript + zod: no Next.js,
+// no Node, no secrets. Imported by the web (via @shared/*) and by the Expo app in mobile/ (Metro watchFolders).
+import { z } from 'zod'
+
+/** Stage 1 accepts US/Canada numbers only (+1 and 10 digits). */
+export const CLIENT_PHONE_RE = /^\+1\d{10}$/
+/** Past bookings older than this are not shown (a recycled number must not reveal much). */
+export const HISTORY_MONTHS = 12
+
+export const MePatch = z.object({
+  name: z.string().trim().min(1).max(80).optional(),
+  email: z.string().trim().email().max(254).nullable().optional(),
+}).strict()
+export type MePatch = z.infer<typeof MePatch>
+
+export const BookingAction = z.discriminatedUnion('action', [
+  z.object({ action: z.literal('cancel') }),
+  z.object({
+    action: z.literal('reschedule'),
+    date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+    time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),
+  }),
+])
+export type BookingAction = z.infer<typeof BookingAction>
+
+export interface ClientMe {
+  id: string
+  phone: string
+  name: string | null
+  email: string | null
+}
+
+/** One booking as the app shows it. Only what the client already got in their own messages. */
+export interface ClientBooking {
+  id: string
+  salon: { name: string; slug: string; phone: string | null; address: string | null }
+  barber: string
+  service: string
+  date: string
+  time: string
+  duration_min: number
+  price_cents: number
+  status: string
+  active: boolean
+  can_change: boolean
+  started: boolean
+  window_hours: number
+  changes_close_at: string
+  tz: string
+  org_id: string
+  master_id: string
+}
+
+export interface ClientBookingsResponse { upcoming: ClientBooking[]; past: ClientBooking[] }
+
+export type ClientErrorCode =
+  | 'UNAVAILABLE' | 'UNAUTHORIZED' | 'PHONE_NOT_VERIFIED' | 'PHONE_NOT_SUPPORTED' | 'NOT_FOUND'
+  | 'INVALID_DATA' | 'NOT_ACTIVE' | 'TOO_LATE' | 'SLOT_OCCUPIED' | 'TOO_MANY' | 'SERVER_ERROR'

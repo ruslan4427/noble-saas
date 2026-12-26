@@ -1,6 +1,7 @@
--- Spec 006 · client accounts for the Noble app. DRAFT — not to be run before the spec is approved and stage 1a
--- starts. Ruslan runs it by hand in the Supabase SQL Editor, steps 0 → 1 → 2. Adds new tables only, plus one
--- nullable column on bookings; changes no existing data.
+-- Spec 006 · client accounts for the Noble app (stage 1a). Not run by the agent: Ruslan runs it by hand in the
+-- Supabase SQL Editor, steps 0 → 1 → 2. Adds new tables, one private bucket and one nullable column on bookings;
+-- changes no existing data. Safe before or after the code: /api/client/* stays 404 until this has run AND
+-- CLIENT_APP_ENABLED=true is set in Vercel (separate "yes").
 
 -- ══ STEP 0 — read-only (expected: 0 rows) ══
 SELECT tablename FROM pg_tables WHERE schemaname = 'public'
