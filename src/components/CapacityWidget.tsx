@@ -55,7 +55,7 @@ function StatCard({ label, value, sub }: { label: string; value: string; sub?: s
   )
 }
 
-export default function CapacityWidget({ orgId }: { orgId: string }) {
+export default function CapacityWidget({ orgId, refreshKey = 0 }: { orgId: string; refreshKey?: number }) {
   const [data, setData] = useState<CapacityData | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(false)
@@ -65,9 +65,9 @@ export default function CapacityWidget({ orgId }: { orgId: string }) {
     const today = new Date().toLocaleDateString('en-CA') // 'YYYY-MM-DD' local
     fetch(`/api/analytics/capacity?org_id=${orgId}&today=${today}`, { cache: 'no-store' })
       .then(r => { if (!r.ok) throw new Error(); return r.json() })
-      .then(d => { setData(d); setLoading(false) })
+      .then(d => { setData(d); setError(false); setLoading(false) })
       .catch(() => { setError(true); setLoading(false) })
-  }, [orgId])
+  }, [orgId, refreshKey]) // refreshKey: live dashboard reload (the spinner only shows on the first load)
 
   if (loading) return (
     <div className="bg-surface border border-border rounded-card p-8 flex items-center justify-center">

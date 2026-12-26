@@ -10,6 +10,8 @@ import CapacityWidget from '@/components/CapacityWidget'
 import BookingCalendar from '@/components/BookingCalendar'
 import StaffSchedule from '@/components/StaffSchedule'
 import RecentBookings from '@/components/RecentBookings'
+import { useBookingsLive, type LiveRow } from '@/lib/bookings-live'
+import { toAmPm } from '@/lib/time'
 import CalendarBlocks from '@/components/CalendarBlocks'
 import TimePicker from '@/components/TimePicker'
 import { TAB_LIST, tab as tabClass, SEG_TRACK, seg, CHIP, BTN_PRIMARY, BTN_SECONDARY, BTN_MD, BTN_SM } from '@/components/ui'
@@ -82,6 +84,7 @@ const DT = {
       save: 'Save all settings', saving: 'Saving...',
       subscription: 'Subscription', plan: 'Plan', status: 'Status', manageBilling: 'Manage billing →',
       toastSaved: 'Settings saved!', toastCopied: 'Link copied!',
+      newBooking: 'New booking', newBookings: 'new bookings',
       urlTaken: 'This URL is already taken.',
     },
     upload: { upload: 'Upload photo', uploading: 'Uploading...', remove: 'Remove', hint: 'JPG, PNG, WebP · max 2MB' },
@@ -143,6 +146,7 @@ const DT = {
       save: 'Guardar ajustes', saving: 'Guardando...',
       subscription: 'Suscripción', plan: 'Plan', status: 'Estado', manageBilling: 'Gestionar facturación →',
       toastSaved: '¡Ajustes guardados!', toastCopied: '¡Enlace copiado!',
+      newBooking: 'Nueva reserva', newBookings: 'reservas nuevas',
       urlTaken: 'Esta URL ya está en uso.',
     },
     upload: { upload: 'Subir foto', uploading: 'Subiendo...', remove: 'Eliminar', hint: 'JPG, PNG, WebP · máx 2MB' },
@@ -161,8 +165,8 @@ interface Org {
 interface Staff { id: string; name: string; role: string; is_active: boolean; avatar_url?: string | null }
 interface Service { id: string; name: string; price_cents: number; duration_min: number; is_active: boolean }
 
-function Toast({ message, onClose }: { message: string; onClose: () => void }) {
-  useEffect(() => { const t = setTimeout(onClose, 2500); return () => clearTimeout(t) }, [onClose])
+function Toast({ message, onClose, ms = 2500 }: { message: string; onClose: () => void; ms?: number }) {
+  useEffect(() => { const t = setTimeout(onClose, ms); return () => clearTimeout(t) }, [onClose, ms, message])
   return (
     <div role="status" className="fixed bottom-6 left-1/2 -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0 z-50 bg-surface-inverse text-ink-inverse text-sm font-medium px-4 py-3 rounded-card shadow-overlay flex items-center gap-2.5 animate-fade-in">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="text-success-on-inverse" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
@@ -284,6 +288,7 @@ export default function Dashboard() {
   const [staffTab, setStaffTab] = useState<StaffTab>('members')
   const [calendarTab, setCalendarTab] = useState<CalendarTab>('bookings')
   const [toast, setToast] = useState<string | null>(null)
+  const [toastMs, setToastMs] = useState(2500)
   const [hasCopiedLink, setHasCopiedLink] = useState(false)
   const router = useRouter()
   const supabase = createClient()
@@ -353,7 +358,26 @@ export default function Dashboard() {
     load()
   }, [])
 
-  const showToast = useCallback((msg: string) => setToast(msg), [])
+
+  // Live dashboard (spec 004): new, cancelled and moved bookings appear without a reload.
+  const [bookingsVersion, setBookingsVersion] = useState(0)
+  const [freshIds, setFreshIds] = useState<ReadonlySet<string>>(new Set())
+  const onLive = useCallback(({ added }: { added: LiveRow[] }) => {
+    setBookingsVersion(v => v + 1)
+    if (!added.length) return
+    const first = added[0]
+    const when = `${new Date(first.date + 'T00:00:00').toLocaleDateString(lang === 'es' ? 'es-US' : 'en-US', { weekday: 'short', month: 'short', day: 'numeric' })}, ${toAmPm(first.time_slot)}`
+    setToastMs(6000)
+    setToast(added.length === 1 ? `${t.settings.newBooking}: ${first.client_name}, ${when}` : `${added.length} ${t.settings.newBookings}`)
+    setFreshIds(new Set(added.map(r => r.id)))
+  }, [lang, t])
+  useEffect(() => {
+    if (!freshIds.size) return
+    const id = setTimeout(() => setFreshIds(new Set()), 8000)
+    return () => clearTimeout(id)
+  }, [freshIds])
+  useBookingsLive(org?.id, onLive)
+  const showToast = useCallback((msg: string) => { setToastMs(2500); setToast(msg) }, [])
 
   async function handleCopy() {
     try { await navigator.clipboard.writeText(bookingUrl); localStorage.setItem(COPIED_LINK_KEY, '1'); setHasCopiedLink(true); showToast(t.settings.toastCopied) }
@@ -483,7 +507,7 @@ export default function Dashboard() {
 
   return (
     <main className="min-h-screen bg-bg text-ink">
-      {toast && <Toast message={toast} onClose={() => setToast(null)} />}
+      {toast && <Toast message={toast} ms={toastMs} onClose={() => setToast(null)} />}
       <TrialBanner />
 
       <nav className="flex items-center justify-between px-6 py-3 border-b border-border sticky top-0 bg-surface/95 backdrop-blur z-40">
@@ -536,9 +560,9 @@ export default function Dashboard() {
                 </div>
               ))}
             </div>
-            {org && <RecentBookings orgId={org.id} staff={staff} />}
+            {org && <RecentBookings orgId={org.id} staff={staff} refreshKey={bookingsVersion} highlightIds={freshIds} />}
             {org && ['pro', 'business'].includes(org.plan_id) ? (
-              <CapacityWidget orgId={org.id} />
+              <CapacityWidget orgId={org.id} refreshKey={bookingsVersion} />
             ) : (
               <div className="bg-surface border border-border rounded-card p-6 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
@@ -584,7 +608,7 @@ export default function Dashboard() {
                 </button>
               ))}
             </div>
-            {calendarTab === 'bookings' && <BookingCalendar orgId={org.id} orgTimezone={org.timezone || 'America/New_York'} staff={staff} orgWorkStart={org.work_start || '09:00'} orgWorkEnd={org.work_end || '19:00'} />}
+            {calendarTab === 'bookings' && <BookingCalendar orgId={org.id} orgTimezone={org.timezone || 'America/New_York'} staff={staff} orgWorkStart={org.work_start || '09:00'} orgWorkEnd={org.work_end || '19:00'} refreshKey={bookingsVersion} />}
             {calendarTab === 'blocks' && <CalendarBlocks orgId={org.id} staff={staff} />}
           </div>
         )}

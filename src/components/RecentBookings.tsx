@@ -27,6 +27,10 @@ interface Staff {
 interface Props {
   orgId: string
   staff: Staff[]
+  /** Bumped by the live dashboard (useBookingsLive): reload quietly, without the spinner. */
+  refreshKey?: number
+  /** Bookings that just arrived live: highlighted for a few seconds. */
+  highlightIds?: ReadonlySet<string>
 }
 
 // ── Status config ──────────────────────────────────────────────────────────
@@ -87,8 +91,9 @@ const LookMark = () => (
   </svg>
 )
 
-function BookingRow({ booking, staffMap, staffIndex, onStatusChange, hasLook = false }: {
+function BookingRow({ booking, staffMap, staffIndex, onStatusChange, hasLook = false, isNew = false }: {
   hasLook?: boolean
+  isNew?: boolean
   booking: Booking
   staffMap: Map<string, string>
   staffIndex: Map<string, number>
@@ -120,7 +125,7 @@ function BookingRow({ booking, staffMap, staffIndex, onStatusChange, hasLook = f
   }
 
   return (
-    <div className="border-b border-border last:border-0">
+    <div className={`border-b border-border last:border-0 transition-colors duration-700 ${isNew ? 'bg-accent-soft' : ''}`} data-new={isNew || undefined}>
       <button
         onClick={() => setExpanded(v => !v)}
         className="w-full px-5 py-3 flex items-center gap-3 hover:bg-surface-hover transition text-left"
@@ -225,7 +230,7 @@ function BookingRow({ booking, staffMap, staffIndex, onStatusChange, hasLook = f
 }
 
 // ── Main Component ─────────────────────────────────────────────────────────
-export default function RecentBookings({ orgId, staff }: Props) {
+export default function RecentBookings({ orgId, staff, refreshKey = 0, highlightIds }: Props) {
   const [bookings, setBookings] = useState<Booking[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useState<'upcoming' | 'recent'>('upcoming')
@@ -236,8 +241,8 @@ export default function RecentBookings({ orgId, staff }: Props) {
   const staffMap = new Map(staff.map(s => [s.id, s.name]))
   const staffIndex = new Map(staff.map((s, i) => [s.id, i]))
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async (quiet = false) => {
+    if (!quiet) setLoading(true)
     const today = new Date().toISOString().split('T')[0]
     let query = supabase
       .from('bookings').select('*').eq('org_id', orgId)
@@ -258,6 +263,12 @@ export default function RecentBookings({ orgId, staff }: Props) {
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load() }, [load])
+  useEffect(() => {
+    if (!refreshKey) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void load(true)
+    aiLookIds(orgId).then(setLookIds)
+  }, [refreshKey]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function handleStatusChange(bookingId: string, newStatus: string) {
     // Optimistic update
@@ -325,7 +336,7 @@ export default function RecentBookings({ orgId, staff }: Props) {
                 <p className="text-ink-muted text-xs font-semibold uppercase tracking-[0.08em]">Today</p>
               </div>
               {todayBookings.map(b => (
-                <BookingRow key={b.id} booking={b} staffMap={staffMap} staffIndex={staffIndex} onStatusChange={handleStatusChange} hasLook={lookIds.has(b.id)} />
+                <BookingRow key={b.id} booking={b} staffMap={staffMap} staffIndex={staffIndex} onStatusChange={handleStatusChange} hasLook={lookIds.has(b.id)} isNew={highlightIds?.has(b.id) ?? false} />
               ))}
             </>
           )}
@@ -337,7 +348,7 @@ export default function RecentBookings({ orgId, staff }: Props) {
                 </div>
               )}
               {otherBookings.map(b => (
-                <BookingRow key={b.id} booking={b} staffMap={staffMap} staffIndex={staffIndex} onStatusChange={handleStatusChange} hasLook={lookIds.has(b.id)} />
+                <BookingRow key={b.id} booking={b} staffMap={staffMap} staffIndex={staffIndex} onStatusChange={handleStatusChange} hasLook={lookIds.has(b.id)} isNew={highlightIds?.has(b.id) ?? false} />
               ))}
             </>
           )}
