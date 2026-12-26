@@ -2,7 +2,8 @@
 import { SEG_TRACK, seg } from '@/components/ui'
 import { AiLookPanel } from '@/components/AiLookPanel'
 import { toAmPm } from '@/lib/time'
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
+import { readParam, writeParams, isYmd, isId } from '@/lib/url-state'
 import { createClient } from '@/lib/supabase'
 import { STATUS_STYLE, ACTION_STYLE, STAFF_COLORS } from '@/components/status'
 
@@ -292,6 +293,31 @@ export default function BookingCalendar({ orgId, orgTimezone, staff, orgWorkStar
   }, [orgId, filterStaff, rangeStart.toISOString(), rangeEnd.toISOString()])
 
   useEffect(() => { fetchBookings() }, [fetchBookings])
+
+  // State in the URL: ?view=day&date=YYYY-MM-DD&barber=<id>&booking=<id>. Read once, then mirrored.
+  const urlReady = useRef(false)
+  useEffect(() => {
+    const v = readParam('view'), d = readParam('date'), b = readParam('barber'), bk = readParam('booking')
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (v === 'day' || v === 'week') setView(v)
+    if (isYmd(d)) { const [y, m, dd] = d.split('-').map(Number); setCurrentDate(new Date(y, m - 1, dd)) }
+    if (isId(b) && staff.some(s => s.id === b)) setFilterStaff(b)
+    /* eslint-enable react-hooks/set-state-in-effect */
+    // An open booking from a link: load it directly (RLS: only this owner's bookings), else drop it.
+    if (isId(bk)) {
+      void supabase.from('bookings').select('*').eq('id', bk).eq('org_id', orgId).maybeSingle().then(({ data }) => {
+        if (!data) { writeParams({ booking: null }); return }
+        setSelectedBooking(data as Booking)
+        if (!isYmd(d)) { const [y, m, dd] = String(data.date).split('-').map(Number); setCurrentDate(new Date(y, m - 1, dd)) }
+      })
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!urlReady.current) { urlReady.current = true; return } // first pass: let the restore above land
+    const ymd = `${currentDate.getFullYear()}-${String(currentDate.getMonth() + 1).padStart(2, '0')}-${String(currentDate.getDate()).padStart(2, '0')}`
+    const isTodayDate = currentDate.toDateString() === new Date().toDateString()
+    writeParams({ view: view === 'week' ? null : view, date: isTodayDate ? null : ymd, barber: filterStaff === 'all' ? null : filterStaff, booking: selectedBooking?.id ?? null })
+  }, [view, currentDate, filterStaff, selectedBooking])
   // Live dashboard: reload quietly when bookings change elsewhere (keeps the open view and selection).
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (refreshKey) void fetchBookings(true) }, [refreshKey]) // eslint-disable-line react-hooks/exhaustive-deps
