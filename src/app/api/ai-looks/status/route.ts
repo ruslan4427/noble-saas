@@ -12,5 +12,5 @@ export async function GET(req: NextRequest) {
   if (!slug || slug.length > 80) return NextResponse.json({ available: false })
   const a = await availability({ slug })
   // Barber settings (addendum A3): tries per client and which gallery styles to show (null = all).
-  return NextResponse.json({ available: a.ok, tries_per_client: a.ok ? a.org.tries : AI_LIMITS.triesPerClient, card_ids: a.ok ? a.org.cards : null })
+  return NextResponse.json({ available: a.ok, tries_per_client: a.ok ? a.org.tries : AI_LIMITS.triesPerClient, card_ids: a.ok ? a.org.cards : null, unlimited: a.ok && !!a.org.unlimited })
 }

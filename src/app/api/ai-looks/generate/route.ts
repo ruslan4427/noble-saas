@@ -2,7 +2,7 @@ import { aiFeatureOn } from '@/lib/ai-looks/config'
 import { NextRequest, NextResponse } from 'next/server'
 import { GenerateFields, CutCardSchema } from '@/lib/ai-looks/schema'
 import { availability, getSession, triesToday, reserveTry, refundTry, recordUsage, saveDraft, IP_TRIES_PER_DAY } from '@/lib/ai-looks/service'
-import { AI_LIMITS } from '@/lib/ai-looks/config'
+import { AI_LIMITS, UNLIMITED_TRIES } from '@/lib/ai-looks/config'
 import { cardById } from '@/lib/ai-looks/cards'
 import { buildImagePrompt, cleanNote, cutCardText, stripNames } from '@/lib/ai-looks/prompts'
 import { getProvider, ProviderError } from '@/lib/ai-looks/provider'
@@ -50,12 +50,16 @@ export async function POST(req: NextRequest) {
   const avail = await availability({ id: session.org_id })
   if (!avail.ok) return unavailable()
 
-  const today = await triesToday(session)
-  if (today.device >= AI_LIMITS.triesPerDevicePerDay || today.ip >= IP_TRIES_PER_DAY) return fail(429, 'DAILY_LIMIT', { tries_left: 0 })
+  // Test salons (AI_UNLIMITED_SLUGS): no per-client or per-device/IP limits; the global budget still applies.
+  const unlimited = !!avail.org.unlimited
+  if (!unlimited) {
+    const today = await triesToday(session)
+    if (today.device >= AI_LIMITS.triesPerDevicePerDay || today.ip >= IP_TRIES_PER_DAY) return fail(429, 'DAILY_LIMIT', { tries_left: 0 })
+  }
   if (f.path === 'examples' && avail.org.cards && !avail.org.cards.includes(f.card_id)) return fail(400, 'INVALID_DATA')
-  const reserved = await reserveTry(session, avail.org.tries)
+  const reserved = await reserveTry(session, avail.org.tries, unlimited)
   if (reserved === null) return fail(429, 'TRIES_USED', { tries_left: 0 })
-  const triesLeft = avail.org.tries - reserved
+  const triesLeft = unlimited ? UNLIMITED_TRIES : avail.org.tries - reserved
 
   const provider = getProvider()
   const photoBuf = Buffer.from(await photo.arrayBuffer())
@@ -137,6 +141,7 @@ export async function POST(req: NextRequest) {
       cut_card_text: cutCardText(stored),
       tries_left: triesLeft,
       verdict: feas.verdict,
+      unlimited,
       reasons: feas.reasons,
     })
   } catch (e) {

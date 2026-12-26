@@ -33,6 +33,15 @@ export function aiFeatureOn(env: Env = process.env): boolean {
   return env.AI_LOOKS_ENABLED === 'true'
 }
 
+/** Test salons with no per-client, per-device/IP or salon monthly limits (AI_UNLIMITED_SLUGS="chop-chop,…").
+ *  The global Noble budget and the kill switch still apply. */
+export function unlimitedSalon(slug: string | null | undefined, env: Env = process.env): boolean {
+  if (!slug) return false
+  return (env.AI_UNLIMITED_SLUGS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).includes(slug.toLowerCase())
+}
+/** What the UI and the session report as tries left in test mode. */
+export const UNLIMITED_TRIES = 99
+
 export function globalBudgetUsd(env: Env = process.env): number {
   const v = Number(env.AI_MONTHLY_BUDGET_USD)
   return Number.isFinite(v) && v >= 0 ? v : AI_LIMITS.globalMonthlyBudgetUsd

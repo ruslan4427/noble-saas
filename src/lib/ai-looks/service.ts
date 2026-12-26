@@ -4,7 +4,7 @@
 import { randomUUID } from 'crypto'
 import { supabaseAdmin as db } from '@/lib/supabase-server'
 import { limitKey } from '@/lib/rate-limit'
-import { AI_CONSENT_VERSION, AI_LIMITS, aiFeatureOn, globalBudgetUsd, orgAiOn, subscriptionAllows } from './config'
+import { AI_CONSENT_VERSION, AI_LIMITS, aiFeatureOn, globalBudgetUsd, orgAiOn, subscriptionAllows, unlimitedSalon } from './config'
 import type { StoredCutCard } from './types'
 
 export const DEVICE_COOKIE = 'nb_ai_dev'
@@ -13,7 +13,7 @@ const LOOKS = 'ai-looks'
 
 export type Unavailable = 'feature_off' | 'not_found' | 'salon_off' | 'plan' | 'salon_cap' | 'budget'
 
-export interface AiOrg { id: string; name: string; tries: number; cards: string[] | null }
+export interface AiOrg { id: string; name: string; tries: number; cards: string[] | null; /** test salon (AI_UNLIMITED_SLUGS) */ unlimited?: boolean }
 
 /** Barber settings (addendum A3). Columns come from ai_looks_settings.sql; before it runs → defaults. */
 export interface AiPrefs { tries: number; cards: string[] | null; ready: boolean }
@@ -44,25 +44,26 @@ export const ipHash = (ip: string) => limitKey('ai:ip', ip)
 export async function availability(by: { slug: string } | { id: string }, env = process.env): Promise<{ ok: true; org: AiOrg } | { ok: false; reason: Unavailable }> {
   if (!aiFeatureOn(env)) return { ok: false, reason: 'feature_off' }
   const q = db.from('organizations')
-    .select('id, name, sub_status, trial_ends_at, ai_looks_enabled, ai_terms_version, ai_terms_accepted_at')
+    .select('id, name, slug, sub_status, trial_ends_at, ai_looks_enabled, ai_terms_version, ai_terms_accepted_at')
   const { data: org, error } = await ('slug' in by ? q.eq('slug', by.slug) : q.eq('id', by.id)).maybeSingle()
   if (error || !org) return { ok: false, reason: 'not_found' }
   if (!orgAiOn(org)) return { ok: false, reason: 'salon_off' }
   if (!subscriptionAllows(org)) return { ok: false, reason: 'plan' }
-  const caps = await capsLeft(org.id, env)
+  const unlimited = unlimitedSalon(org.slug, env)
+  const caps = await capsLeft(org.id, env, unlimited)
   if (!caps.ok) return { ok: false, reason: caps.reason }
   const prefs = await orgPrefs(org.id)
-  return { ok: true, org: { id: org.id, name: org.name, tries: prefs.tries, cards: prefs.cards } }
+  return { ok: true, org: { id: org.id, name: org.name, tries: prefs.tries, cards: prefs.cards, unlimited } }
 }
 
 /** Salon monthly cap and the global Noble budget (P2). */
-export async function capsLeft(orgId: string, env = process.env): Promise<{ ok: true } | { ok: false; reason: 'salon_cap' | 'budget' }> {
+export async function capsLeft(orgId: string, env = process.env, unlimited = false): Promise<{ ok: true } | { ok: false; reason: 'salon_cap' | 'budget' }> {
   const month = monthStart()
   const { data, error } = await db.from('ai_usage').select('org_id, generations, cost_cents').eq('month', month)
   if (error) return { ok: false, reason: 'budget' }
   const rows = (data ?? []) as { org_id: string; generations: number; cost_cents: number }[]
   const mine = rows.find((r) => r.org_id === orgId)
-  if ((mine?.generations ?? 0) >= AI_LIMITS.perSalonPerMonth) return { ok: false, reason: 'salon_cap' }
+  if (!unlimited && (mine?.generations ?? 0) >= AI_LIMITS.perSalonPerMonth) return { ok: false, reason: 'salon_cap' }
   const spentUsd = rows.reduce((s, r) => s + Number(r.cost_cents || 0), 0) / 100
   if (spentUsd + AI_LIMITS.estCostPerImageUsd > globalBudgetUsd(env)) return { ok: false, reason: 'budget' }
   return { ok: true }
@@ -100,9 +101,9 @@ export async function triesToday(session: AiSession): Promise<{ device: number; 
 export const IP_TRIES_PER_DAY = AI_LIMITS.triesPerDevicePerDay * 3
 
 /** Reserve one try (optimistic: only if nobody else took it). Returns the new count or null. */
-export async function reserveTry(session: AiSession, limit: number = AI_LIMITS.triesPerClient): Promise<number | null> {
+export async function reserveTry(session: AiSession, limit: number = AI_LIMITS.triesPerClient, unlimited = false): Promise<number | null> {
   const next = session.tries_used + 1
-  if (next > Math.min(limit, AI_LIMITS.triesPerClient)) return null
+  if (!unlimited && next > Math.min(limit, AI_LIMITS.triesPerClient)) return null
   const { data } = await db.from('ai_sessions').update({ tries_used: next }).eq('id', session.id).eq('tries_used', session.tries_used).select('tries_used')
   return data && data.length ? next : null
 }
