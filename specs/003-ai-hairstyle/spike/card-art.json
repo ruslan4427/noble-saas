@@ -80,6 +80,16 @@
    "id": "burst-fade-curls",
    "who": "man in his 20s, light brown skin, curly dark hair",
    "hair": "burst fade curving around the ear down to skin, curly top about 2 inches, line-up"
+  },
+  {
+   "id": "shaved-head-clean",
+   "who": "man in his 40s, medium-dark brown skin, clean-shaven face",
+   "hair": "clean, smoothly shaved head (bald by choice), even skin-close all over, neat natural neckline, no hair on top"
+  },
+  {
+   "id": "shaved-head-beard",
+   "who": "man in his 30s, light olive skin, full dark beard about 1 inch",
+   "hair": "smoothly shaved head, no hair on top or sides; full beard with a sharp line-up on the cheeks and a clean neckline"
   }
  ],
  "styles": [

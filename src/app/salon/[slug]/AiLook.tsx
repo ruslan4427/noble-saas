@@ -8,6 +8,7 @@ import { cardById, cardsFor } from '@/lib/ai-looks/cards'
 import { FADE_EXPLAINERS, STYLE_EXAMPLES, addStyleText, styleById, type StyleExample } from '@/lib/ai-looks/styles'
 import { cutCardText } from '@/lib/ai-looks/prompts'
 import type { CutCard, HairAnswers, PathKind } from '@/lib/ai-looks/types'
+import { bareTop, fromPublic, fullyBald, type PublicAnalysis } from '@/lib/ai-looks/hair-analysis'
 
 type Lang = 'en' | 'es'
 
@@ -38,13 +39,18 @@ const T = {
     attached: 'Look attached', saved: 'AI look ready', remove: 'Remove', view: 'View',
     title: 'AI hairstyle preview', close: 'Close', back: 'Back', next: 'Continue',
     triesNotice: (n: number) => `You have ${n} ${n === 1 ? 'try' : 'tries'}.`, triesLeft: (n: number) => `${n} ${n === 1 ? 'try' : 'tries'} left`,
-    consentLead: 'To create a preview, we send your photo to our AI provider (Google) to draw a new hairstyle on it. We don\'t keep your photo: it is deleted as soon as the preview is made, unless you choose to share it with the salon. We don\'t use it to identify you or to train AI. If you share a preview with the salon, they see it and your current photo until 30 days after your appointment.',
+    consentLead: 'To create a preview, we send your photo to our AI provider (Google) to check where your hair grows (hair only) and to draw a new hairstyle on it. We don\'t keep your photo: it is deleted as soon as the preview is made, unless you choose to share it with the salon. We don\'t use it to identify you or to train AI. If you share a preview with the salon, they see it and your current photo until 30 days after your appointment.',
     policy: 'AI Photo Policy',
     policyText: "We delete the photo you upload as soon as your preview is created, unless you choose to share your look with the salon. Reference photos are deleted right away. Previews you do not share are deleted within 24 hours. If you share a look with the salon, we keep the preview, its side view if you made one, and your current photo (without location data) so your barber can see the work before your visit, and delete them 30 days after your appointment, or right away if the appointment is cancelled. We never use your photos to identify you, to build face templates or to train AI. The salon decided to offer this feature and is responsible for its use.",
     adult: 'I am 18 or older.', own: 'This is a photo of me.', processing: 'I agree to the processing described above.',
     photoTitle: 'Your photo', photoHint: 'Face the camera, good light, hair visible. No hat or sunglasses.',
     upload: 'Upload photo', takePhoto: 'Take a photo', choose: 'Choose from library', change: 'Change photo',
-    hairTitle: 'About your hair', hairSub: 'Your own description. Nothing is read from the photo.',
+    hairTitle: 'About your hair', hairSub: 'Your own description. We also check your photo for where hair grows, so the preview stays real.',
+    hairBare: "Your photo shows little or no hair on top. A haircut can't add hair, so we only show what really works: short sides, a clean shave or a beard line-up.",
+    hairNone: 'We see no hair to cut on your photo. We can show a clean shaved look or a beard line-up.',
+    hairThin: "Your hair is thinner on top or the hairline is higher. We keep it exactly as it is and show styles that suit it.",
+    keptAsIs: "Kept as it is on your photo: a haircut only removes hair, it can't add it.",
+    noCards: "None of this salon's example styles fit the hair on your photo. You can describe what you want, or ask your barber.",
     q1: 'Your hair is…', q2: 'How thick is it?', q3: 'Length on top now?', q4: 'Time to style each morning?', q5: 'Anything to keep in mind?', q6: 'Beard?',
     tex: { straight: 'Straight', wavy: 'Wavy', curly: 'Curly', coily: 'Coily (afro)' },
     den: { thin: 'Thin', medium: 'Medium', thick: 'Thick' },
@@ -74,6 +80,8 @@ const T = {
     outOfTries: "That's all your tries. Pick the one you like, or book without it.",
     err: {
       PHOTO_NOT_USABLE: "We couldn't use this photo. Try a clear selfie of just you.",
+      NOT_FEASIBLE: "This style needs hair where it doesn't grow on your photo, so we didn't use a try. Here are styles that really work for you.",
+      LOOK_ADDED_HAIR: "The AI kept adding hair that isn't on your photo, so we didn't show it. Your try was not used. Try a shorter style.",
       REFERENCE_UNCLEAR: "We couldn't read the haircut in the reference. Try another photo or describe it.",
       TRIES_USED: "That's all your tries. Pick the one you like, or book without it.",
       DAILY_LIMIT: "You've used today's tries on this device. You can still book.",
@@ -88,13 +96,18 @@ const T = {
     attached: 'Look adjunto', saved: 'Look de IA listo', remove: 'Quitar', view: 'Ver',
     title: 'Vista previa de peinado con IA', close: 'Cerrar', back: 'Atrás', next: 'Continuar',
     triesNotice: (n: number) => `Tienes ${n} ${n === 1 ? 'intento' : 'intentos'}.`, triesLeft: (n: number) => `${n} ${n === 1 ? 'intento' : 'intentos'} restantes`,
-    consentLead: 'Para crear la vista previa, enviamos tu foto a nuestro proveedor de IA (Google) para dibujar un nuevo peinado. No guardamos tu foto: se borra en cuanto se crea la vista previa, salvo que decidas compartirla con el salón. No la usamos para identificarte ni para entrenar IA. Si compartes una vista previa con el salón, verá la vista previa y tu foto actual hasta 30 días después de tu cita.',
+    consentLead: 'Para crear la vista previa, enviamos tu foto a nuestro proveedor de IA (Google) para ver dónde crece tu pelo (solo el pelo) y dibujar un nuevo peinado. No guardamos tu foto: se borra en cuanto se crea la vista previa, salvo que decidas compartirla con el salón. No la usamos para identificarte ni para entrenar IA. Si compartes una vista previa con el salón, verá la vista previa y tu foto actual hasta 30 días después de tu cita.',
     policy: 'Política de fotos con IA',
     policyText: 'Borramos la foto que subes en cuanto se crea la vista previa, salvo que decidas compartir tu look con el salón. Las fotos de referencia se borran enseguida. Las vistas previas que no compartas se borran en 24 horas. Si compartes un look con el salón, guardamos la vista previa, su vista lateral si la creaste y tu foto actual (sin datos de ubicación) para que tu barbero vea el trabajo antes de la visita, y los borramos 30 días después de la cita, o de inmediato si se cancela. Nunca usamos tus fotos para identificarte, crear plantillas faciales ni entrenar IA. El salón decidió ofrecer esta función y es responsable de su uso.',
     adult: 'Tengo 18 años o más.', own: 'Esta es una foto mía.', processing: 'Acepto el procesamiento descrito arriba.',
     photoTitle: 'Tu foto', photoHint: 'De frente, buena luz, cabello visible. Sin gorra ni gafas de sol.',
     upload: 'Subir foto', takePhoto: 'Tomar foto', choose: 'Elegir de la galería', change: 'Cambiar foto',
-    hairTitle: 'Sobre tu cabello', hairSub: 'Tu propia descripción. No leemos nada de la foto.',
+    hairTitle: 'Sobre tu cabello', hairSub: 'Tu propia descripción. También revisamos en tu foto dónde crece el pelo, para que la vista previa sea realista.',
+    hairBare: 'Tu foto muestra poco o nada de pelo arriba. Un corte no puede agregar pelo, así que solo mostramos lo que de verdad funciona: lados cortos, cabeza rapada o perfilado de barba.',
+    hairNone: 'No vemos pelo que cortar en tu foto. Podemos mostrar un look rapado o un perfilado de barba.',
+    hairThin: 'Tu pelo es más fino arriba o la línea del pelo está más atrás. Lo mantenemos tal cual y mostramos estilos que te quedan.',
+    keptAsIs: 'Se mantiene como en tu foto: un corte solo quita pelo, no puede agregarlo.',
+    noCards: 'Ninguno de los estilos de ejemplo de este salón encaja con el pelo de tu foto. Puedes describir lo que quieres o preguntarle a tu barbero.',
     q1: 'Tu cabello es…', q2: '¿Qué tan abundante es?', q3: '¿Largo arriba ahora?', q4: '¿Tiempo para peinarte cada mañana?', q5: '¿Algo a tener en cuenta?', q6: '¿Barba?',
     tex: { straight: 'Lacio', wavy: 'Ondulado', curly: 'Rizado', coily: 'Afro' },
     den: { thin: 'Fino', medium: 'Medio', thick: 'Grueso' },
@@ -124,6 +137,8 @@ const T = {
     outOfTries: 'Ya usaste todos tus intentos. Elige el que te guste o reserva sin él.',
     err: {
       PHOTO_NOT_USABLE: 'No pudimos usar esta foto. Prueba un selfie claro solo tuyo.',
+      NOT_FEASIBLE: 'Este estilo necesita pelo donde no crece en tu foto, así que no usamos un intento. Aquí tienes estilos que sí funcionan para ti.',
+      LOOK_ADDED_HAIR: 'La IA seguía agregando pelo que no está en tu foto, así que no lo mostramos. No se usó tu intento. Prueba un estilo más corto.',
       REFERENCE_UNCLEAR: 'No pudimos leer el corte en la referencia. Prueba otra foto o descríbelo.',
       TRIES_USED: 'Ya usaste todos tus intentos. Elige el que te guste o reserva sin él.',
       DAILY_LIMIT: 'Ya usaste los intentos de hoy en este dispositivo. Puedes reservar igual.',
@@ -148,7 +163,7 @@ async function toJpeg(file: File, max = 1024, quality = 0.85): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PHOTO_INVALID'))), 'image/jpeg', quality))
 }
 
-interface Result { draftId: string; image: string; mock: boolean; achievable: boolean; weeks: number; text: string; styleImage?: string; styleName?: string }
+interface Result { draftId: string; image: string; mock: boolean; achievable: boolean; weeks: number; text: string; styleImage?: string; styleName?: string; keptAsIs?: boolean }
 
 const blobToDataUrl = (b: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(b) })
 
@@ -222,6 +237,8 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, o
   const [photo, setPhoto] = useState<Blob | null>(null)
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [answers, setAnswers] = useState<Partial<HairAnswers>>({ beard: 'keep' })
+  // Where hair grows on the photo (hair only, memory only): honest notes and cards that suit this head.
+  const [hair, setHair] = useState<PublicAnalysis | null>(null)
   const [path, setPath] = useState<PathKind>('examples')
   const [refs, setRefs] = useState<Blob[]>([])
   const [refConsent, setRefConsent] = useState(false)
@@ -277,6 +294,29 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, o
     } catch { setError(errText('PHOTO_INVALID')) }
   }
 
+  async function analyzePhoto() {
+    setStep('hair')
+    if (!sessionId || !photo) return
+    setHair(null)
+    const fd = new FormData()
+    fd.set('fields', JSON.stringify({ session_id: sessionId }))
+    fd.set('photo', photo, 'photo.jpg')
+    try {
+      const r = await fetch('/api/ai-looks/analyze', { method: 'POST', body: fd })
+      if (!r.ok) return // the server checks again at generation; the flow works without this
+      const a = (await r.json()).analysis as PublicAnalysis
+      setHair(a)
+      // Prefill only what the client hasn't chosen yet; they can change it.
+      setAnswers((cur) => ({
+        ...cur,
+        texture: cur.texture ?? (a.texture !== 'none' ? a.texture : undefined),
+        current_top_in: cur.current_top_in ?? (a.zones.top === 'none' ? 0.3 : undefined),
+        density: cur.density ?? (a.zones.top !== 'normal' && a.zones.top !== 'not_visible' || a.zones.crown === 'thin' ? 'thin' : undefined),
+        constraints: (a.hairline === 'receding' || a.hairline === 'bald') && !(cur.constraints ?? []).includes('thinning') ? [...(cur.constraints ?? []), 'thinning'] : cur.constraints,
+      }))
+    } catch { /* optional */ }
+  }
+
   async function addRefs(files: FileList | null) {
     if (!files) return
     const room = 3 - refs.length
@@ -312,6 +352,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, o
       const r = await fetch('/api/ai-looks/generate', { method: 'POST', body: fd })
       const j = await r.json()
       if (typeof j.tries_left === 'number') setTriesLeft(j.tries_left)
+      if (j.analysis) setHair(j.analysis)
       if (!r.ok) throw new Error(j.code ?? 'default')
       const shown = path === 'examples' ? cardById(cardId ?? '') : null
       const chosen = path === 'words' ? styleById(styleId) : null
@@ -319,12 +360,12 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, o
         : chosen ? { styleImage: `${chosen.image}.webp`, styleName: chosen.label[lang] }
         : path === 'reference' && refs[0] ? { styleImage: await blobToDataUrl(refs[0]).catch(() => undefined), styleName: t.yourRef }
         : {}
-      const next = [...results, { draftId: j.draft_id, image: j.image, mock: j.mock, achievable: j.achievable, weeks: j.weeks_to_grow, text: j.cut_card_text, ...style }]
+      const next = [...results, { draftId: j.draft_id, image: j.image, mock: j.mock, achievable: j.achievable, weeks: j.weeks_to_grow, text: j.cut_card_text, keptAsIs: j.verdict === 'partial', ...style }]
       setResults(next); setPicked(next.length - 1); setStep('result')
     } catch (e) {
       const code = (e as Error).message
       setError(errText(code))
-      setStep(results.length ? 'result' : code === 'SESSION_EXPIRED' ? 'consent' : path === 'reference' ? 'ref' : path === 'words' ? 'confirm' : 'cards')
+      setStep(code === 'NOT_FEASIBLE' ? (hairDone ? 'cards' : 'hair') : results.length ? 'result' : code === 'SESSION_EXPIRED' ? 'consent' : path === 'reference' ? 'ref' : path === 'words' ? 'confirm' : 'cards')
     } finally { setBusy(false) }
   }
 
@@ -364,7 +405,13 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, o
       ))}
     </div>
   )
-  const errorBox = error && <p role="alert" className="mt-3 rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>
+  const full = hair ? fromPublic(hair) : null
+  const hairNote = !full ? null : fullyBald(full) ? t.hairNone : bareTop(full) ? t.hairBare
+    : full.hairline === 'receding' || full.zones.top === 'thin' || full.zones.crown === 'thin' ? t.hairThin : null
+  // "Not feasible" is guidance, not a failure: shown in a neutral box.
+  const errorBox = error && (error === t.err.NOT_FEASIBLE
+    ? <p role="status" className="mt-3 rounded-control bg-surface-muted px-3 py-2 text-sm text-ink">{error}</p>
+    : <p role="alert" className="mt-3 rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>)
 
   let body: React.ReactNode = null
   if (step === 'consent') body = (
@@ -413,7 +460,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, o
         {errorBox}
       </div>
       <div className="border-t border-border p-4">
-        <button type="button" disabled={!photo} onClick={() => setStep('hair')} className={`${BTN_PRIMARY} w-full`}>{t.next}</button>
+        <button type="button" disabled={!photo} onClick={analyzePhoto} className={`${BTN_PRIMARY} w-full`}>{t.next}</button>
       </div>
     </>
   )
@@ -422,6 +469,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, o
       {header(t.hairTitle, 'photo')}
       <div className="flex-1 space-y-5 overflow-y-auto px-4 py-5">
         <p className="text-sm text-ink-muted">{t.hairSub}</p>
+        {hairNote && <p role="status" className="rounded-control bg-surface-muted px-3 py-2 text-sm text-ink">{hairNote}</p>}
         <fieldset><legend className="mb-2 text-sm font-medium text-ink">{t.q1}</legend>{seg('texture', ['straight', 'wavy', 'curly', 'coily'] as const, t.tex)}</fieldset>
         <fieldset><legend className="mb-2 text-sm font-medium text-ink">{t.q2}</legend>{seg('density', ['thin', 'medium', 'thick'] as const, t.den)}</fieldset>
         <fieldset><legend className="mb-2 text-sm font-medium text-ink">{t.q3}</legend>{seg('current_top_in', [0.3, 1, 2.5, 4] as const, t.len)}</fieldset>
@@ -526,11 +574,12 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, o
     </>
   )
   else if (step === 'cards' && hairDone) {
-    const list = cardsFor(answers as HairAnswers, 10, allowedCards)
+    const list = cardsFor(answers as HairAnswers, 10, allowedCards, full)
     body = (
       <>
         {header(t.cardsTitle, 'how')}
         <div className="flex-1 overflow-y-auto px-4 py-5">
+          {!list.length && <p className="rounded-control bg-surface-muted px-3 py-2 text-sm text-ink">{t.noCards}</p>}
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
             {list.map((c) => (
               <button key={c.id} type="button" aria-pressed={cardId === c.id} onClick={() => setCardId(c.id)}
@@ -611,6 +660,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, o
         )}
         <p className="mt-3 text-xs text-ink-muted">{t.disclaimer}</p>
         {!current.achievable && <p className="mt-2 rounded-control bg-warning-soft px-3 py-2 text-sm text-ink">{t.notYet(current.weeks)}</p>}
+        {current.keptAsIs && <p className="mt-2 rounded-control bg-surface-muted px-3 py-2 text-sm text-ink">{t.keptAsIs}</p>}
         <details className="mt-3 rounded-card border border-border p-3 text-sm">
           <summary className="cursor-pointer font-medium text-ink">{t.cutCard}</summary>
           <pre className="mt-2 whitespace-pre-wrap font-sans text-ink-secondary">{current.text}</pre>

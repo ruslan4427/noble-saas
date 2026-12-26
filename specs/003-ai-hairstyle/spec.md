@@ -87,7 +87,7 @@ and the global budget switch is on. Otherwise there is no trace of it.
    no hat or sunglasses. The browser resizes to ≤1024px JPEG before upload (and strips EXIF).
    The consent screen says up front: **"You have 3 tries."** The counter stays visible in the sheet.
 3. **About your hair** (~20 s, prompt.md §a): texture, thickness, length on top now, styling time;
-   optional: work/sport/thinning, beard. Self-description only, nothing is read from the photo.
+   optional: work/sport/thinning, beard. Self-description; since 2026-12-26 the photo is also checked for hair coverage only (hair-analysis.ts, privacy.md).
 4. **How do you want to choose?** Three big options:
    - **A · "I have a reference"** (like an actor or athlete): upload 1–3 photos of the haircut.
      Checkbox: "I'll use these only to show my barber the haircut". Hint: "Only the hair is used;

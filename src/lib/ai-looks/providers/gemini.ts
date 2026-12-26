@@ -6,6 +6,7 @@ import type { ImageProvider, GenerateInput, GenerateOutput, InterpretInput } fro
 import { ProviderError } from '../provider'
 import type { CutCard } from '../types'
 import { INTERPRETER_PROMPT, hairNowLine, stripNames } from '../prompts'
+import { HAIR_ANALYSIS_PROMPT, HAIR_COMPARE_JSON_SCHEMA, HAIR_COMPARE_PROMPT, HAIR_JSON_SCHEMA, HairAnalysisSchema, HairCompareSchema, type HairAnalysis, type HairCompare } from '../hair-analysis'
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 const API_REVISION = '2026-05-20'
@@ -15,6 +16,7 @@ const TEXT_MODEL = 'gemini-3.1-flash-lite'
 // so a slow call ends as a refunded try, not a cut-off function. Stage 0: generate p50 ≈ 9 s, max 19 s.
 const IMAGE_TIMEOUT_MS = 38_000
 const TEXT_TIMEOUT_MS = 15_000
+export const ANALYSIS_TIMEOUT_MS = 10_000
 
 /** JSON schema for the interpreter output, so the reply parses into CutCardSchema (same as the stage 0 spike). */
 const GUARDS = ['#0', '#1', '#2', '#3', '#4', '#5', '#6', '#7', '#8']
@@ -54,6 +56,8 @@ export class GeminiProvider implements ImageProvider {
         body: JSON.stringify(body),
       })
       if (res.status === 400 || res.status === 422) throw new ProviderError('blocked', `gemini ${res.status}`)
+      // 402 = prepaid credits used up (seen 2026-12-26): a Noble billing problem, not the client's photo.
+      if (res.status === 402) throw new ProviderError('billing', 'gemini 402')
       if (!res.ok) throw new ProviderError('unavailable', `gemini ${res.status}`)
       return (await res.json()) as Interaction
     } catch (e) {
@@ -72,10 +76,32 @@ export class GeminiProvider implements ImageProvider {
       model: IMAGE_MODEL,
       input: [{ type: 'text', text: input.prompt }, img(input.photo), ...input.references.slice(0, 1).map(img)],
       response_format: { type: 'image', mime_type: 'image/jpeg' },
-    }, IMAGE_TIMEOUT_MS)
+    }, Math.min(input.timeoutMs ?? IMAGE_TIMEOUT_MS, IMAGE_TIMEOUT_MS))
     const out = GeminiProvider.outputs(json, 'image')[0]
     if (!out?.data) throw new ProviderError('blocked', 'no image in response')
     return { image: Buffer.from(out.data, 'base64'), mime: 'image/jpeg', ms: Date.now() - t0, mock: false }
+  }
+
+  private async structured<T>(text: string, images: Buffer[], schema: unknown, check: { safeParse(v: unknown): { success: true; data: T } | { success: false } }, timeoutMs: number): Promise<T> {
+    const json = await this.call({
+      model: TEXT_MODEL,
+      input: [{ type: 'text', text }, ...images.map(img)],
+      response_format: { type: 'text', mime_type: 'application/json', schema },
+    }, Math.min(timeoutMs, ANALYSIS_TIMEOUT_MS))
+    const raw = json.output_text ?? GeminiProvider.outputs(json, 'text').map((c) => c.text ?? '').join('')
+    let parsed: unknown
+    try { parsed = JSON.parse(raw) } catch { throw new ProviderError('bad_output', 'non-JSON') }
+    const r = check.safeParse(parsed)
+    if (!r.success) throw new ProviderError('bad_output', 'does not match the schema')
+    return r.data
+  }
+
+  analyzeHair(photo: Buffer, timeoutMs = ANALYSIS_TIMEOUT_MS): Promise<HairAnalysis> {
+    return this.structured(HAIR_ANALYSIS_PROMPT, [photo], HAIR_JSON_SCHEMA, HairAnalysisSchema, timeoutMs)
+  }
+
+  compareHair(original: Buffer, result: Buffer, timeoutMs = ANALYSIS_TIMEOUT_MS): Promise<HairCompare> {
+    return this.structured(HAIR_COMPARE_PROMPT, [original, result], HAIR_COMPARE_JSON_SCHEMA, HairCompareSchema, timeoutMs)
   }
 
   async interpret(input: InterpretInput): Promise<CutCard> {

@@ -15,10 +15,13 @@ const svc = vi.hoisted(() => ({
 vi.mock('@/lib/ai-looks/service', () => svc)
 vi.mock('@/lib/rate-limit', () => ({ allow: async () => true, clientIp: () => '203.0.113.5', tooMany: () => Response.json({}, { status: 429 }) }))
 const gen = vi.hoisted(() => vi.fn())
+const ai = vi.hoisted(() => ({ analyze: vi.fn(), compare: vi.fn(), interpret: vi.fn() }))
 vi.mock('@/lib/ai-looks/provider', async (orig) => {
   const real = await orig<typeof import('@/lib/ai-looks/provider')>()
-  return { ...real, getProvider: () => ({ name: 'mock', generate: gen, interpret: vi.fn() }) }
+  return { ...real, getProvider: () => ({ name: 'mock', generate: gen, interpret: ai.interpret, analyzeHair: ai.analyze, compareHair: ai.compare }) }
 })
+import { mockAnalysis } from '@/lib/ai-looks/providers/mock'
+const NOT_ADDED = { added_hair: false, zones: [], hairline_lowered: false, beard_added: false }
 
 import { POST } from './route'
 import { ProviderError } from '@/lib/ai-looks/provider'
@@ -34,7 +37,11 @@ function req(fields: unknown, photo: Blob | null = new Blob([new Uint8Array(10)]
   return r
 }
 
-beforeEach(() => { process.env.AI_LOOKS_ENABLED = 'true'; vi.clearAllMocks(); gen.mockResolvedValue({ image: Buffer.from('img'), mime: 'image/jpeg', ms: 5, mock: true }) })
+beforeEach(() => {
+  process.env.AI_LOOKS_ENABLED = 'true'; vi.clearAllMocks()
+  gen.mockResolvedValue({ image: Buffer.from('img'), mime: 'image/jpeg', ms: 5, mock: true })
+  ai.analyze.mockResolvedValue(mockAnalysis('normal')); ai.compare.mockResolvedValue(NOT_ADDED)
+})
 
 describe('POST /api/ai-looks/generate', () => {
   it('generates from an example card and reports tries left', async () => {
@@ -85,5 +92,79 @@ describe('POST /api/ai-looks/generate', () => {
   it('is unavailable when the salon or feature is off', async () => {
     svc.availability.mockResolvedValueOnce({ ok: false, reason: 'feature_off' } as never)
     expect((await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }))).status).toBe(404)
+  })
+
+  describe('hair guard (prod bug 2026-12-26: hair added on a bald client)', () => {
+    it('bald top + a cut that needs hair on top: no generation, try refunded, honest code', async () => {
+      ai.analyze.mockResolvedValue(mockAnalysis('bald'))
+      const r = await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'caesar-crop' }))
+      expect(r.status).toBe(422)
+      const j = await r.json()
+      expect(j.code).toBe('NOT_FEASIBLE')
+      expect(j.reasons).toContain('bald_top')
+      expect(j.analysis.zones.top).toBe('none')
+      expect(gen).not.toHaveBeenCalled()
+      expect(svc.refundTry).toHaveBeenCalledWith('s1', 1)
+    })
+    it('bald top + buzz: partial, the prompt keeps the bare scalp as a hard limit', async () => {
+      ai.analyze.mockResolvedValue(mockAnalysis('bald'))
+      const r = await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }))
+      expect(r.status).toBe(200)
+      expect((await r.json()).verdict).toBe('partial')
+      const prompt = gen.mock.calls[0][0].prompt as string
+      expect(prompt).toContain('Bare scalp (no hair) on: top of the head, crown, temples')
+      expect(prompt).toContain('Do not add hair coverage anywhere')
+      expect(prompt).not.toMatch(/Top: about/)
+    })
+    it('a result that adds hair is not shown: one stricter retry, then it passes', async () => {
+      ai.compare.mockResolvedValueOnce({ ...NOT_ADDED, added_hair: true, zones: ['top'] })
+      const r = await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }))
+      expect(r.status).toBe(200)
+      expect(gen).toHaveBeenCalledTimes(2)
+      expect(gen.mock.calls[1][0].prompt).toContain('a previous attempt added hair')
+      expect(svc.saveDraft).toHaveBeenCalledTimes(1)
+    })
+    it('added hair twice: nothing shown, try refunded, real cost still counted', async () => {
+      gen.mockResolvedValue({ image: Buffer.from('img'), mime: 'image/jpeg', ms: 5, mock: false })
+      ai.compare.mockResolvedValue({ ...NOT_ADDED, hairline_lowered: true })
+      const r = await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }))
+      expect(r.status).toBe(422)
+      expect((await r.json()).code).toBe('LOOK_ADDED_HAIR')
+      expect(svc.saveDraft).not.toHaveBeenCalled()
+      expect(svc.refundTry).toHaveBeenCalledWith('s1', 1)
+      expect(svc.recordUsage).toHaveBeenCalledWith('org1', 0.12)
+    })
+    it('the separate analysis catches stubble drawn on a bald top even when the comparison misses it', async () => {
+      const bald = mockAnalysis('bald')
+      ai.analyze.mockResolvedValueOnce(bald).mockResolvedValueOnce({ ...bald, zones: { ...bald.zones, top: 'thin' } }).mockResolvedValue(bald)
+      const r = await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }))
+      expect(r.status).toBe(200)
+      expect(gen).toHaveBeenCalledTimes(2)
+    })
+    it('a photo without visible hair (hat) is not usable and costs no try', async () => {
+      ai.analyze.mockResolvedValue({ ...mockAnalysis('normal'), usable: false })
+      const r = await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }))
+      expect((await r.json()).code).toBe('PHOTO_NOT_USABLE')
+      expect(gen).not.toHaveBeenCalled()
+    })
+    it('path A on a receding hairline: the thick-hair reference is left out, the card describes the cut', async () => {
+      ai.analyze.mockResolvedValue(mockAnalysis('receding'))
+      ai.interpret.mockResolvedValue({ name: 'Textured crop', top_in: 1.5, min_top_in: 1, sides: { type: 'fade', height: 'mid', from_guard: '#2', to: 'skin' }, back: 'tapered', finish: 'matte', confidence: 0.9 })
+      const fd = req({ path: 'reference', session_id: SID, answers })
+      const body = await fd.formData()
+      body.append('reference', new Blob([new Uint8Array(10)], { type: 'image/jpeg' }), 'r.jpg')
+      const r2 = new NextRequest('http://x/api/ai-looks/generate', { method: 'POST', body })
+      r2.cookies.set('nb_ai_dev', '00000000-0000-4000-8000-0000000000dd')
+      const r = await POST(r2)
+      expect(r.status).toBe(200)
+      expect(gen.mock.calls[0][0].references).toHaveLength(0)
+      expect(gen.mock.calls[0][0].prompt).toContain('keep the hairline exactly where it is')
+    })
+    it('a 402 from the provider (credits used up) refunds the try', async () => {
+      gen.mockRejectedValueOnce(new ProviderError('billing'))
+      const r = await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }))
+      expect(r.status).toBe(503)
+      expect(svc.refundTry).toHaveBeenCalledWith('s1', 1)
+    })
   })
 })

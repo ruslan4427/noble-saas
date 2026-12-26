@@ -22,7 +22,7 @@ export const AI_LIMITS = {
 } as const
 
 /** Bump when the client consent text changes (privacy.md §Consent text). */
-export const AI_CONSENT_VERSION = '2026-12-26.1' // share text now names the current photo (addendum A4)
+export const AI_CONSENT_VERSION = '2026-12-26.2' // consent names the hair check of the photo (hair-guard fix)
 /** Bump when the owner terms change (specs/003-ai-hairstyle/terms-owner.md). */
 export const AI_OWNER_TERMS_VERSION = '2026-12-26.1' // term 4: current photo stored when the client shares (addendum A4)
 
