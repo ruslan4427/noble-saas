@@ -8,7 +8,7 @@ export type Constraint = 'dress_code' | 'sport' | 'thinning'
 /** How the client chose: A reference photo · B words/vibe · C example cards. */
 export type PathKind = 'reference' | 'words' | 'examples'
 
-/** Self-described answers (prompt.md §a). Nothing here is read from the photo. */
+/** Self-described answers (prompt.md §a). The photo is checked separately for where hair grows (hair-analysis.ts). */
 export interface HairAnswers {
   texture: HairTexture
   density: HairDensity
@@ -51,6 +51,10 @@ export interface ExampleCard extends CutCard {
   upkeep_weeks: [number, number]
   image: string
   unisex?: boolean
+  /** Only makes sense with a beard in the photo (a haircut can't grow one). */
+  needs_beard?: boolean
+  /** Styles for a bare or thinning top; shown only when the photo analysis finds one. */
+  bald_friendly?: boolean
 }
 
 /** What the barber sees with an attached look (stored in ai_looks.cut_card). */

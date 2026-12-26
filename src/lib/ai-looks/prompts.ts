@@ -2,6 +2,7 @@
 // Pure functions, no I/O. Mirrors specs/003-ai-hairstyle/spike/spike.mjs.
 import type { CutCard, HairAnswers, Guard, StoredCutCard, PathKind } from './types'
 import { AI_LIMITS } from './config'
+import { bareTop, feasibility, hairLimitsText, type HairAnalysis } from './hair-analysis'
 
 /** Common figure, to confirm with a dermatology source (research.md §4). */
 export const GROWTH_IN_PER_MONTH = 0.5
@@ -70,10 +71,17 @@ clothing or background from image 2. The person must remain exactly the person i
 
 // The card name goes into the prompt only for our own example cards: names from the interpreter
 // could carry a person's name, so for paths A/B the structured fields describe the cut.
-export function buildImagePrompt(input: { card: CutCard; answers: HairAnswers; note?: string; withReference?: boolean; trustedName?: boolean }) {
-  const { card, answers } = input
-  const a = achievable(card, answers)
-  const beard = answers.beard ?? card.beard
+export function buildImagePrompt(input: { card: CutCard; answers: HairAnswers; note?: string; withReference?: boolean; trustedName?: boolean
+  /** Where hair grows on the original (server-side analysis). Without it, only the self-description is used. */
+  analysis?: HairAnalysis; strict?: boolean }) {
+  const { card, analysis } = input
+  const answers = input.answers
+  // A bare top can't be grown into a style by waiting a few weeks: the top simply stays as it is.
+  const bare = !!analysis && bareTop(analysis)
+  const a: Achievable = bare ? { ok: true, top_in: 0, weeks: 0 } : achievable(card, answers)
+  const feas = analysis ? feasibility(analysis, card, answers.beard) : null
+  // No beard in the photo → no beard line: the model must not grow one.
+  const beard = analysis && !analysis.beard.present ? undefined : answers.beard ?? card.beard
   const beardLine = beard === 'trim' ? '- Beard: short neat trim, clean cheek and neck lines.'
     : beard === 'lineup' ? '- Beard: keep the length, sharp line-up on cheeks and neck.' : ''
   const thin = answers.density === 'thin' || (answers.constraints ?? []).includes('thinning')
@@ -83,7 +91,8 @@ export function buildImagePrompt(input: { card: CutCard; answers: HairAnswers; n
     `Edit this photo. Change ONLY the hairstyle${beardLine ? ' and the beard' : ''}. This is a realistic barbershop preview.`,
     '',
     `Haircut: ${input.trustedName ? card.name : 'as described below'}${a.ok ? '' : ' (closest version possible with the current length)'}.`,
-    `- Top: about ${a.top_in} inches long, ${cleanNote(card.finish) || 'natural finish'}.`,
+    bare ? '- Top: the top of the head stays exactly as it is in the photo (no hair there to style).'
+      : `- Top: about ${a.top_in} inches long, ${cleanNote(card.finish) || 'natural finish'}.`,
     `- Sides and back: ${sidesText(card.sides)}.`,
     `- Neckline: ${card.back}.${card.lineup ? ' Sharp natural line-up at the front hairline.' : ''}`,
     card.part && card.part !== 'none' ? `- Part: ${card.part}.` : '',
@@ -91,7 +100,8 @@ export function buildImagePrompt(input: { card: CutCard; answers: HairAnswers; n
     card.sideburns ? `- Sideburns: ${card.sideburns}.` : '',
     `- Hair texture: keep the person's own ${answers.texture} ${answers.density} hair. Do not change curl pattern or colour.`,
     beardLine,
-    thin ? '- Keep the hairline and hair density exactly as in the photo.' : '',
+    thin || feas ? '- Keep the hairline and hair density exactly as in the photo.' : '',
+    analysis && feas ? '\n' + hairLimitsText(analysis, feas, input.strict) : '',
     note ? `Client note (hair only): "${note}"` : '',
     '',
     KEEP,
@@ -99,7 +109,7 @@ export function buildImagePrompt(input: { card: CutCard; answers: HairAnswers; n
     NEGATIVE,
   ]
   const prompt = lines.filter((l, i) => l !== '' || (i > 0 && lines[i - 1] !== '')).join('\n').trim()
-  return { prompt, achievable: a }
+  return { prompt, achievable: a, feasibility: feas }
 }
 
 /** The text the barber reads next to the image (prompt.md §d). */
@@ -162,4 +172,6 @@ of the neck clearly, so a barber can see the fade and the neckline.
 Keep exactly the same person: face shape, nose, skin tone and texture, age, ethnicity, facial hair,
 clothing and the same lighting as image 2. Plain background similar to the original. Head and shoulders.
 Do not: change identity, make the person younger or older, smooth skin, add makeup, glasses, earrings,
-tattoos, text, logos or other people; do not change the haircut from image 2.`
+tattoos, text, logos or other people; do not change the haircut from image 2.
+Do not add hair anywhere: where image 1 shows bare or thin scalp (top, crown, temples), keep it bare or thin;
+keep the hairline exactly as in image 1.`

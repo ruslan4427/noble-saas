@@ -61,6 +61,21 @@ the client's current photo next to the preview. Before this, no client photo was
   though we do no face geometry. **The lawyer must review this flow and texts before real salons
   use it** (add to the open questions below).
 
+## Hair analysis of the photo (2026-12-26, prod bug fix)
+First real test: a bald client asked for a haircut and the model drew hair where none grows. The fix reads the
+original photo before generating, so the preview stays honest (a haircut can only remove hair).
+- What is read: hair coverage per scalp zone (top, crown, temples, sides, back: none / thin / normal / not
+  visible), the hairline (normal / receding / bald), current length on top and sides, hair texture, and whether
+  there is a beard. The JSON schema has **no other fields**: no face attributes, age, skin, ethnicity, identity.
+- How: one call to the same vendor (Gemini text model) per photo, plus one comparison of the original and each
+  result (did the result add hair?). Results stay in memory for that request only: **never stored**, never
+  logged (logs keep only the verdict "feasible / partial / not feasible" and whether a result was rejected).
+- The client UI gets a reduced copy (zones, hairline, texture, length on top, beard yes/no) to show an honest
+  note and to filter example cards; it is not sent anywhere else.
+- Our view: this is hair and scalp analysis, not biometrics (no face geometry, no template, no identification).
+  **The lawyer should confirm** (question 9). The consent text now names it: "to check where your hair grows
+  (hair only)"; consent version `2026-12-26.2`.
+
 ## Retention schedule (public text, draft)
 "We delete the photo you upload as soon as your preview is created; we never store it.
 Previews you do not choose are deleted within 24 hours. If you attach a preview to a booking,
@@ -105,3 +120,4 @@ Noble is the processor for the salon; the lawyer decides who is the "private ent
 6. Do we need an arbitration clause or other wording changes in `/legal/terms` and `/legal/privacy`?
 7. Insurance: does our current cover (if any) include privacy claims?
 8. Addendum A4: is storing the client's current photo (only when they share the look with the salon, 30 days after the visit) acceptable with the share checkbox as consent? Does it change the answers to 1–3 (BIPA written release, retention policy publisher)?
+9. Hair analysis: is reading hair coverage, hairline and beard from the selfie (in memory, not stored, schema limited to hair) outside BIPA/CUBI "biometric identifier"? Is the added consent wording enough?

@@ -3,10 +3,11 @@
 // interpret(): a small keyword mapping, so path B can be tried end to end.
 import type { ImageProvider, GenerateInput, GenerateOutput, InterpretInput } from '../provider'
 import type { CutCard } from '../types'
+import type { HairAnalysis, HairCompare } from '../hair-analysis'
 
 export class MockProvider implements ImageProvider {
   readonly name = 'mock' as const
-  constructor(private delayMs = 1500) {}
+  constructor(private delayMs = 1500, private hair: string = 'normal') {}
 
   async generate(input: GenerateInput): Promise<GenerateOutput> {
     const t0 = Date.now()
@@ -16,6 +17,16 @@ export class MockProvider implements ImageProvider {
 
   async interpret(input: InterpretInput): Promise<CutCard> {
     return mockInterpret(input.text, input.references.length > 0)
+  }
+
+  /** AI_MOCK_HAIR=bald|receding|thin|normal simulates the photo, for UI work without a key. */
+  async analyzeHair(): Promise<HairAnalysis> {
+    return mockAnalysis(this.hair)
+  }
+
+  /** The mock returns the photo unchanged, so nothing is ever added. */
+  async compareHair(): Promise<HairCompare> {
+    return { added_hair: false, zones: [], hairline_lowered: false, beard_added: false }
   }
 }
 
@@ -37,4 +48,13 @@ export function mockInterpret(text: string, hasReference: boolean): CutCard {
   if (/shorter|más corto|mas corto/.test(t)) card.top_in = Math.max(0.5, card.top_in - 0.5)
   if (!t.trim() && !hasReference) { card.confidence = 0.2; card.notes = 'What would you like to change: the top, the sides, or both?' }
   return card
+}
+
+export function mockAnalysis(kind: string): HairAnalysis {
+  const a: HairAnalysis = { usable: true, zones: { top: 'normal', crown: 'normal', temples: 'normal', sides: 'normal', back: 'not_visible' },
+    hairline: 'normal', top_len_in: 2, sides_len_in: 0.75, texture: 'straight', beard: { present: false, length_in: 0 } }
+  if (kind === 'bald') Object.assign(a, { zones: { top: 'none', crown: 'none', temples: 'none', sides: 'thin', back: 'not_visible' }, hairline: 'bald', top_len_in: 0, sides_len_in: 0.25 })
+  if (kind === 'receding') Object.assign(a, { zones: { ...a.zones, temples: 'thin' }, hairline: 'receding' })
+  if (kind === 'thin') Object.assign(a, { zones: { ...a.zones, top: 'thin', crown: 'thin' } })
+  return a
 }

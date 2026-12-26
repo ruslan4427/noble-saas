@@ -7,6 +7,7 @@ import { cardById } from '@/lib/ai-looks/cards'
 import { buildImagePrompt, cleanNote, cutCardText, stripNames } from '@/lib/ai-looks/prompts'
 import { getProvider, ProviderError } from '@/lib/ai-looks/provider'
 import type { CutCard, StoredCutCard } from '@/lib/ai-looks/types'
+import { dropReference, postCheckFails, publicAnalysis, type HairAnalysis } from '@/lib/ai-looks/hair-analysis'
 import { allow, clientIp, tooMany } from '@/lib/rate-limit'
 import { fail, knownDevice, unavailable } from '@/lib/ai-looks/http'
 import { logger } from '@/lib/logger'
@@ -16,6 +17,11 @@ export const runtime = 'nodejs'
 export const maxDuration = 60
 
 const MAX_REF_BYTES = 800_000
+// Time plan inside maxDuration (60 s): analysis ≈ 2 s, image ≈ 10 s (max 38), post-check ≈ 2 s.
+// A retry after a rejected result runs only if there is still room for a full image + check.
+const DEADLINE_MS = 55_000
+const CHECK_RESERVE_MS = 9_000
+const MIN_IMAGE_MS = 14_000
 
 // One try: photo (+ references for path A) → preview. The photo and references stay in memory
 // for this request only: never stored, never logged. Failed or blocked attempts are refunded.
@@ -54,8 +60,14 @@ export async function POST(req: NextRequest) {
   const provider = getProvider()
   const photoBuf = Buffer.from(await photo.arrayBuffer())
   const refBufs = await Promise.all(refs.map(async (r) => Buffer.from(await r.arrayBuffer())))
+  const t0 = Date.now()
+  const left = () => DEADLINE_MS - (Date.now() - t0)
+  let cost = 0
 
   try {
+    // 1) Read where hair grows on the original (in parallel with the interpreter on path A).
+    const analysisP = provider.analyzeHair(photoBuf)
+    analysisP.catch(() => {})
     let card: CutCard
     let trustedName = false
     let note = ''
@@ -68,19 +80,52 @@ export async function POST(req: NextRequest) {
     } else {
       const raw = CutCardSchema.safeParse(await provider.interpret({ text: cleanNote(f.note), references: refBufs, hair: f.answers }))
       if (!raw.success || (raw.data.confidence ?? 1) < 0.5) {
+        await analysisP.catch(() => null)
         await refundTry(session.id, reserved)
         return fail(422, 'REFERENCE_UNCLEAR', { tries_left: triesLeft + 1 })
       }
       card = { ...raw.data, notes: raw.data.notes ? stripNames(raw.data.notes) : undefined }
     }
 
-    const { prompt, achievable } = buildImagePrompt({ card, answers: f.answers, note, withReference: f.path === 'reference', trustedName })
-    const out = await provider.generate({ photo: photoBuf, references: f.path === 'reference' ? refBufs : [], prompt })
+    const analysis: HairAnalysis = await analysisP
+    if (!analysis.usable) { await refundTry(session.id, reserved); return fail(422, 'PHOTO_NOT_USABLE', { tries_left: triesLeft + 1 }) }
 
+    // 2) Honest limits: a haircut can't add hair. Not feasible → no generation, the try is not spent.
+    const base = { card, answers: f.answers, note, withReference: f.path === 'reference', trustedName, analysis }
+    const first = buildImagePrompt(base)
+    const feas = first.feasibility!
+    if (feas.verdict === 'not_feasible') {
+      await refundTry(session.id, reserved)
+      logger.info({ event: 'ai_not_feasible', orgId: session.org_id, path: f.path, reasons: feas.reasons })
+      return fail(422, 'NOT_FEASIBLE', { tries_left: triesLeft + 1, reasons: feas.reasons, analysis: publicAnalysis(analysis) })
+    }
+
+    // 3) Generate, 4) check the result the same way; one stricter retry if it added hair.
+    let out = null as Awaited<ReturnType<typeof provider.generate>> | null
+    let rejected = 0
+    const useRefs = f.path === 'reference' && !dropReference(feas)
+    for (const strict of [false, true]) {
+      if (left() < MIN_IMAGE_MS + CHECK_RESERVE_MS) break
+      const { prompt } = strict ? buildImagePrompt({ ...base, withReference: useRefs, strict: true }) : useRefs === base.withReference ? first : buildImagePrompt({ ...base, withReference: useRefs })
+      const img = await provider.generate({ photo: photoBuf, references: useRefs ? refBufs : [], prompt, timeoutMs: left() - CHECK_RESERVE_MS })
+      if (!img.mock) cost += AI_LIMITS.estCostPerImageUsd
+      const t = Math.min(10_000, left())
+      const [check, after] = await Promise.all([provider.compareHair(photoBuf, img.image, t), provider.analyzeHair(img.image, t)])
+      if (!postCheckFails(analysis, after, check)) { out = img; break }
+      rejected++
+      logger.warn({ event: 'ai_look_rejected', orgId: session.org_id, path: f.path, attempt: strict ? 2 : 1, zones: check.zones.length, hairline: check.hairline_lowered, beard: check.beard_added })
+    }
+    if (!out) {
+      await refundTry(session.id, reserved)
+      if (cost) await recordUsage(session.org_id, cost)
+      return fail(422, rejected ? 'LOOK_ADDED_HAIR' : 'TRY_AGAIN', { tries_left: triesLeft + 1, reasons: feas.reasons })
+    }
+
+    const achievable = first.achievable
     const stored: StoredCutCard = { card, answers: f.answers, path: f.path, achievable: achievable.ok, weeks_to_grow: achievable.weeks }
     const draftId = await saveDraft(session.id, out.image, stored)
-    await recordUsage(session.org_id, out.mock ? 0 : AI_LIMITS.estCostPerImageUsd)
-    logger.info({ event: 'ai_generated', orgId: session.org_id, path: f.path, ms: out.ms, mock: out.mock, achievable: achievable.ok })
+    await recordUsage(session.org_id, cost)
+    logger.info({ event: 'ai_generated', orgId: session.org_id, path: f.path, ms: out.ms, mock: out.mock, achievable: achievable.ok, verdict: feas.verdict, rejected })
 
     return NextResponse.json({
       draft_id: draftId,
@@ -91,11 +136,15 @@ export async function POST(req: NextRequest) {
       cut_card: card,
       cut_card_text: cutCardText(stored),
       tries_left: triesLeft,
+      verdict: feas.verdict,
+      reasons: feas.reasons,
     })
   } catch (e) {
     await refundTry(session.id, reserved)
+    if (cost) await recordUsage(session.org_id, cost).catch(() => {})
     const code = e instanceof ProviderError ? e.code : 'error'
-    logger.warn({ event: 'ai_generate_failed', orgId: session.org_id, path: f.path, code })
+    if (code === 'billing') logger.error({ event: 'ai_provider_billing', orgId: session.org_id })
+    else logger.warn({ event: 'ai_generate_failed', orgId: session.org_id, path: f.path, code })
     if (code === 'blocked') return fail(422, 'PHOTO_NOT_USABLE', { tries_left: triesLeft + 1 })
     return fail(503, 'TRY_AGAIN', { tries_left: triesLeft + 1 })
   }

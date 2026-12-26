@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server'
 
 const m = vi.hoisted(() => ({
   state: 'none' as 'none' | 'this' | 'other',
-  saved: [] as string[], usage: [] as number[], prompt: '' as string, refs: 0,
+  saved: [] as string[], usage: [] as number[], prompt: '' as string, refs: 0, added: false,
 }))
 vi.mock('@/lib/ai-looks/service', () => ({
   DEVICE_COOKIE: 'nb_ai_dev',
@@ -17,7 +17,11 @@ vi.mock('@/lib/ai-looks/service', () => ({
 vi.mock('@/lib/rate-limit', () => ({ allow: async () => true, clientIp: () => 'ip', tooMany: () => new Response(null, { status: 429 }) }))
 vi.mock('@/lib/ai-looks/provider', () => ({
   ProviderError: class extends Error {},
-  getProvider: () => ({ generate: async (i: { prompt: string; references: Buffer[] }) => { m.prompt = i.prompt; m.refs = i.references.length; return { image: Buffer.from('side'), mime: 'image/jpeg', ms: 5, mock: false } } }),
+  getProvider: () => ({
+    generate: async (i: { prompt: string; references: Buffer[] }) => { m.prompt = i.prompt; m.refs = i.references.length; return { image: Buffer.from('side'), mime: 'image/jpeg', ms: 5, mock: false } },
+    analyzeHair: async () => ({ usable: true, zones: { top: 'normal', crown: 'normal', temples: 'normal', sides: 'normal', back: 'not_visible' }, hairline: 'normal', top_len_in: 2, sides_len_in: 1, texture: 'straight', beard: { present: false, length_in: 0 } }),
+    compareHair: async () => ({ added_hair: m.added, zones: [], hairline_lowered: false, beard_added: false }),
+  }),
 }))
 
 import { POST } from './route'
@@ -30,7 +34,7 @@ function req(fields: unknown = ids) {
   return new NextRequest('http://x/api/ai-looks/side', { method: 'POST', body: fd, headers: { cookie: 'nb_ai_dev=d' } })
 }
 
-beforeEach(() => { process.env.AI_LOOKS_ENABLED = 'true'; m.state = 'none'; m.saved = []; m.usage = [] })
+beforeEach(() => { process.env.AI_LOOKS_ENABLED = 'true'; m.state = 'none'; m.saved = []; m.usage = []; m.added = false })
 
 describe('POST /api/ai-looks/side', () => {
   it('makes one side view from the photo + front preview, counts one image', async () => {
@@ -53,5 +57,13 @@ describe('POST /api/ai-looks/side', () => {
   })
   it('bad fields → 400', async () => {
     expect((await POST(req({ session_id: 'x' }))).status).toBe(400)
+  })
+  it('a side view that adds hair is not saved or shown (still counted as one image)', async () => {
+    m.added = true
+    const res = await POST(req())
+    expect(res.status).toBe(422)
+    expect((await res.json()).code).toBe('LOOK_ADDED_HAIR')
+    expect(m.saved).toHaveLength(0)
+    expect(m.usage).toEqual([0.06])
   })
 })

@@ -2,6 +2,7 @@
 // Illustrations live in /public/ai-looks/cards/<image>.webp: fictional people made with gemini-nano-banana-3
 // (spec 003 P10, prompts in specs/003-ai-hairstyle/spike/card-art.json), reviewed by a person. Never real clients.
 import type { ExampleCard, HairAnswers, HairTexture } from './types'
+import { bareTop, cardSuits, fullyBald, type HairAnalysis } from './hair-analysis'
 
 const ALL: HairTexture[] = ['straight', 'wavy', 'curly', 'coily']
 
@@ -54,15 +55,28 @@ export const EXAMPLE_CARDS: ExampleCard[] = [
   { id: 'burst-fade-curls', name: 'Burst fade + curly top', textures: ['coily', 'curly'], min_top_in: 1.5, top_in: 2, target_top_in: 2,
     sides: { type: 'fade', height: 'low', from_guard: '#2', to: 'skin' }, back: 'tapered', sideburns: 'faded', lineup: true,
     finish: 'curls on top, fade curving around the ear', styling_min: 3, upkeep_weeks: [2, 3], image: 'burst-fade-curls' },
+  // For a bare or thinning top (prod bug 2026-12-26): honest options that don't need hair on top.
+  { id: 'shaved-head-clean', name: 'Clean shaved head', textures: ALL, min_top_in: 0, top_in: 0, target_top_in: 0,
+    sides: { type: 'clipper', from_guard: '#0', to: 'skin' }, back: 'tapered', sideburns: 'faded', bald_friendly: true,
+    finish: 'smooth, evenly shaved scalp, clean neckline', styling_min: 1, upkeep_weeks: [1, 2], image: 'shaved-head-clean' },
+  { id: 'shaved-head-beard', name: 'Shaved head + beard line-up', textures: ALL, min_top_in: 0, top_in: 0, target_top_in: 0,
+    sides: { type: 'clipper', from_guard: '#0', to: 'skin' }, back: 'tapered', sideburns: 'faded', beard: 'lineup', bald_friendly: true, needs_beard: true,
+    finish: 'smooth shaved scalp, sharp beard line on cheeks and neck', styling_min: 2, upkeep_weeks: [1, 2], image: 'shaved-head-beard' },
 ]
 
+/** Show bald-friendly styles when the photo shows a bare, thinning or receding top. */
+const wantsBaldOptions = (a: HairAnalysis) => bareTop(a) || fullyBald(a) || a.hairline === 'receding' || a.zones.top === 'thin' || a.zones.crown === 'thin'
+
 /** Up to 10 cards for the client's texture, best fit first (prompt.md §a). */
-export function cardsFor(answers: Pick<HairAnswers, 'texture' | 'current_top_in' | 'styling_min'>, limit = 10, allowed?: string[] | null): (ExampleCard & { fits: boolean })[] {
+export function cardsFor(answers: Pick<HairAnswers, 'texture' | 'current_top_in' | 'styling_min'>, limit = 10, allowed?: string[] | null, analysis?: HairAnalysis | null): (ExampleCard & { fits: boolean })[] {
   // Barber settings (addendum A3): only the styles the salon chose. If fewer than 3 of them suit this
   // texture, show all the chosen ones rather than an almost empty gallery.
-  const pool = allowed?.length ? EXAMPLE_CARDS.filter((c) => allowed.includes(c.id)) : EXAMPLE_CARDS
+  const pool = (allowed?.length ? EXAMPLE_CARDS.filter((c) => allowed.includes(c.id)) : EXAMPLE_CARDS)
+    .filter((c) => !c.bald_friendly || (!!analysis && wantsBaldOptions(analysis)))
   const forTexture = pool.filter((c) => c.textures.includes(answers.texture))
+  // Photo analysis is a hard filter: no curtains or mullet on a bare top, nothing that needs a beard without one.
   return (allowed?.length && forTexture.length < 3 ? pool : forTexture)
+    .filter((c) => cardSuits(analysis, c))
     .map((c) => {
       const lengthOk = answers.current_top_in >= c.min_top_in
       const timeOk = c.styling_min <= Math.max(answers.styling_min, 1) + 1
