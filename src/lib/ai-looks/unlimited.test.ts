@@ -16,7 +16,7 @@ vi.mock('@/lib/supabase-server', () => {
 })
 import { availability, capsLeft } from './service'
 
-const env = { AI_LOOKS_ENABLED: 'true', AI_MONTHLY_BUDGET_USD: '10', AI_UNLIMITED_SLUGS: ' chop-chop , other ' }
+const env = { AI_LOOKS_ENABLED: 'true', AI_MONTHLY_BUDGET_USD: '10', AI_UNLIMITED_SLUGS: ' chop-chop , other ' } as unknown as NodeJS.ProcessEnv
 beforeEach(() => {
   db.usage = [{ org_id: 'o1', generations: 500, cost_cents: 100 }]
   db.org = { id: 'o1', name: 'Chop Chop', slug: 'chop-chop', sub_status: 'active', trial_ends_at: null, ai_looks_enabled: true, ai_terms_version: '2026-12-26.1', ai_terms_accepted_at: '2026-12-26T00:00:00Z' }
