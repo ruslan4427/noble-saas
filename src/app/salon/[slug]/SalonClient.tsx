@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from 'react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase'
 import { toAmPm } from '@/lib/time'
-import { AiLookEntry, type AiLookChoice } from './AiLook'
+import { AiLookEntry, showsAiEntry, type AiLookChoice } from './AiLook'
 import { attachAiLook } from '@/lib/ai-looks/attach-client'
 
 function avatarUrl(url: string): string {
@@ -841,6 +841,9 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
       {isHero && hasStaff && hasServices && (
         <div className="max-w-lg mx-auto w-full px-4 pt-4 pb-10 space-y-3 lg:pt-8 lg:pb-4">
 
+          {/* AI consultant entry: the page opens here, so it must be visible on first load */}
+          {showsAiEntry(step) && <AiLookEntry slug={org.slug} salonName={org.name} lang={lang} value={aiLook} onChange={setAiLook} />}
+
           {/* Services preview */}
           <div className={`${S_CARD} overflow-hidden`}>
             <div className="px-5 pt-4 pb-3 border-b border-border">
@@ -976,7 +979,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
                 <h2 className={S_H2}>{t.chooseService}</h2>
                 <p className={S_SUB}>{t.serviceSubtitle}</p>
               </div>
-              <AiLookEntry slug={org.slug} salonName={org.name} lang={lang} value={aiLook} onChange={setAiLook} />
+              {showsAiEntry(step) && <AiLookEntry slug={org.slug} salonName={org.name} lang={lang} value={aiLook} onChange={setAiLook} />}
               <div className="space-y-2">
                 {services.map(s => (
                   <button

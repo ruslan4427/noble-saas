@@ -179,7 +179,13 @@ function StyleTile({ s, lang, size, on, onPick }: { s: StyleExample; lang: Lang;
   )
 }
 
-// ── Entry card + chip (shown on the service step) ─────────────────────────────────────
+/** Steps of the salon page that show the entry card. Prod bug 2026-12-26: it lived only on the service step,
+ *  but the page opens on the hero, whose price list jumps past that step, so after a reload the card was
+ *  missing until the client went back. The hero shows it too. */
+export const AI_ENTRY_STEPS = ['hero', 'service'] as const
+export const showsAiEntry = (step: string) => (AI_ENTRY_STEPS as readonly string[]).includes(step)
+
+// ── Entry card + chip (shown on the hero and the service step) ────────────────────────
 export function AiLookEntry({ slug, salonName, lang, value, onChange }: {
   slug: string; salonName: string; lang: Lang; value: AiLookChoice | null; onChange: (v: AiLookChoice | null) => void
 }) {
