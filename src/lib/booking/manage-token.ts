@@ -24,8 +24,10 @@ export function canChange(startMs: number, windowHours: number, nowMs = Date.now
   return startMs - nowMs >= windowHours * 3_600_000
 }
 
-export const DEFAULT_WINDOW_HOURS = 2
+/** 0 = the client can change the booking any time until it starts (Ruslan, 2026-12-26). */
+export const DEFAULT_WINDOW_HOURS = 0
 export const clampWindow = (n: unknown) => {
+  if (n === null || n === undefined || n === '') return DEFAULT_WINDOW_HOURS
   const v = Math.round(Number(n))
   return Number.isFinite(v) ? Math.min(48, Math.max(0, v)) : DEFAULT_WINDOW_HOURS
 }
