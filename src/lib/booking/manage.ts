@@ -6,7 +6,7 @@ import { toAmPm } from '@/lib/time'
 import { sendClientCancelled, sendOwnerCancelled, sendClientRescheduled, sendOwnerRescheduled } from '@/lib/email'
 import { sendSMS, smsCancellation, smsReschedule, SMS_ENABLED } from '@/lib/sms'
 import { deleteLookForBooking } from '@/lib/ai-looks/service'
-import { bookingIdForToken, canChange, clampWindow, extendLinks, manageUrl } from '@/lib/booking/manage-token'
+import { bookingIdForToken, canChange, clampWindow, extendLinks, issueLink, manageUrl } from '@/lib/booking/manage-token'
 import { moveBooking } from '@/lib/booking/move'
 
 // Spec 005: what the client's manage page shows and does. All writes use the service role, only after
@@ -44,6 +44,11 @@ const ACTIVE = ['confirmed', 'pending']
 export async function loadManaged(token: string, nowMs = Date.now()): Promise<Managed | null> {
   const id = await bookingIdForToken(token, nowMs)
   if (!id) return null
+  return loadManagedById(id, nowMs)
+}
+
+/** Same view by booking id. Callers must have checked access first (token, or the client app's verified phone). */
+export async function loadManagedById(id: string, nowMs = Date.now()): Promise<Managed | null> {
   const { data: row } = await db.from('bookings')
     .select('id, org_id, master_id, client_name, client_phone, client_email, service_name, price_cents, date, time_slot, start_time, duration_min, status')
     .eq('id', id).maybeSingle<Row>()
@@ -73,7 +78,7 @@ export async function loadManaged(token: string, nowMs = Date.now()): Promise<Ma
   }
 }
 
-type ActionResult = { ok: true; notify: () => Promise<void> } | { ok: false; status: number; code: string; error: string }
+export type ActionResult = { ok: true; notify: () => Promise<void> } | { ok: false; status: number; code: string; error: string }
 
 async function ownerEmail(ownerId: string): Promise<string | null> {
   try {
@@ -110,10 +115,12 @@ export async function cancelByClient(m: Managed): Promise<ActionResult> {
   } }
 }
 
-export async function rescheduleByClient(m: Managed, token: string, date: string, time: string): Promise<ActionResult> {
+/** `token` = the link the client used; null from the client app (a fresh link is issued for the messages). */
+export async function rescheduleByClient(m: Managed, token: string | null, date: string, time: string): Promise<ActionResult> {
   const moved = await moveBooking({ bookingId: m.row.id, newDate: date, newTime: time, asClient: true })
   if (!moved.ok) return moved
   await extendLinks(m.row.id, date, moved.tz)
+  const link = token ? manageUrl(token) : await issueLink(m.row.id, date, moved.tz).catch(() => null)
 
   const r = m.row, v = m.view
   const was = `${visitDate(moved.old.date)} at ${toAmPm(moved.old.time)}`
@@ -121,9 +128,9 @@ export async function rescheduleByClient(m: Managed, token: string, date: string
   return { ok: true, notify: async () => {
     const owner = await ownerEmail(m.org.owner_id)
     if (owner) await sendOwnerRescheduled({ ...visit, to: owner, clientName: r.client_name, clientPhone: r.client_phone || '—', was, by: 'client' }).catch(safe('client_move_owner_email_failed', r.id))
-    if (r.client_email) await sendClientRescheduled({ ...visit, to: r.client_email, clientName: r.client_name, was, by: 'client', manageUrl: manageUrl(token) }).catch(safe('client_move_email_failed', r.id))
+    if (r.client_email) await sendClientRescheduled({ ...visit, to: r.client_email, clientName: r.client_name, was, by: 'client', manageUrl: link }).catch(safe('client_move_email_failed', r.id))
     if (await smsAllowed(r.org_id, r.client_phone)) {
-      await sendSMS(r.client_phone!, smsReschedule({ clientName: r.client_name, salonName: m.org.name, masterName: v.barber, serviceName: r.service_name, date, time, timezone: m.tz, oldDate: moved.old.date, oldTime: moved.old.time, manageUrl: manageUrl(token) }))
+      await sendSMS(r.client_phone!, smsReschedule({ clientName: r.client_name, salonName: m.org.name, masterName: v.barber, serviceName: r.service_name, date, time, timezone: m.tz, oldDate: moved.old.date, oldTime: moved.old.time, manageUrl: link }))
         .catch(safe('client_move_sms_failed', r.id))
     }
   } }
