@@ -57,9 +57,12 @@ export const EXAMPLE_CARDS: ExampleCard[] = [
 ]
 
 /** Up to 10 cards for the client's texture, best fit first (prompt.md §a). */
-export function cardsFor(answers: Pick<HairAnswers, 'texture' | 'current_top_in' | 'styling_min'>, limit = 10): (ExampleCard & { fits: boolean })[] {
-  return EXAMPLE_CARDS
-    .filter((c) => c.textures.includes(answers.texture))
+export function cardsFor(answers: Pick<HairAnswers, 'texture' | 'current_top_in' | 'styling_min'>, limit = 10, allowed?: string[] | null): (ExampleCard & { fits: boolean })[] {
+  // Barber settings (addendum A3): only the styles the salon chose. If fewer than 3 of them suit this
+  // texture, show all the chosen ones rather than an almost empty gallery.
+  const pool = allowed?.length ? EXAMPLE_CARDS.filter((c) => allowed.includes(c.id)) : EXAMPLE_CARDS
+  const forTexture = pool.filter((c) => c.textures.includes(answers.texture))
+  return (allowed?.length && forTexture.length < 3 ? pool : forTexture)
     .map((c) => {
       const lengthOk = answers.current_top_in >= c.min_top_in
       const timeOk = c.styling_min <= Math.max(answers.styling_min, 1) + 1

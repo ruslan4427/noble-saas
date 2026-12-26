@@ -46,9 +46,10 @@ export async function POST(req: NextRequest) {
 
   const today = await triesToday(session)
   if (today.device >= AI_LIMITS.triesPerDevicePerDay || today.ip >= IP_TRIES_PER_DAY) return fail(429, 'DAILY_LIMIT', { tries_left: 0 })
-  const reserved = await reserveTry(session)
+  if (f.path === 'examples' && avail.org.cards && !avail.org.cards.includes(f.card_id)) return fail(400, 'INVALID_DATA')
+  const reserved = await reserveTry(session, avail.org.tries)
   if (reserved === null) return fail(429, 'TRIES_USED', { tries_left: 0 })
-  const triesLeft = AI_LIMITS.triesPerClient - reserved
+  const triesLeft = avail.org.tries - reserved
 
   const provider = getProvider()
   const photoBuf = Buffer.from(await photo.arrayBuffer())

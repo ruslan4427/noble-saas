@@ -4,9 +4,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { BTN_PRIMARY, BTN_SECONDARY, BTN_MD, FOCUS } from '@/components/ui'
 import { ownerFetch } from '@/components/aiLooksApi'
+import { EXAMPLE_CARDS } from '@/lib/ai-looks/cards'
 
 type Lang = 'en' | 'es'
-interface State { enabled: boolean; terms_version: string | null; terms_accepted_at: string | null; usage: { generations: number; cap: number }; current_terms_version: string }
+interface State { enabled: boolean; terms_version: string | null; terms_accepted_at: string | null; usage: { generations: number; cap: number }; current_terms_version: string; tries_per_client?: number; card_ids?: string[] | null; settings_ready?: boolean }
 
 const T = {
   en: {
@@ -21,6 +22,9 @@ const T = {
       'Noble processes the images for you, as your service provider: a client\'s current photo is stored only if they share their look with you, unshared results are deleted within 24 hours, shared looks and photos 30 days after the visit.',
     ],
     agree: (v: string) => `I agree to the AI consultant terms (version ${v}).`, cancel: 'Cancel', error: 'Could not save. Try again.',
+    optsTitle: 'Options for your clients', tries: 'Tries per client', triesHint: 'Each try makes one front preview. Up to 3.',
+    styles: 'Styles in "I don\'t know what I want"', stylesHint: (n: number) => `${n} selected · at least 4`, all: 'Show all styles', saveStyles: 'Save styles', saved: 'Saved',
+    needSql: 'These options need a quick database update first (ai_looks_settings.sql). Until then clients get 3 tries and all styles.',
   },
   es: {
     title: 'Asesor de peinado con IA', sub: 'Los clientes pueden probar un corte en su propia foto antes de reservar y adjuntar el resultado a la cita. Activo en salones nuevos; puedes desactivarlo cuando quieras.',
@@ -34,6 +38,9 @@ const T = {
       'Noble procesa las imágenes por ti, como tu proveedor de servicio: la foto actual del cliente solo se guarda si comparte su look contigo, los resultados no compartidos se borran en 24 horas y los looks y fotos compartidos 30 días después de la visita.',
     ],
     agree: (v: string) => `Acepto los términos del asesor con IA (versión ${v}).`, cancel: 'Cancelar', error: 'No se pudo guardar. Inténtalo de nuevo.',
+    optsTitle: 'Opciones para tus clientes', tries: 'Intentos por cliente', triesHint: 'Cada intento crea una vista previa de frente. Hasta 3.',
+    styles: 'Estilos en "No sé qué quiero"', stylesHint: (n: number) => `${n} seleccionados · al menos 4`, all: 'Mostrar todos los estilos', saveStyles: 'Guardar estilos', saved: 'Guardado',
+    needSql: 'Estas opciones necesitan primero una actualización de la base de datos (ai_looks_settings.sql). Hasta entonces, 3 intentos y todos los estilos.',
   },
 }
 
@@ -100,7 +107,69 @@ export function AiLooksSettings({ orgId, lang = 'en', autoAsk = false }: { orgId
       ) : (
         <button type="button" disabled={busy} onClick={() => (needsTerms ? setAsking(true) : save(true))} className={`${BTN_PRIMARY} ${BTN_MD} ${FOCUS}`}>{t.turnOn}</button>
       )}
+      {state.enabled && <ClientOptions t={t} orgId={orgId} state={state} onSaved={setState} />}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
+    </div>
+  )
+}
+
+// Addendum A3: tries per client (1–3) and which gallery styles clients see (at least 4, or all).
+function ClientOptions({ t, orgId, state, onSaved }: { t: (typeof T)['en']; orgId: string; state: State; onSaved: (s: State) => void }) {
+  const ready = state.settings_ready !== false
+  const [picked, setPicked] = useState<string[] | null>(state.card_ids ?? null)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  const chosen = picked ?? EXAMPLE_CARDS.map((c) => c.id)
+  async function send(patch: { tries_per_client?: number; card_ids?: string[] | null }) {
+    setBusy(true); setMsg(null)
+    try {
+      const r = await ownerFetch('/api/ai-looks/owner', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ org_id: orgId, ...patch }) })
+      if (r.status === 409) { setMsg(t.needSql); return }
+      if (!r.ok) throw new Error()
+      onSaved(await r.json()); setMsg(t.saved)
+    } catch { setMsg(t.error) } finally { setBusy(false) }
+  }
+  const toggle = (id: string) => setPicked((p) => { const cur = p ?? EXAMPLE_CARDS.map((c) => c.id); return cur.includes(id) ? cur.filter((x) => x !== id) : [...cur, id] })
+  return (
+    <div className="border-t border-border pt-4">
+      <h4 className="text-sm font-semibold text-ink">{t.optsTitle}</h4>
+      {!ready && <p className="mt-2 rounded-control bg-surface-muted px-3 py-2 text-xs text-ink-secondary">{t.needSql}</p>}
+      <fieldset disabled={!ready || busy} className="mt-3 space-y-4 disabled:opacity-60">
+        <div>
+          <p className="text-sm text-ink">{t.tries}</p>
+          <div role="radiogroup" aria-label={t.tries} className="mt-1.5 inline-flex rounded-full border border-border p-0.5">
+            {[1, 2, 3].map((n) => (
+              <button key={n} type="button" role="radio" aria-checked={(state.tries_per_client ?? 3) === n} onClick={() => send({ tries_per_client: n })}
+                className={`min-h-[36px] min-w-[44px] rounded-full px-3 text-sm font-semibold tabular-nums ${FOCUS} ${(state.tries_per_client ?? 3) === n ? 'bg-ink text-surface' : 'text-ink-secondary'}`}>{n}</button>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-ink-muted">{t.triesHint}</p>
+        </div>
+        <div>
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-sm text-ink">{t.styles}</p>
+            <p className="text-xs text-ink-muted tabular-nums">{t.stylesHint(chosen.length)}</p>
+          </div>
+          <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-6">
+            {EXAMPLE_CARDS.map((c) => {
+              const on = chosen.includes(c.id)
+              return (
+                <label key={c.id} className={`cursor-pointer rounded-control border p-1 text-[11px] leading-tight transition-colors ${on ? 'border-ink' : 'border-border opacity-60'}`}>
+                  <input type="checkbox" checked={on} onChange={() => toggle(c.id)} className="sr-only" />
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={`/ai-looks/cards/${c.image}.webp`} alt="" loading="lazy" className="aspect-[3/4] w-full rounded-[6px] object-cover" />
+                  <span className="mt-1 block text-ink">{c.name}</span>
+                </label>
+              )
+            })}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <button type="button" disabled={chosen.length < 4} onClick={() => send({ card_ids: chosen.length === EXAMPLE_CARDS.length ? null : chosen })} className={`${BTN_PRIMARY} ${BTN_MD}`}>{t.saveStyles}</button>
+            <button type="button" onClick={() => { setPicked(null); send({ card_ids: null }) }} className={`${BTN_SECONDARY} ${BTN_MD}`}>{t.all}</button>
+            {msg && <span role="status" className="text-xs text-ink-muted">{msg}</span>}
+          </div>
+        </div>
+      </fieldset>
     </div>
   )
 }

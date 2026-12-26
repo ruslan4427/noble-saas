@@ -25,3 +25,19 @@ describe('example card illustrations', () => {
       expect(cardsFor({ texture, current_top_in: 2.5, styling_min: 5 }).length, texture).toBeGreaterThanOrEqual(6)
   })
 })
+
+describe('cardsFor with the salon\'s chosen styles (addendum A3)', () => {
+  const chosen = ['waves-taper', 'afro-taper', 'twists-taper', 'caesar-crop', 'buzz-lineup']
+  it('shows only chosen styles that suit the texture', () => {
+    const ids = cardsFor({ texture: 'coily', current_top_in: 2.5, styling_min: 5 }, 10, chosen).map((c) => c.id)
+    expect(ids.every((id) => chosen.includes(id))).toBe(true)
+    expect(ids).toContain('waves-taper')
+  })
+  it('falls back to all chosen styles when fewer than 3 suit the texture', () => {
+    const ids = cardsFor({ texture: 'straight', current_top_in: 2.5, styling_min: 5 }, 10, chosen).map((c) => c.id)
+    expect(ids.sort()).toEqual([...chosen].sort())
+  })
+  it('null = whole gallery', () => {
+    expect(cardsFor({ texture: 'straight', current_top_in: 2.5, styling_min: 5 }, 10, null).length).toBeGreaterThanOrEqual(6)
+  })
+})

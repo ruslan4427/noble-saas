@@ -28,9 +28,9 @@ export async function POST(req: NextRequest) {
   const session = await createSession(a.org, device.id, ip)
   if (!session) { logger.error({ event: 'ai_session_failed', orgId: a.org.id }); return fail(503, 'UNAVAILABLE') }
   const today = await triesToday(session)
-  const triesLeft = Math.max(0, Math.min(AI_LIMITS.triesPerClient, AI_LIMITS.triesPerDevicePerDay - today.device))
+  const triesLeft = Math.max(0, Math.min(a.org.tries, AI_LIMITS.triesPerDevicePerDay - today.device))
 
   logger.info({ event: 'ai_session_created', orgId: a.org.id })
-  const res = NextResponse.json({ session_id: session.id, tries_left: triesLeft, tries_per_client: AI_LIMITS.triesPerClient })
+  const res = NextResponse.json({ session_id: session.id, tries_left: triesLeft, tries_per_client: a.org.tries })
   return device.isNew ? setDeviceCookie(res, device.id) : res
 }

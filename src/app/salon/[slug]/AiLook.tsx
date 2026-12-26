@@ -37,7 +37,7 @@ const T = {
     entryTitle: 'Not sure what you want?', entrySub: 'Try a haircut on your photo with AI. Optional.', entryCta: 'Try it with AI',
     attached: 'Look attached', saved: 'AI look ready', remove: 'Remove', view: 'View',
     title: 'AI hairstyle preview', close: 'Close', back: 'Back', next: 'Continue',
-    triesNotice: (n: number) => `You have ${n} tries.`, triesLeft: (n: number) => `${n} ${n === 1 ? 'try' : 'tries'} left`,
+    triesNotice: (n: number) => `You have ${n} ${n === 1 ? 'try' : 'tries'}.`, triesLeft: (n: number) => `${n} ${n === 1 ? 'try' : 'tries'} left`,
     consentLead: 'To create a preview, we send your photo to our AI provider (Google) to draw a new hairstyle on it. We don\'t keep your photo: it is deleted as soon as the preview is made, unless you choose to share it with the salon. We don\'t use it to identify you or to train AI. If you share a preview with the salon, they see it and your current photo until 30 days after your appointment.',
     policy: 'AI Photo Policy',
     policyText: "We delete the photo you upload as soon as your preview is created, unless you choose to share your look with the salon. Reference photos are deleted right away. Previews you do not share are deleted within 24 hours. If you share a look with the salon, we keep the preview, its side view if you made one, and your current photo (without location data) so your barber can see the work before your visit, and delete them 30 days after your appointment, or right away if the appointment is cancelled. We never use your photos to identify you, to build face templates or to train AI. The salon decided to offer this feature and is responsible for its use.",
@@ -71,11 +71,11 @@ const T = {
     cutCard: 'Cut card for your barber', save: 'Save to my phone', share: (s: string) => `Share with ${s} for my appointment: they'll see my current photo and this look. Deleted 30 days after my visit or if I cancel.`,
     sideBtn: 'See it from the side', sideMaking: 'Making the side view…', sideApprox: 'Side view is approximate: the side of your head is drawn by AI.', sideOnce: 'One side view per visit, for the look you pick.', front: 'Front', sideLbl: 'Side',
     attach: 'Attach to my booking', another: 'Try another', changeWay: 'Change the way I choose', done: 'Done',
-    outOfTries: "That's 3 tries. Pick the one you like, or book without it.",
+    outOfTries: "That's all your tries. Pick the one you like, or book without it.",
     err: {
       PHOTO_NOT_USABLE: "We couldn't use this photo. Try a clear selfie of just you.",
       REFERENCE_UNCLEAR: "We couldn't read the haircut in the reference. Try another photo or describe it.",
-      TRIES_USED: "That's 3 tries. Pick the one you like, or book without it.",
+      TRIES_USED: "That's all your tries. Pick the one you like, or book without it.",
       DAILY_LIMIT: "You've used today's tries on this device. You can still book.",
       SESSION_EXPIRED: 'Your session expired. Please start again.',
       UNAVAILABLE: 'AI preview is resting for now. You can still book.',
@@ -87,7 +87,7 @@ const T = {
     entryTitle: '¿No sabes qué quieres?', entrySub: 'Prueba un corte en tu foto con IA. Opcional.', entryCta: 'Probar con IA',
     attached: 'Look adjunto', saved: 'Look de IA listo', remove: 'Quitar', view: 'Ver',
     title: 'Vista previa de peinado con IA', close: 'Cerrar', back: 'Atrás', next: 'Continuar',
-    triesNotice: (n: number) => `Tienes ${n} intentos.`, triesLeft: (n: number) => `${n} ${n === 1 ? 'intento' : 'intentos'} restantes`,
+    triesNotice: (n: number) => `Tienes ${n} ${n === 1 ? 'intento' : 'intentos'}.`, triesLeft: (n: number) => `${n} ${n === 1 ? 'intento' : 'intentos'} restantes`,
     consentLead: 'Para crear la vista previa, enviamos tu foto a nuestro proveedor de IA (Google) para dibujar un nuevo peinado. No guardamos tu foto: se borra en cuanto se crea la vista previa, salvo que decidas compartirla con el salón. No la usamos para identificarte ni para entrenar IA. Si compartes una vista previa con el salón, verá la vista previa y tu foto actual hasta 30 días después de tu cita.',
     policy: 'Política de fotos con IA',
     policyText: 'Borramos la foto que subes en cuanto se crea la vista previa, salvo que decidas compartir tu look con el salón. Las fotos de referencia se borran enseguida. Las vistas previas que no compartas se borran en 24 horas. Si compartes un look con el salón, guardamos la vista previa, su vista lateral si la creaste y tu foto actual (sin datos de ubicación) para que tu barbero vea el trabajo antes de la visita, y los borramos 30 días después de la cita, o de inmediato si se cancela. Nunca usamos tus fotos para identificarte, crear plantillas faciales ni entrenar IA. El salón decidió ofrecer esta función y es responsable de su uso.',
@@ -121,11 +121,11 @@ const T = {
     cutCard: 'Ficha del corte para tu barbero', save: 'Guardar en mi teléfono', share: (s: string) => `Compartir con ${s} para mi cita: verá mi foto actual y este look. Se borra 30 días después de mi visita o si cancelo.`,
     sideBtn: 'Verlo de lado', sideMaking: 'Creando la vista lateral…', sideApprox: 'La vista lateral es aproximada: la IA dibuja el lado de tu cabeza.', sideOnce: 'Una vista lateral por visita, para el look que elijas.', front: 'Frente', sideLbl: 'Lado',
     attach: 'Adjuntar a mi cita', another: 'Probar otro', changeWay: 'Cambiar cómo elijo', done: 'Listo',
-    outOfTries: 'Ya usaste 3 intentos. Elige el que te guste o reserva sin él.',
+    outOfTries: 'Ya usaste todos tus intentos. Elige el que te guste o reserva sin él.',
     err: {
       PHOTO_NOT_USABLE: 'No pudimos usar esta foto. Prueba un selfie claro solo tuyo.',
       REFERENCE_UNCLEAR: 'No pudimos leer el corte en la referencia. Prueba otra foto o descríbelo.',
-      TRIES_USED: 'Ya usaste 3 intentos. Elige el que te guste o reserva sin él.',
+      TRIES_USED: 'Ya usaste todos tus intentos. Elige el que te guste o reserva sin él.',
       DAILY_LIMIT: 'Ya usaste los intentos de hoy en este dispositivo. Puedes reservar igual.',
       SESSION_EXPIRED: 'Tu sesión expiró. Empieza de nuevo.',
       UNAVAILABLE: 'La vista previa con IA está en pausa. Puedes reservar igual.',
@@ -170,10 +170,11 @@ export function AiLookEntry({ slug, salonName, lang, value, onChange }: {
 }) {
   const t = T[lang] ?? T.en
   const [available, setAvailable] = useState(false)
+  const [prefs, setPrefs] = useState<{ tries: number; cards: string[] | null }>({ tries: 3, cards: null })
   const [open, setOpen] = useState(false)
   useEffect(() => {
     let alive = true
-    fetch(`/api/ai-looks/status?slug=${encodeURIComponent(slug)}`).then((r) => r.json()).then((j) => { if (alive) setAvailable(!!j.available) }).catch(() => {})
+    fetch(`/api/ai-looks/status?slug=${encodeURIComponent(slug)}`).then((r) => r.json()).then((j) => { if (!alive) return; setAvailable(!!j.available); setPrefs({ tries: Number(j.tries_per_client) || 3, cards: Array.isArray(j.card_ids) ? j.card_ids : null }) }).catch(() => {})
     return () => { alive = false }
   }, [slug])
   if (!available && !value) return null
@@ -201,7 +202,7 @@ export function AiLookEntry({ slug, salonName, lang, value, onChange }: {
           <span className="flex-none text-sm font-semibold text-salon-accent-ink">{t.entryCta} →</span>
         </button>
       )}
-      {open && <AiLookSheet t={t} slug={slug} salonName={salonName} lang={lang} initial={value}
+      {open && <AiLookSheet t={t} slug={slug} salonName={salonName} lang={lang} initial={value} tries={prefs.tries} allowedCards={prefs.cards}
         onClose={() => setOpen(false)} onDone={(v) => { onChange(v); setOpen(false) }} />}
     </>
   )
@@ -210,14 +211,14 @@ export function AiLookEntry({ slug, salonName, lang, value, onChange }: {
 // ── The sheet ────────────────────────────────────────────────────────────────────────
 type Step = 'consent' | 'photo' | 'hair' | 'how' | 'ref' | 'words' | 'confirm' | 'cards' | 'generating' | 'result'
 
-function AiLookSheet({ t, slug, salonName, lang, initial, onClose, onDone }: {
-  t: Dict; slug: string; salonName: string; lang: Lang; initial: AiLookChoice | null
+function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, onClose, onDone }: {
+  t: Dict; slug: string; salonName: string; lang: Lang; initial: AiLookChoice | null; tries: number; allowedCards: string[] | null
   onClose: () => void; onDone: (v: AiLookChoice | null) => void
 }) {
   const [step, setStep] = useState<Step>(initial ? 'result' : 'consent')
   const [consent, setConsent] = useState({ adult: false, own: false, processing: false })
   const [sessionId, setSessionId] = useState<string | null>(initial?.sessionId ?? null)
-  const [triesLeft, setTriesLeft] = useState(3)
+  const [triesLeft, setTriesLeft] = useState(tries)
   const [photo, setPhoto] = useState<Blob | null>(null)
   const [photoUrl, setPhotoUrl] = useState<string | null>(null)
   const [answers, setAnswers] = useState<Partial<HairAnswers>>({ beard: 'keep' })
@@ -370,7 +371,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, onClose, onDone }: {
     <>
       {header(t.title)}
       <div className="flex-1 overflow-y-auto px-4 py-5 text-sm text-ink">
-        <p className="font-semibold">{t.triesNotice(3)}</p>
+        <p className="font-semibold">{t.triesNotice(tries)}</p>
         <p className="mt-2 text-ink-secondary">{t.consentLead}</p>
         <details className="mt-2 text-ink-secondary">
           <summary className="cursor-pointer font-medium text-ink">{t.policy}</summary>
@@ -525,7 +526,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, onClose, onDone }: {
     </>
   )
   else if (step === 'cards' && hairDone) {
-    const list = cardsFor(answers as HairAnswers)
+    const list = cardsFor(answers as HairAnswers, 10, allowedCards)
     body = (
       <>
         {header(t.cardsTitle, 'how')}
