@@ -135,4 +135,12 @@ otherwise return confidence < 0.5 and ask for a reference photo in "notes".
 Vibes: "classic" → side part or taper with scissor-over-comb; "1930s" → short tapered sides, longer
 slicked or side-parted top, clean neckline; "clean" → low taper or mid fade, short top.
 min_top_in = the shortest top length at which this cut still works.
-If the wish is unclear or not about hair, return confidence < 0.5 and a one-line question in "notes".`
+Guards: write from_guard and to as "#0"…"#8" or "skin"; from_guard is the LONGER length (higher on the head),
+"to" the shorter one at the bottom.
+If the client's current hair is given: a relative wish ("a bit shorter at the back", "same on top") is clear,
+so apply it to the current length and keep confidence >= 0.7. A wish for MORE length than the client has now is
+also clear, NEVER a question: return the wished cut with confidence >= 0.7 and min_top_in = the length it
+really needs (e.g. shoulder length ≈ 10). The app compares it with the current length, explains the wait and
+shows the closest version possible today.
+Do not ask about layering, finish or other details the barber decides in the chair.
+Use confidence < 0.5 ONLY if the wish is not about hair, or names a person whose haircut is not a widely known style.`

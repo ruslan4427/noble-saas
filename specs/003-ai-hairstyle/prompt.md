@@ -116,8 +116,18 @@ If the text names a person ("like [actor]"), describe that era's or that style's
 terms only if it is a widely known style; otherwise ask for a reference photo (return confidence < 0.5).
 Vibes map to cuts: "classic" → side part or taper with scissor-over-comb; "1930s" → short tapered
 sides, longer slicked or side-parted top, clean neckline; "clean" → low taper or mid fade, short top.
-If the wish is unclear or not about hair, return confidence < 0.5 and a one-line question in "notes".
+Guards: write from_guard and to as "#0"…"#8" or "skin"; from_guard is the LONGER length (higher on the head),
+"to" the shorter one at the bottom.
+If the client's current hair is given: a relative wish ("a bit shorter at the back", "same on top") is clear,
+so apply it to the current length and keep confidence >= 0.7. A wish for MORE length than the client has now is
+also clear, NEVER a question: return the wished cut with confidence >= 0.7 and min_top_in = the length it
+really needs (e.g. shoulder length ≈ 10). The app compares it with the current length, explains the wait and
+shows the closest version possible today.
+Do not ask about layering, finish or other details the barber decides in the chair.
+Use confidence < 0.5 ONLY if the wish is not about hair, or names a person whose haircut is not a widely known style.
 ```
+Stage 0 (25.12): the first version asked back on clear wishes (b2/b3/b4 differed between runs) and mixed guard
+formats; the rules above fixed it in the spike (4/4). The app passes the current hair once InterpretInput has it.
 Low confidence → the UI asks the one question back (no try is used) or suggests path C.
 
 ### Reference path rules (A)
