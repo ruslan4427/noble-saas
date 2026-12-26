@@ -404,7 +404,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
   const header = (title: string, backTo?: Step) => (
     <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
       <div className="flex min-w-0 items-center gap-1">
-        {backTo && <button type="button" onClick={() => { setError(null); setStep(backTo) }} className={LINK} aria-label={t.back}>←</button>}
+        {backTo && <button type="button" onClick={() => { setError(null); setStep(backTo) }} className={`-ml-2 flex min-h-[48px] min-w-[48px] flex-none items-center justify-center rounded-control text-xl text-ink-secondary hover:bg-surface-hover hover:text-ink sm:-ml-1 sm:min-h-[44px] sm:min-w-[44px] sm:text-base ${FOCUS}`} aria-label={t.back}>←</button>}
         <h2 className="truncate text-[17px] font-semibold text-ink">{title}</h2>
       </div>
       <div className="flex flex-none items-center gap-2">
