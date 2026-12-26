@@ -2,7 +2,7 @@
 import { useState, useEffect, useMemo } from 'react'
 import Image from 'next/image'
 import { createClient } from '@/lib/supabase'
-import { toAmPm } from '@/lib/time'
+import { toAmPm, salonNow } from '@/lib/time'
 import { AiLookEntry, showsAiEntry, type AiLookChoice } from './AiLook'
 import { attachAiLook } from '@/lib/ai-looks/attach-client'
 
@@ -182,9 +182,12 @@ function toDateStr(d: Date): string {
 
 const DEFAULT_WORK_START = '09:00'
 const DEFAULT_WORK_END = '19:00'
-// BUG-12 FIX: getDates outside component — never changes, no need for useMemo
-const DATES_14 = Array.from({ length: 14 }, (_, i) => {
-  const d = new Date(); d.setDate(d.getDate() + i); return d
+// 2026-12-26 fix: "today" is the salon's calendar day, computed when needed. The old module-level
+// constant froze the first day at module load (a tab left open overnight still started yesterday), and
+// used the browser's timezone. Dates stay local-midnight Date objects of the salon's Y-M-D, so getDay(),
+// toDateStr() and toDateString() keep working unchanged.
+const DATES_14 = (todayYmd: string) => Array.from({ length: 14 }, (_, i) => {
+  const [y, m, d] = todayYmd.split('-').map(Number); return new Date(y, m - 1, d + i)
 })
 
 function toMinutes(time: string): number {
@@ -231,7 +234,8 @@ function buildSlots(
   bookedSlots: string[],
   serviceDuration: number,
   blocks: CalendarBlock[],
-  staffId: string
+  staffId: string,
+  tz?: string | null
 ): { time: string; available: boolean }[] {
   if (schedule?.is_day_off) return []
   const ds = toDateStr(date)
@@ -255,8 +259,9 @@ function buildSlots(
   const bsMin = validBreak ? rawBsMin : null
   const beMin = validBreak ? rawBeMin : null
 
-  const now = new Date(); const isToday = date.toDateString() === now.toDateString()
-  const cutoff = isToday ? now.getHours() * 60 + now.getMinutes() : -1
+  const now = salonNow(tz); const isToday = toDateStr(date) === now.ymd
+  if (ds < now.ymd) return [] // a past day (e.g. still selected in a tab left open overnight)
+  const cutoff = isToday ? now.minutes : -1
   const slots: { time: string; available: boolean }[] = []
   for (let min = wsMin; min + serviceDuration <= weMin; min += 30) {
     const end = min + serviceDuration
@@ -459,6 +464,8 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
   const [selectedStaff, setSelectedStaff] = useState<Staff | null>(null)
   const [selectedService, setSelectedService] = useState<Service | null>(null)
   const [selectedDate, setSelectedDate] = useState<Date | null>(null)
+  // Recomputed every render, so a page left open overnight moves on to the new day.
+  const salonToday = salonNow(org.timezone).ymd
   const [selectedTime, setSelectedTime] = useState<string | null>(null)
   const [name, setName] = useState('')
   const [phoneLocal, setPhoneLocal] = useState('')
@@ -598,9 +605,10 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
       combinedBooked,
       selectedService.duration_min,
       blocks,
-      selectedStaff.id
+      selectedStaff.id,
+      org.timezone
     )
-  }, [bookedSlotsMap, localBookedSlots, selectedStaff, selectedDate, selectedService, blocks, slotsLoading])
+  }, [bookedSlotsMap, localBookedSlots, selectedStaff, selectedDate, selectedService, blocks, slotsLoading, org.timezone])
 
   const freeCount = useMemo(() => allSlots.filter(s => s.available).length, [allSlots])
 
@@ -1050,10 +1058,10 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
 
               {/* Date strip */}
               <div className="flex gap-2 overflow-x-auto pb-2 mb-5 -mx-4 px-4 scrollbar-none">
-                {DATES_14.map(d => {
+                {DATES_14(salonToday).map(d => {
                   const isSel = selectedDate?.toDateString() === d.toDateString()
                   const unavail = selectedStaff ? isDateUnavailable(selectedStaff.id, d) : false
-                  const isToday = d.toDateString() === new Date().toDateString()
+                  const isToday = toDateStr(d) === salonToday
                   return (
                     <button
                       key={d.toISOString()}
