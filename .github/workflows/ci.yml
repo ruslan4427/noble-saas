@@ -44,3 +44,26 @@ jobs:
       - name: Audit (production deps, high+)
         run: npm audit --omit=dev --audit-level=high
         continue-on-error: true
+
+  # Spec 006: the Expo client app (mobile/) with the shared API contract. Typecheck + both platform bundles.
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Bundle (iOS and Android)
+        run: npx expo export --platform ios --platform android --output-dir /tmp/expo-export
+        env:
+          EXPO_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: placeholder-anon-key
