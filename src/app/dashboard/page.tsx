@@ -78,6 +78,7 @@ const DT = {
       urlWarning: 'Changing this will break existing links shared with clients.',
       phone: 'Phone', address: 'Address',
       workingHours: 'Working hours', workingHoursSub: 'Sets the booking window for all staff. Changes apply to existing schedules.',
+      clientChanges: 'Client changes', clientChangesSub: 'Clients get a Manage booking link in their confirmation and reminder. Up to this many hours before the visit they can cancel or pick another time themselves; later, they are asked to call you.', hoursBefore: 'hours before the visit', anytime: 'Until the visit starts',
       opensAt: 'Opens at', closesAt: 'Closes at',
       managerProfile: 'Manager profile', yourName: 'Your name',
       socialMedia: 'Social media', socialSub: 'Links appear on your booking page so clients can follow you.',
@@ -140,6 +141,7 @@ const DT = {
       urlWarning: 'Cambiar esto romperá los enlaces existentes compartidos con los clientes.',
       phone: 'Teléfono', address: 'Dirección',
       workingHours: 'Horario de trabajo', workingHoursSub: 'Define la ventana de reservas para todo el personal.',
+      clientChanges: 'Cambios del cliente', clientChangesSub: 'Los clientes reciben un enlace para gestionar su reserva. Hasta estas horas antes de la cita pueden cancelarla o cambiarla; después se les pide que llamen.', hoursBefore: 'horas antes de la cita', anytime: 'Hasta que empiece la cita',
       opensAt: 'Abre a las', closesAt: 'Cierra a las',
       managerProfile: 'Perfil del manager', yourName: 'Tu nombre',
       socialMedia: 'Redes sociales', socialSub: 'Los enlaces aparecen en tu página de reservas.',
@@ -164,6 +166,8 @@ interface Org {
 }
 interface Staff { id: string; name: string; role: string; is_active: boolean; avatar_url?: string | null }
 interface Service { id: string; name: string; price_cents: number; duration_min: number; is_active: boolean }
+
+const CANCEL_WINDOW_OPTIONS = [0, 1, 2, 3, 4, 6, 12, 24, 48]
 
 function Toast({ message, onClose, ms = 2500 }: { message: string; onClose: () => void; ms?: number }) {
   useEffect(() => { const t = setTimeout(onClose, ms); return () => clearTimeout(t) }, [onClose, ms, message])
@@ -330,6 +334,8 @@ export default function Dashboard() {
   const [settingsTiktok, setSettingsTiktok] = useState('')
   const [settingsWorkStart, setSettingsWorkStart] = useState('09:00')
   const [settingsWorkEnd, setSettingsWorkEnd] = useState('19:00')
+  // Spec 005: null while organizations.cancel_window_hours does not exist (SQL not run) → field hidden.
+  const [settingsCancelWindow, setSettingsCancelWindow] = useState<number | null>(null)
   const [settingsSaving, setSettingsSaving] = useState(false)
   const [settingsError, setSettingsError] = useState('')
 
@@ -349,6 +355,7 @@ export default function Dashboard() {
       setSettingsOwnerName(orgData.owner_name || ''); setSettingsOwnerAvatarUrl(orgData.owner_avatar_url || '')
       setSettingsInstagram(orgData.instagram || ''); setSettingsFacebook(orgData.facebook || ''); setSettingsTiktok(orgData.tiktok || '')
       setSettingsWorkStart(orgData.work_start || '09:00'); setSettingsWorkEnd(orgData.work_end || '19:00')
+      setSettingsCancelWindow('cancel_window_hours' in orgData && typeof orgData.cancel_window_hours === 'number' ? orgData.cancel_window_hours : null)
       const [{ data: staffData }, { data: servicesData }] = await Promise.all([
         supabase.from('staff').select('*').eq('org_id', orgData.id).eq('is_active', true),
         supabase.from('services').select('*').eq('org_id', orgData.id).eq('is_active', true),
@@ -469,6 +476,7 @@ export default function Dashboard() {
       tiktok: settingsTiktok.trim() || null,
       work_start: settingsWorkStart,
       work_end: settingsWorkEnd,
+      ...(settingsCancelWindow !== null ? { cancel_window_hours: settingsCancelWindow } : {}),
     }).eq('id', org.id)
     if (error) { setSettingsError(error.message.includes('unique') ? t.settings.urlTaken : error.message); setSettingsSaving(false); return }
     // Propagate new hours to all existing staff working days
@@ -792,6 +800,22 @@ export default function Dashboard() {
                 </div>
               </div>
             </div>
+
+            {/* Client changes (spec 005) */}
+            {settingsCancelWindow !== null && (
+              <div className="bg-surface border border-border rounded-card p-6 space-y-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-ink-secondary uppercase tracking-wide">{t.settings.clientChanges}</h3>
+                  <p className="text-ink-muted text-xs mt-1">{t.settings.clientChangesSub}</p>
+                </div>
+                <label className="flex items-center gap-3 text-sm text-ink-secondary">
+                  <select value={settingsCancelWindow} onChange={e => setSettingsCancelWindow(Number(e.target.value))} className={`${inputCls.replace("w-full", "w-28")}`} aria-label={t.settings.clientChanges}>
+                    {[...new Set([...CANCEL_WINDOW_OPTIONS, settingsCancelWindow])].sort((a, b) => a - b).map(h => <option key={h} value={h}>{h === 0 ? t.settings.anytime : h}</option>)}
+                  </select>
+                  {settingsCancelWindow !== 0 && <span>{t.settings.hoursBefore}</span>}
+                </label>
+              </div>
+            )}
 
             {/* Manager profile */}
             <div className="bg-surface border border-border rounded-card p-6 space-y-4">

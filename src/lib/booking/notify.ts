@@ -3,6 +3,7 @@ import { sendBookingConfirmation, sendBookingNotification } from '@/lib/email'
 import { sendSMS, smsConfirmation, SMS_ENABLED } from '@/lib/sms'
 import { logger } from '@/lib/logger'
 import { visitDate } from '@/lib/email-templates'
+import { issueLink } from '@/lib/booking/manage-token'
 
 // Messages about a new booking. All content comes from the database row.
 // Best effort: failures are logged, never surfaced to the client.
@@ -16,7 +17,7 @@ export async function notifyNewBooking(bookingId: string, smsConsent: boolean): 
     if (!booking) return
 
     const [{ data: org }, { data: master }] = await Promise.all([
-      supabase.from('organizations').select('name, owner_id, timezone').eq('id', booking.org_id).single(),
+      supabase.from('organizations').select('name, owner_id, timezone, address').eq('id', booking.org_id).single(),
       supabase.from('staff').select('name').eq('id', booking.master_id).maybeSingle(),
     ])
     if (!org) return
@@ -24,11 +25,14 @@ export async function notifyNewBooking(bookingId: string, smsConsent: boolean): 
     const price      = Math.round((booking.price_cents || 0) / 100)
     const masterName = master?.name ?? ''
     const dateLabel  = visitDate(booking.date)
+    // Spec 005: one manage link for this message set (null while the SQL is not run).
+    const manageUrl  = await issueLink(booking.id, booking.date, org.timezone || 'America/New_York')
 
     if (booking.client_email) {
       await sendBookingConfirmation({
         to: booking.client_email, clientName: booking.client_name, salonName: org.name,
         masterName, serviceName: booking.service_name, date: dateLabel, time: booking.time_slot, price,
+        address: org.address, manageUrl,
       }).catch(err => logger.error({ event: 'booking_email_client_failed', bookingId, err }))
     }
 
@@ -56,7 +60,7 @@ export async function notifyNewBooking(bookingId: string, smsConsent: boolean): 
         await sendSMS(booking.client_phone, smsConfirmation({
           clientName: booking.client_name, salonName: org.name, masterName,
           serviceName: booking.service_name, date: booking.date, time: booking.time_slot,
-          timezone: org.timezone || 'America/New_York',
+          timezone: org.timezone || 'America/New_York', manageUrl,
         })).catch(err => logger.warn({ event: 'booking_sms_failed', bookingId, err: String(err) }))
       }
     }

@@ -1,3 +1,5 @@
+import { visitDate } from '@/lib/email-templates'
+import { toAmPm } from '@/lib/time'
 // SMS via Twilio REST API (no SDK)
 // Required env vars:
 //   TWILIO_ACCOUNT_SID
@@ -61,21 +63,14 @@ function normalisePhone(raw: string): string | null {
   return null
 }
 
-// ── Timezone-aware date formatting ─────────────────────────────────────────
-export function formatDateInTZ(dateStr: string, timeSlot: string, timezone: string): string {
-  try {
-    const dt = new Date(`${dateStr}T${timeSlot}:00`)
-    return dt.toLocaleString('uk-UA', {
-      timeZone: timezone,
-      weekday: 'short',
-      day: 'numeric',
-      month: 'long',
-      hour: '2-digit',
-      minute: '2-digit',
-    })
-  } catch {
-    return `${dateStr} o ${timeSlot}`
-  }
+// ── Date formatting ────────────────────────────────────────────────────────
+// date + time_slot are already the salon's wall clock. The old version parsed them in the server's
+// timezone, converted to the salon's and printed Ukrainian ("сб, 27 грудня") to US clients.
+// `timezone` is kept in the signature for callers; it is not needed any more.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+export function formatDateInTZ(dateStr: string, timeSlot: string, _timezone?: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return `${dateStr} ${timeSlot}`
+  return `${visitDate(dateStr)}, ${toAmPm(timeSlot.slice(0, 5))}`
 }
 
 // ── Message templates (no emoji — avoids Twilio 30038 OTP filter) ──────────
@@ -87,16 +82,20 @@ interface BookingParams {
   date: string
   time: string
   timezone: string
+  /** spec 005: "Manage booking" link, when the feature is on */
+  manageUrl?: string | null
 }
+
+const manageLine = (p: { manageUrl?: string | null }) => (p.manageUrl ? `Manage: ${p.manageUrl}\n` : '')
 
 export function smsConfirmation(p: BookingParams): string {
   const when = formatDateInTZ(p.date, p.time, p.timezone)
-  return `${p.salonName}: Appointment confirmed!\nClient: ${p.clientName}\nWith: ${p.masterName}\nService: ${p.serviceName}\nWhen: ${when}\nReply STOP to unsubscribe.`
+  return `${p.salonName}: Appointment confirmed!\nClient: ${p.clientName}\nWith: ${p.masterName}\nService: ${p.serviceName}\nWhen: ${when}\n${manageLine(p)}Reply STOP to unsubscribe.`
 }
 
 export function smsReminder(p: BookingParams): string {
   const when = formatDateInTZ(p.date, p.time, p.timezone)
-  return `${p.salonName}: Reminder! Your appointment is in 2 hours.\nWith: ${p.masterName}\nService: ${p.serviceName}\nWhen: ${when}\nReply STOP to unsubscribe.`
+  return `${p.salonName}: Reminder! Your appointment is in 2 hours.\nWith: ${p.masterName}\nService: ${p.serviceName}\nWhen: ${when}\n${manageLine(p)}Reply STOP to unsubscribe.`
 }
 
 export function smsCancellation(p: BookingParams): string {
@@ -107,5 +106,5 @@ export function smsCancellation(p: BookingParams): string {
 export function smsReschedule(p: BookingParams & { oldDate: string; oldTime: string }): string {
   const newWhen = formatDateInTZ(p.date, p.time, p.timezone)
   const oldWhen = formatDateInTZ(p.oldDate, p.oldTime, p.timezone)
-  return `${p.salonName}: Appointment rescheduled.\nFrom: ${oldWhen}\nTo: ${newWhen}\nWith: ${p.masterName}\nService: ${p.serviceName}\nReply STOP to unsubscribe.`
+  return `${p.salonName}: Appointment rescheduled.\nFrom: ${oldWhen}\nTo: ${newWhen}\nWith: ${p.masterName}\nService: ${p.serviceName}\n${manageLine(p)}Reply STOP to unsubscribe.`
 }
