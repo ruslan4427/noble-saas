@@ -4,6 +4,7 @@ import { sendBookingReminder } from '@/lib/email'
 import { sendSMS, smsReminder, SMS_ENABLED } from '@/lib/sms'
 import { logger } from '@/lib/logger'
 import { visitDate } from '@/lib/email-templates'
+import { issueLink } from '@/lib/booking/manage-token'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -46,7 +47,7 @@ export async function GET(req: Request) {
 
       try {
         const [{ data: org }, { data: master }] = await Promise.all([
-          supabase.from('organizations').select('name, timezone').eq('id', booking.org_id).single(),
+          supabase.from('organizations').select('name, timezone, address').eq('id', booking.org_id).single(),
           supabase.from('staff').select('name').eq('id', booking.master_id).single(),
         ])
 
@@ -55,6 +56,7 @@ export async function GET(req: Request) {
         const timezone   = org?.timezone ?? 'America/New_York'
 
         const dateLabel = visitDate(booking.date)
+        const manageUrl = await issueLink(booking.id, booking.date, timezone)
 
         // Email reminder
         if (booking.client_email) {
@@ -66,6 +68,8 @@ export async function GET(req: Request) {
             serviceName: booking.service_name,
             date: dateLabel,
             time: booking.time_slot,
+            address: org?.address ?? null,
+            manageUrl,
           })
           emailSent++
         }
@@ -88,6 +92,7 @@ export async function GET(req: Request) {
               date:        booking.date,
               time:        booking.time_slot,
               timezone,
+              manageUrl,
             })
             await sendSMS(booking.client_phone, message)
             smsSent++

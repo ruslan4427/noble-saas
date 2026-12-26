@@ -5,6 +5,7 @@ import { requireBookingOwner } from '@/lib/auth'
 import { logger } from '@/lib/logger'
 import { toAmPm } from '@/lib/time'
 import { visitDate } from '@/lib/email-templates'
+import { issueLink, extendLinks } from '@/lib/booking/manage-token'
 
 // Owner moved a booking in the dashboard: tell the client and the owner.
 // Caller must own the booking's org; client contact details come from the database.
@@ -22,7 +23,7 @@ export async function POST(req: NextRequest) {
     if (!booking) return NextResponse.json({ error: 'Booking not found' }, { status: 404 })
 
     const [{ data: org }, { data: master }] = await Promise.all([
-      supabase.from('organizations').select('name, owner_id').eq('id', booking.org_id).single(),
+      supabase.from('organizations').select('name, owner_id, timezone, address').eq('id', booking.org_id).single(),
       supabase.from('staff').select('name').eq('id', booking.master_id).maybeSingle(),
     ])
     if (!org) return NextResponse.json({ error: 'Org not found' }, { status: 404 })
@@ -38,9 +39,13 @@ export async function POST(req: NextRequest) {
     const masterName = master?.name ?? ''
     const results: Record<string, string> = {}
 
-    const visit = { salonName: org.name, masterName, serviceName: booking.service_name, date: newLabel, time: booking.time_slot }
+    const visit = { salonName: org.name, masterName, serviceName: booking.service_name, date: newLabel, time: booking.time_slot, address: org.address }
+    // Spec 005: earlier links follow the booking to its new day; the email carries a fresh one.
+    const tz = org.timezone || 'America/New_York'
+    await extendLinks(booking_id, booking.date, tz)
+    const manageUrl = booking.client_email ? await issueLink(booking_id, booking.date, tz) : null
     if (booking.client_email) {
-      const res = await sendClientRescheduled({ ...visit, to: booking.client_email, clientName: booking.client_name, was, by: 'salon' })
+      const res = await sendClientRescheduled({ ...visit, to: booking.client_email, clientName: booking.client_name, was, by: 'salon', manageUrl })
       results.clientEmail = res.data?.id ? 'sent' : 'failed'
     }
 
