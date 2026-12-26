@@ -4,7 +4,8 @@
 // The client's photo is resized in the browser (≤1024px JPEG, EXIF dropped) and sent only to our
 // server for one request; it is never stored. Booking logic is not touched here.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { cardsFor } from '@/lib/ai-looks/cards'
+import { cardById, cardsFor } from '@/lib/ai-looks/cards'
+import { FADE_EXPLAINERS, STYLE_EXAMPLES, addStyleText, styleById, type StyleExample } from '@/lib/ai-looks/styles'
 import { cutCardText } from '@/lib/ai-looks/prompts'
 import type { CutCard, HairAnswers, PathKind } from '@/lib/ai-looks/types'
 
@@ -54,7 +55,8 @@ const T = {
     refTitle: 'Haircut reference', refHint: 'Only the hair is used. The face in the reference is ignored and the photo is deleted right away.',
     refAdd: 'Add reference', refConsent: "I'll use these only to show my barber the haircut.",
     wordsTitle: 'Describe it', wordsPh: 'e.g. something classic, shorter on the sides, sideburns to mid-ear',
-    chips: ['Classic', '1930s', 'Clean and short', 'Grown-out', 'Shorter at the back', 'Keep length on top', 'Short sideburns'],
+    chips: ['Shorter at the back', 'Shorter on the sides', 'Keep length on top', 'Short sideburns', 'Sideburns to mid-ear', 'No line-up'],
+    stylesLabel: 'Popular styles · tap to use', tweaksLabel: 'Fine-tune', fadeLabel: 'What does a fade look like?', fadeSub: 'Where the short part starts on the side.', styleShown: 'Style', yourRef: 'Your reference',
     check: 'Check the cut', readBack: 'This is how we read it:', looksRight: 'Looks right · Show me', edit: 'Edit',
     cardsTitle: 'Ideas for your hair', fits: 'Fits your hair', styling: 'min styling', visit: (a: number, b: number) => `every ${a}–${b} wks`,
     noteLabel: 'Anything else? (optional)', show: 'Show me', usesTry: 'Uses 1 try',
@@ -102,7 +104,8 @@ const T = {
     refTitle: 'Referencia del corte', refHint: 'Solo se usa el cabello. La cara de la referencia se ignora y la foto se borra enseguida.',
     refAdd: 'Añadir referencia', refConsent: 'Usaré estas fotos solo para mostrarle el corte a mi barbero.',
     wordsTitle: 'Descríbelo', wordsPh: 'p. ej. algo clásico, más corto a los lados, patillas medias',
-    chips: ['Clásico', 'Años 30', 'Limpio y corto', 'Más largo', 'Más corto atrás', 'Mantener largo arriba', 'Patillas cortas'],
+    chips: ['Más corto atrás', 'Más corto a los lados', 'Mantener largo arriba', 'Patillas cortas', 'Patillas medias', 'Sin perfilado'],
+    stylesLabel: 'Estilos populares · toca para usar', tweaksLabel: 'Ajustes', fadeLabel: '¿Cómo se ve un degradado?', fadeSub: 'Dónde empieza la parte corta en el lado.', styleShown: 'Estilo', yourRef: 'Tu referencia',
     check: 'Revisa el corte', readBack: 'Así lo entendimos:', looksRight: 'Está bien · Mostrar', edit: 'Editar',
     cardsTitle: 'Ideas para tu cabello', fits: 'Va con tu cabello', styling: 'min de peinado', visit: (a: number, b: number) => `cada ${a}–${b} sem`,
     noteLabel: '¿Algo más? (opcional)', show: 'Mostrar', usesTry: 'Usa 1 intento',
@@ -139,7 +142,21 @@ async function toJpeg(file: File, max = 1024, quality = 0.85): Promise<Blob> {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PHOTO_INVALID'))), 'image/jpeg', quality))
 }
 
-interface Result { draftId: string; image: string; mock: boolean; achievable: boolean; weeks: number; text: string }
+interface Result { draftId: string; image: string; mock: boolean; achievable: boolean; weeks: number; text: string; styleImage?: string; styleName?: string }
+
+const blobToDataUrl = (b: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(b) })
+
+/** A tappable photo example: what a style or a barber term looks like. */
+function StyleTile({ s, lang, size, on, onPick }: { s: StyleExample; lang: Lang; size: 'md' | 'sm'; on: boolean; onPick: () => void }) {
+  return (
+    <button type="button" aria-pressed={on} onClick={onPick}
+      className={`flex flex-none flex-col rounded-card border p-1.5 text-left transition-colors ${FOCUS} ${size === 'md' ? 'w-28' : 'w-24'} ${on ? 'border-salon-accent ring-1 ring-salon-accent' : 'border-border hover:bg-surface-hover'}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={`${s.image}.webp`} alt="" width={480} height={640} loading="lazy" decoding="async" className="aspect-[3/4] w-full rounded-control bg-surface-hover object-cover" />
+      <span className="mt-1.5 px-0.5 text-xs font-semibold leading-tight text-ink">{s.label[lang]}</span>
+    </button>
+  )
+}
 
 // ── Entry card + chip (shown on the service step) ─────────────────────────────────────
 export function AiLookEntry({ slug, salonName, lang, value, onChange }: {
@@ -202,6 +219,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, onClose, onDone }: {
   const [refs, setRefs] = useState<Blob[]>([])
   const [refConsent, setRefConsent] = useState(false)
   const [words, setWords] = useState('')
+  const [styleId, setStyleId] = useState<string | null>(null)
   const [card, setCard] = useState<CutCard | null>(null)
   const [cardId, setCardId] = useState<string | null>(null)
   const [note, setNote] = useState('')
@@ -286,7 +304,13 @@ function AiLookSheet({ t, slug, salonName, lang, initial, onClose, onDone }: {
       const j = await r.json()
       if (typeof j.tries_left === 'number') setTriesLeft(j.tries_left)
       if (!r.ok) throw new Error(j.code ?? 'default')
-      const next = [...results, { draftId: j.draft_id, image: j.image, mock: j.mock, achievable: j.achievable, weeks: j.weeks_to_grow, text: j.cut_card_text }]
+      const shown = path === 'examples' ? cardById(cardId ?? '') : null
+      const chosen = path === 'words' ? styleById(styleId) : null
+      const style = shown ? { styleImage: `/ai-looks/cards/${shown.image}.webp`, styleName: shown.name }
+        : chosen ? { styleImage: `${chosen.image}.webp`, styleName: chosen.label[lang] }
+        : path === 'reference' && refs[0] ? { styleImage: await blobToDataUrl(refs[0]).catch(() => undefined), styleName: t.yourRef }
+        : {}
+      const next = [...results, { draftId: j.draft_id, image: j.image, mock: j.mock, achievable: j.achievable, weeks: j.weeks_to_grow, text: j.cut_card_text, ...style }]
       setResults(next); setPicked(next.length - 1); setStep('result')
     } catch (e) {
       const code = (e as Error).message
@@ -436,11 +460,27 @@ function AiLookSheet({ t, slug, salonName, lang, initial, onClose, onDone }: {
     <>
       {header(t.wordsTitle, 'how')}
       <div className="flex-1 overflow-y-auto px-4 py-5">
-        <div className="flex flex-wrap gap-2">
-          {t.chips.map((c) => <button key={c} type="button" className={OPTION(false)} onClick={() => setWords((w) => (w ? `${w}, ${c.toLowerCase()}` : c).slice(0, 300))}>{c}</button>)}
+        <p className="text-sm font-semibold text-ink">{t.stylesLabel}</p>
+        <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1">
+          {STYLE_EXAMPLES.map((s) => (
+            <StyleTile key={s.id} s={s} lang={lang} size="md" on={styleId === s.id}
+              onPick={() => { setStyleId(s.id); setWords((w) => addStyleText(w, s.text[lang])) }} />
+          ))}
         </div>
-        <textarea value={words} onChange={(e) => setWords(e.target.value.slice(0, 300))} placeholder={t.wordsPh} rows={4}
+        <textarea value={words} onChange={(e) => setWords(e.target.value.slice(0, 300))} placeholder={t.wordsPh} rows={3}
           className="mt-4 w-full rounded-control border border-border-control bg-surface px-4 py-3 text-[15px] text-ink placeholder:text-ink-muted outline-none focus:border-salon-accent-ink" />
+        <p className="mt-4 text-sm font-semibold text-ink">{t.tweaksLabel}</p>
+        <div className="mt-2 flex flex-wrap gap-2">
+          {t.chips.map((c) => <button key={c} type="button" className={OPTION(false)} onClick={() => setWords((w) => addStyleText(w, c.toLowerCase()))}>{c}</button>)}
+        </div>
+        <p className="mt-5 text-sm font-semibold text-ink">{t.fadeLabel}</p>
+        <p className="text-xs text-ink-muted">{t.fadeSub}</p>
+        <div className="mt-2 flex gap-2">
+          {FADE_EXPLAINERS.map((s) => (
+            <StyleTile key={s.id} s={s} lang={lang} size="sm" on={words.toLowerCase().includes(s.text[lang])}
+              onPick={() => setWords((w) => addStyleText(w, s.text[lang]))} />
+          ))}
+        </div>
         {errorBox}
       </div>
       <div className="border-t border-border p-4">
@@ -525,6 +565,13 @@ function AiLookSheet({ t, slug, salonName, lang, initial, onClose, onDone }: {
                 <img src={r.image} alt={`${i + 1}`} className="h-full w-full object-cover" />
               </button>
             ))}
+          </div>
+        )}
+        {current.styleImage && (
+          <div className="mt-3 flex items-center gap-3 rounded-card border border-border p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={current.styleImage} alt="" className="h-16 w-12 flex-none rounded-control bg-surface-hover object-cover" />
+            <div className="min-w-0 text-sm"><p className="text-xs text-ink-muted">{t.styleShown}</p><p className="truncate font-semibold text-ink">{current.styleName}</p></div>
           </div>
         )}
         <p className="mt-3 text-xs text-ink-muted">{t.disclaimer}</p>
