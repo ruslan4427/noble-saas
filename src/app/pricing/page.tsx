@@ -14,7 +14,7 @@ const T = {
     monthly: 'Monthly', yearly: 'Yearly',
     everythingIncluded: 'Everything included',
     planName: 'Starter', planDesc: 'Perfect for small salons',
-    cta: 'Start free trial →',
+    cta: 'Start free trial →', ctaShort: 'Free trial',
     staffNote: '5 staff · Unlimited bookings',
     fine: '14-day free trial · No credit card required · Cancel anytime',
     features: ['Online booking page', 'Up to 5 staff members', 'Calendar & reschedule', 'Email notifications', 'SMS reminders', 'Custom subdomain'],
@@ -31,7 +31,7 @@ const T = {
     monthly: 'Mensual', yearly: 'Anual',
     everythingIncluded: 'Todo incluido',
     planName: 'Starter', planDesc: 'Perfecto para salones pequeños',
-    cta: 'Prueba gratis →',
+    cta: 'Prueba gratis →', ctaShort: 'Prueba gratis',
     staffNote: '5 empleados · Reservas ilimitadas',
     fine: 'Prueba de 14 días · Sin tarjeta de crédito · Cancela cuando quieras',
     features: ['Página de reservas online', 'Hasta 5 empleados', 'Calendario y reagendamiento', 'Notificaciones por email', 'Recordatorios SMS', 'Subdominio personalizado'],
@@ -57,10 +57,10 @@ export default function Pricing() {
             <Logo variant="mark" height={32} title="" className="sm:hidden" />
             <Logo height={26} title="" className="hidden sm:block" />
           </Link>
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
             <LangToggle lang={lang} onChange={setLang} />
             <Link href="/login" className={`${NAV_LINK} whitespace-nowrap`}>{t.login}</Link>
-            <Link href="/signup" className={`${BTN_PRIMARY} h-11 px-4 text-sm`}>{t.cta}</Link>
+            <Link href="/signup" className={`${BTN_PRIMARY} h-11 px-3 text-[13px] sm:px-4 sm:text-sm`}><span className="sm:hidden">{t.ctaShort}</span><span className="hidden sm:inline">{t.cta}</span></Link>
           </div>
         </div>
       </nav>

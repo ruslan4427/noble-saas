@@ -35,7 +35,7 @@ export default function TrialBanner() {
     // Banner (design system): full-width surface-inverse strip, key fact in the signal colour on
     // inverse (danger-on-inverse when the trial is about to end), one small primary action.
     <div className="w-full bg-surface-inverse px-4 py-2 flex items-center justify-between gap-3 text-sm text-ink-inverse">
-      <div className="flex items-center gap-2">
+      <div className="flex min-w-0 items-center gap-2">
         <span className={isUrgent ? 'text-danger-on-inverse' : 'text-accent-on-inverse'} aria-hidden="true">{isUrgent ? <AlertCircle size={16} strokeWidth={1.75} /> : <Hourglass size={16} strokeWidth={1.75} />}</span>
         <span className={`font-medium ${isUrgent ? 'text-danger-on-inverse' : 'text-accent-on-inverse'}`}>
           {days === 0 ? 'Your free trial expires today!' : `${days} day${days !== 1 ? 's' : ''} left in your free trial`}

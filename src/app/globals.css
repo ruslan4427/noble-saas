@@ -242,6 +242,13 @@
 
 /* The OS dark-mode override of --background was removed (spec 002): themes are set per route
    with data-theme, never by prefers-color-scheme. */
+/* Safety net only (each overflow is fixed at its source): nothing may make the page wider than the screen,
+   which on iPhone lets the whole page be dragged sideways ("jelly"). clip, not hidden: hidden would turn
+   html/body into scroll containers and break position: sticky. Horizontal strips (dates, barbers) keep
+   their own swipe and do not hand it to the page. */
+html, body { overflow-x: clip; overscroll-behavior-x: none; }
+.overflow-x-auto { overscroll-behavior-x: contain; }
+
 body {
   background: var(--background);
   color: var(--foreground);
