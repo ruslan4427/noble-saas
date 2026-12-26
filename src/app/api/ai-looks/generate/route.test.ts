@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest } from 'next/server'
 
 const svc = vi.hoisted(() => ({
-  availability: vi.fn(async () => ({ ok: true, org: { id: 'org1', name: 'S' } })),
+  availability: vi.fn(async () => ({ ok: true, org: { id: 'org1', name: 'S', tries: 3, cards: null as string[] | null } })),
   getSession: vi.fn(async () => ({ id: 's1', org_id: 'org1', device_hash: 'd', ip_hash: 'i', tries_used: 0, created_at: '', expires_at: '' })),
   triesToday: vi.fn(async () => ({ device: 0, ip: 0 })),
   reserveTry: vi.fn(async () => 1 as number | null),
@@ -46,6 +46,15 @@ describe('POST /api/ai-looks/generate', () => {
     expect(j.cut_card_text).toContain('Buzz cut')
     expect(svc.recordUsage).toHaveBeenCalledWith('org1', 0)
     expect(gen.mock.calls[0][0].prompt).toContain('Haircut: Buzz cut + line-up')
+  })
+  it('barber settings: tries per client and allowed styles', async () => {
+    svc.availability.mockResolvedValueOnce({ ok: true, org: { id: 'org1', name: 'S', tries: 1, cards: null } } as never)
+    const res = await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }))
+    expect((await res.json()).tries_left).toBe(0)
+    expect(svc.reserveTry).toHaveBeenLastCalledWith(expect.anything(), 1)
+    svc.availability.mockResolvedValueOnce({ ok: true, org: { id: 'org1', name: 'S', tries: 3, cards: ['waves-taper', 'afro-taper', 'twists-taper', 'caesar-crop'] } } as never)
+    const hidden = await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }))
+    expect(hidden.status).toBe(400)
   })
   it('rejects a non-JPEG or missing photo', async () => {
     expect((await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }, null))).status).toBe(413)

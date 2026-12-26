@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { EXAMPLE_CARDS } from '@/lib/ai-looks/cards'
 import { z } from 'zod'
-import { aiFeatureOn, AI_OWNER_TERMS_VERSION } from '@/lib/ai-looks/config'
-import { ownerState, setOwnerAi } from '@/lib/ai-looks/service'
+import { aiFeatureOn, AI_LIMITS, AI_OWNER_TERMS_VERSION } from '@/lib/ai-looks/config'
+import { ownerState, setOrgPrefs, setOwnerAi } from '@/lib/ai-looks/service'
 import { requireOrgOwner } from '@/lib/auth'
 import { fail, unavailable } from '@/lib/ai-looks/http'
 import { logger } from '@/lib/logger'
@@ -18,7 +19,15 @@ export async function GET(req: NextRequest) {
   return NextResponse.json({ ...state, current_terms_version: AI_OWNER_TERMS_VERSION })
 }
 
-const Body = z.object({ org_id: z.string().uuid(), enabled: z.boolean(), accept_terms_version: z.string().max(40).optional() })
+const CARD_IDS = new Set(EXAMPLE_CARDS.map((c) => c.id))
+const Body = z.object({
+  org_id: z.string().uuid(),
+  enabled: z.boolean().optional(),
+  accept_terms_version: z.string().max(40).optional(),
+  // Barber settings (addendum A3): 1–3 tries; at least 4 known styles, or null for all.
+  tries_per_client: z.number().int().min(1).max(AI_LIMITS.triesPerClient).optional(),
+  card_ids: z.array(z.string().refine((id) => CARD_IDS.has(id))).min(4).max(40).nullable().optional(),
+})
 
 export async function POST(req: NextRequest) {
   if (!aiFeatureOn()) return unavailable()
@@ -30,9 +39,17 @@ export async function POST(req: NextRequest) {
   if (!auth.ok) return auth.response
   const state = await ownerState(auth.orgId)
   if (!state) return unavailable()
-  const r = await setOwnerAi(auth.orgId, parsed.data.enabled, parsed.data.accept_terms_version, state, AI_OWNER_TERMS_VERSION)
-  if (r === 'terms') return fail(409, 'TERMS_REQUIRED', { current_terms_version: AI_OWNER_TERMS_VERSION })
-  if (r === 'failed') return fail(503, 'TRY_AGAIN')
-  logger.info({ event: 'ai_owner_toggle', orgId: auth.orgId, enabled: parsed.data.enabled, termsVersion: AI_OWNER_TERMS_VERSION })
+  const { enabled, tries_per_client, card_ids } = parsed.data
+  if (enabled !== undefined) {
+    const r = await setOwnerAi(auth.orgId, enabled, parsed.data.accept_terms_version, state, AI_OWNER_TERMS_VERSION)
+    if (r === 'terms') return fail(409, 'TERMS_REQUIRED', { current_terms_version: AI_OWNER_TERMS_VERSION })
+    if (r === 'failed') return fail(503, 'TRY_AGAIN')
+  }
+  if (tries_per_client !== undefined || card_ids !== undefined) {
+    const p = await setOrgPrefs(auth.orgId, { tries: tries_per_client, cards: card_ids === undefined ? undefined : card_ids && [...new Set(card_ids)] })
+    if (p === 'no_sql') return fail(409, 'SETTINGS_NEED_SQL')
+    if (p === 'failed') return fail(503, 'TRY_AGAIN')
+  }
+  logger.info({ event: 'ai_owner_settings', orgId: auth.orgId, enabled, tries: tries_per_client, cards: card_ids === undefined ? undefined : card_ids?.length ?? 'all', termsVersion: AI_OWNER_TERMS_VERSION })
   return NextResponse.json({ ...(await ownerState(auth.orgId)), current_terms_version: AI_OWNER_TERMS_VERSION })
 }

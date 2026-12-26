@@ -46,3 +46,23 @@ describe('POST /api/ai-looks/owner', () => {
     expect((await POST(post({ org_id: ORG, enabled: true }))).status).toBe(409)
   })
 })
+
+describe('POST /api/ai-looks/owner · barber settings (addendum A3)', () => {
+  const four = ['buzz-lineup', 'caesar-crop', 'high-and-tight', 'low-taper-textured']
+  it('saves tries per client (1–3) and the chosen styles', async () => {
+    const res = await POST(post({ org_id: ORG, tries_per_client: 2, card_ids: four }))
+    expect(res.status).toBe(200)
+    expect(db.updates[0]).toEqual({ ai_tries_per_client: 2, ai_card_ids: four })
+  })
+  it('null styles = show all', async () => {
+    expect((await POST(post({ org_id: ORG, card_ids: null }))).status).toBe(200)
+    expect(db.updates[0]).toEqual({ ai_card_ids: null })
+  })
+  it('rejects more than 3 tries, fewer than 4 styles and unknown styles', async () => {
+    expect((await POST(post({ org_id: ORG, tries_per_client: 4 }))).status).toBe(400)
+    expect((await POST(post({ org_id: ORG, tries_per_client: 0 }))).status).toBe(400)
+    expect((await POST(post({ org_id: ORG, card_ids: four.slice(0, 3) }))).status).toBe(400)
+    expect((await POST(post({ org_id: ORG, card_ids: [...four.slice(0, 3), 'made-up'] }))).status).toBe(400)
+    expect(db.updates).toHaveLength(0)
+  })
+})

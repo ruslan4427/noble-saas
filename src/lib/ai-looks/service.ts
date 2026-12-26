@@ -13,7 +13,27 @@ const LOOKS = 'ai-looks'
 
 export type Unavailable = 'feature_off' | 'not_found' | 'salon_off' | 'plan' | 'salon_cap' | 'budget'
 
-export interface AiOrg { id: string; name: string }
+export interface AiOrg { id: string; name: string; tries: number; cards: string[] | null }
+
+/** Barber settings (addendum A3). Columns come from ai_looks_settings.sql; before it runs → defaults. */
+export interface AiPrefs { tries: number; cards: string[] | null; ready: boolean }
+export async function orgPrefs(orgId: string): Promise<AiPrefs> {
+  const { data, error } = await db.from('organizations').select('ai_tries_per_client, ai_card_ids').eq('id', orgId).maybeSingle()
+  if (error || !data) return { tries: AI_LIMITS.triesPerClient, cards: null, ready: false }
+  const t = Number(data.ai_tries_per_client)
+  return { tries: Number.isInteger(t) && t >= 1 && t <= AI_LIMITS.triesPerClient ? t : AI_LIMITS.triesPerClient,
+    cards: Array.isArray(data.ai_card_ids) && data.ai_card_ids.length ? data.ai_card_ids as string[] : null, ready: true }
+}
+
+export async function setOrgPrefs(orgId: string, p: { tries?: number; cards?: string[] | null }): Promise<'ok' | 'no_sql' | 'failed'> {
+  const patch: Record<string, unknown> = {}
+  if (p.tries !== undefined) patch.ai_tries_per_client = p.tries
+  if (p.cards !== undefined) patch.ai_card_ids = p.cards
+  if (!Object.keys(patch).length) return 'ok'
+  const { error } = await db.from('organizations').update(patch).eq('id', orgId)
+  if (!error) return 'ok'
+  return error.code === '42703' || /column/i.test(error.message ?? '') ? 'no_sql' : 'failed'
+}
 export interface AiSession { id: string; org_id: string; device_hash: string; ip_hash: string; tries_used: number; created_at: string; expires_at: string }
 
 const monthStart = (d = new Date()) => `${d.toISOString().slice(0, 7)}-01`
@@ -31,7 +51,8 @@ export async function availability(by: { slug: string } | { id: string }, env = 
   if (!subscriptionAllows(org)) return { ok: false, reason: 'plan' }
   const caps = await capsLeft(org.id, env)
   if (!caps.ok) return { ok: false, reason: caps.reason }
-  return { ok: true, org: { id: org.id, name: org.name } }
+  const prefs = await orgPrefs(org.id)
+  return { ok: true, org: { id: org.id, name: org.name, tries: prefs.tries, cards: prefs.cards } }
 }
 
 /** Salon monthly cap and the global Noble budget (P2). */
@@ -79,9 +100,9 @@ export async function triesToday(session: AiSession): Promise<{ device: number; 
 export const IP_TRIES_PER_DAY = AI_LIMITS.triesPerDevicePerDay * 3
 
 /** Reserve one try (optimistic: only if nobody else took it). Returns the new count or null. */
-export async function reserveTry(session: AiSession): Promise<number | null> {
+export async function reserveTry(session: AiSession, limit: number = AI_LIMITS.triesPerClient): Promise<number | null> {
   const next = session.tries_used + 1
-  if (next > AI_LIMITS.triesPerClient) return null
+  if (next > Math.min(limit, AI_LIMITS.triesPerClient)) return null
   const { data } = await db.from('ai_sessions').update({ tries_used: next }).eq('id', session.id).eq('tries_used', session.tries_used).select('tries_used')
   return data && data.length ? next : null
 }
@@ -219,19 +240,24 @@ export interface OwnerState {
   terms_accepted_at: string | null
   usage: { generations: number; cap: number }
   looks: string[]
+  tries_per_client: number
+  card_ids: string[] | null
+  settings_ready: boolean
 }
 
 export async function ownerState(orgId: string): Promise<OwnerState | null> {
   const { data: org, error } = await db.from('organizations').select('ai_looks_enabled, ai_terms_version, ai_terms_accepted_at').eq('id', orgId).maybeSingle()
   if (error || !org) return null
-  const [usage, looks] = await Promise.all([
+  const [usage, looks, prefs] = await Promise.all([
     db.from('ai_usage').select('generations').eq('org_id', orgId).eq('month', monthStart()).maybeSingle(),
     db.from('ai_looks').select('booking_id').eq('org_id', orgId).order('created_at', { ascending: false }).limit(500),
+    orgPrefs(orgId),
   ])
   return {
     enabled: !!org.ai_looks_enabled, terms_version: org.ai_terms_version, terms_accepted_at: org.ai_terms_accepted_at,
     usage: { generations: usage.data?.generations ?? 0, cap: AI_LIMITS.perSalonPerMonth },
     looks: (looks.data ?? []).map((l) => l.booking_id),
+    tries_per_client: prefs.tries, card_ids: prefs.cards, settings_ready: prefs.ready,
   }
 }
 
