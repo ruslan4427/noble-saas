@@ -80,3 +80,33 @@ export interface ClientFavorite {
 
 /** What a push carries for the app to open (no personal data beyond what the message text shows). */
 export interface ClientPushData { kind: 'booking_confirmed' | 'booking_reminder'; booking_id: string }
+
+/** A salon as the app shows it (the same public data as the salon page). */
+export interface ClientSalon {
+  id: string
+  name: string
+  slug: string
+  phone: string | null
+  address: string | null
+  timezone: string
+  services: { id: string; name: string; price_cents: number; duration_min: number }[]
+  staff: { id: string; name: string; role: string | null; avatar_url: string | null }[]
+  favorite: boolean
+  favorite_staff: string[]
+}
+
+/** Exactly the consent the salon page shows (spec: the SMS consent text is never changed). */
+export const SMS_CONSENT_TEXT = 'I agree to receive SMS reminders about my appointment. Reply STOP to opt out.'
+
+/** Body of POST /api/bookings (the web's public booking endpoint; the app adds its Bearer session). */
+export interface BookingCreate {
+  org_id: string
+  master_id: string
+  service_id: string
+  date: string
+  time: string
+  client_name: string
+  client_phone: string
+  client_email?: string | null
+  sms_consent: boolean
+}

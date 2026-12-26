@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router'
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
 import type { ClientBooking } from '@shared/client-api'
@@ -9,10 +9,11 @@ import { color, font, radius, space, TOUCH } from '@/lib/theme'
 
 // One booking: details, cancel, reschedule (same barber and service; the server applies the salon's rules).
 export default function BookingScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>()
+  const { id, booked } = useLocalSearchParams<{ id: string; booked?: string }>()
+  const router = useRouter()
   const [b, setB] = useState<ClientBooking | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const [done, setDone] = useState<string | null>(null)
+  const [done, setDone] = useState<string | null>(booked ? 'You’re booked! The salon has your booking; the reminder comes 2 hours before.' : null)
   const [picking, setPicking] = useState(false)
   const [busy, setBusy] = useState(false)
 
@@ -64,6 +65,8 @@ export default function BookingScreen() {
           <Notice text={b.started || b.window_hours === 0 ? 'This visit has started or passed, so it can’t be changed in the app.' : `This salon closes online changes ${b.window_hours} ${b.window_hours === 1 ? 'hour' : 'hours'} before the visit.`} />
         )}
         {picking && <Picker b={b} busy={busy} onPick={(date, time) => act({ action: 'reschedule', date, time }, 'Done. Your booking has a new time.')} onClose={() => setPicking(false)} />}
+        <Button title="Book again" tone={b.active && !b.started ? 'secondary' : 'primary'}
+          onPress={() => router.push({ pathname: '/salon/[slug]', params: { slug: b.salon.slug, service: b.service, staff: b.master_id } })} />
         {!!phone && <Button title={`Call ${displayPhone(phone)}`} tone="secondary" onPress={() => Linking.openURL(`tel:${phone}`)} />}
       </ScrollView>
     </>

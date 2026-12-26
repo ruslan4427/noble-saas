@@ -19,11 +19,11 @@
 - [ ] accessibility: Dynamic Type, VoiceOver labels, 48 px targets, contrast as in the design system
 
 ## 1c · Booking and push
-- [ ] salon screen and native slot picker (`/api/availability`), Book again with the same service and barber
-- [ ] favorites (salon, barber)
-- [ ] push permission explainer → register the Expo token → `/api/client/devices`
-- [ ] `src/lib/notify-client.ts`; reminders cron and confirmations use it; SMS fallback on push error; tests
-- [ ] quiet hours for non-urgent pushes
+- [x] salon screen and native slot picker (`/api/availability`), Book again with the same service and barber
+- [x] favorites (salon, barber)
+- [x] push permission explainer → register the Expo token → `/api/client/devices`
+- [x] `src/lib/client/push.ts` (`pushOrSms`, done in #63); reminders cron and confirmations use it; SMS fallback on push error; tests
+- [ ] quiet hours for non-urgent pushes: deferred, today every push is transactional (confirmation, reminder) and goes out at once
 
 ## 1d · Links, legal, stores
 - [ ] `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json` (values from env vars)
