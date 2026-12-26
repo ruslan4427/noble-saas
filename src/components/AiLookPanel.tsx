@@ -8,10 +8,10 @@ import { ownerFetch } from '@/components/aiLooksApi'
 type Lang = 'en' | 'es'
 const T = {
   en: { title: "Client's look", note: '"Wants" is an AI preview; "Now" is the client\'s own photo.', open: 'Open', del: 'Delete images', confirm: 'Delete these images? The client can share a new look only with a new booking.', card: 'Cut card', close: 'Close', deleted: 'Images deleted',
-    now: 'Now', wants: 'Wants', side: 'Wants · side', sideNote: 'Side view is approximate (drawn by AI from one front photo).', full: 'Open full size', from: 'From',
+    now: 'Now', wants: 'Wants', side: 'Wants · side', sideNote: 'Approximate: drawn by AI from one front photo.', full: 'Full size', from: 'From',
     paths: { reference: 'a reference photo', words: 'a description', examples: 'example cards' } as Record<string, string>, keep: (d: string) => `Deleted automatically on ${d}.` },
   es: { title: 'Look del cliente', note: '"Quiere" es una vista previa con IA; "Ahora" es la foto del cliente.', open: 'Abrir', del: 'Borrar imágenes', confirm: '¿Borrar estas imágenes? El cliente solo podrá compartir otro look con una nueva reserva.', card: 'Ficha del corte', close: 'Cerrar', deleted: 'Imágenes borradas',
-    now: 'Ahora', wants: 'Quiere', side: 'Quiere · lado', sideNote: 'La vista lateral es aproximada (la IA la dibuja a partir de una foto de frente).', full: 'Abrir en tamaño completo', from: 'Desde',
+    now: 'Ahora', wants: 'Quiere', side: 'Quiere · lado', sideNote: 'Aproximada: la IA la dibuja a partir de una foto de frente.', full: 'Tamaño completo', from: 'Desde',
     paths: { reference: 'una foto de referencia', words: 'una descripción', examples: 'tarjetas de ejemplo' } as Record<string, string>, keep: (d: string) => `Se borra automáticamente el ${d}.` },
 }
 
@@ -22,7 +22,6 @@ export function AiLookPanel({ bookingId, lang = 'en' }: { bookingId: string; lan
   const [look, setLook] = useState<Look | null>(null)
   const [open, setOpen] = useState(false)
   const [deleted, setDeleted] = useState(false)
-  const [view, setView] = useState<'front' | 'side'>('front')
   useEffect(() => {
     let alive = true
     ownerFetch(`/api/ai-looks/look/${bookingId}`).then(async (r) => { if (alive && r.ok) setLook(await r.json()) }).catch(() => {})
@@ -37,6 +36,11 @@ export function AiLookPanel({ bookingId, lang = 'en' }: { bookingId: string; lan
 
   if (deleted) return <p className="text-xs text-ink-muted">{t.deleted}</p>
   if (!look) return null
+  const shots = [
+    ...(look.original_url ? [{ src: look.original_url, label: t.now }] : []),
+    { src: look.url, label: t.wants },
+    ...(look.side_url ? [{ src: look.side_url, label: t.side, note: t.sideNote }] : []),
+  ]
   return (
     <div className="flex items-center gap-3 rounded-card border border-border bg-surface p-2">
       <button type="button" onClick={() => setOpen(true)} className={`flex-none overflow-hidden rounded-control ${FOCUS}`} aria-label={`${t.title}: ${t.open}`}>
@@ -45,6 +49,8 @@ export function AiLookPanel({ bookingId, lang = 'en' }: { bookingId: string; lan
           {look.original_url && <img src={look.original_url} alt="" className="h-16 w-12 object-cover" />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={look.url} alt="" className="h-16 w-12 object-cover" />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {look.side_url && <img src={look.side_url} alt="" className="h-16 w-12 object-cover" />}
         </span>
       </button>
       <div className="min-w-0 flex-1">
@@ -54,27 +60,15 @@ export function AiLookPanel({ bookingId, lang = 'en' }: { bookingId: string; lan
       {open && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label={t.title}>
           <div className="absolute inset-0 bg-scrim" onClick={() => setOpen(false)} />
-          <div className="relative max-h-[92vh] w-full overflow-y-auto rounded-t-dialog bg-surface-raised p-5 shadow-dialog sm:max-w-md sm:rounded-dialog">
+          <div className={`relative max-h-[92vh] w-full overflow-y-auto rounded-t-dialog bg-surface-raised p-5 shadow-dialog sm:rounded-dialog ${shots.length > 2 ? 'sm:max-w-2xl' : 'sm:max-w-lg'}`}>
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-lg font-semibold text-ink">{t.title}</h2>
               <button type="button" onClick={() => setOpen(false)} className={`min-h-[44px] min-w-[44px] text-ink-muted hover:text-ink ${FOCUS}`} aria-label={t.close}>✕</button>
             </div>
-            {look.side_url && (
-              <div role="tablist" className="mb-3 inline-flex rounded-full border border-border p-0.5 text-sm">
-                {(['front', 'side'] as const).map((v) => (
-                  <button key={v} type="button" role="tab" aria-selected={view === v} onClick={() => setView(v)}
-                    className={`min-h-[36px] rounded-full px-4 font-medium ${FOCUS} ${view === v ? 'bg-ink text-surface' : 'text-ink-secondary'}`}>{v === 'front' ? `${t.now} / ${t.wants}` : t.side}</button>
-                ))}
-              </div>
-            )}
-            {view === 'side' && look.side_url ? (
-              <Shot src={look.side_url} label={t.side} full={t.full} note={t.sideNote} />
-            ) : (
-              <div className={`grid gap-2 ${look.original_url ? 'grid-cols-2' : 'grid-cols-1'}`}>
-                {look.original_url && <Shot src={look.original_url} label={t.now} full={t.full} />}
-                <Shot src={look.url} label={t.wants} full={t.full} />
-              </div>
-            )}
+            {/* All images side by side, no switching: Now · Wants · Wants (side). */}
+            <div className={`grid gap-2 sm:gap-3 ${shots.length === 3 ? 'grid-cols-3' : shots.length === 2 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+              {shots.map((s) => <Shot key={s.src} {...s} full={t.full} />)}
+            </div>
             <p className="mt-2 text-xs text-ink-muted">{t.note}{look.path && t.paths[look.path] ? ` ${t.from}: ${t.paths[look.path]}.` : ''}</p>
             <h3 className="mt-4 text-sm font-semibold text-ink">{t.card}</h3>
             <pre className="mt-1 whitespace-pre-wrap rounded-card border border-border bg-surface-muted p-3 font-sans text-sm text-ink-secondary">{look.cut_card_text}</pre>
@@ -90,12 +84,13 @@ export function AiLookPanel({ bookingId, lang = 'en' }: { bookingId: string; lan
 function Shot({ src, label, full, note }: { src: string; label: string; full: string; note?: string }) {
   return (
     <figure>
-      <figcaption className="mb-1 text-xs font-semibold uppercase tracking-[0.06em] text-ink-muted">{label}</figcaption>
+      <figcaption className="mb-1 truncate text-[11px] font-semibold uppercase tracking-[0.06em] text-ink-muted sm:text-xs">{label}</figcaption>
       <a href={src} target="_blank" rel="noopener noreferrer" aria-label={`${label}: ${full}`} className={`block overflow-hidden rounded-card ${FOCUS}`}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt={label} className="aspect-[3/4] w-full object-cover" />
       </a>
-      {note && <p className="mt-1 text-xs text-ink-muted">{note}</p>}
+      <a href={src} target="_blank" rel="noopener noreferrer" className={`mt-1 inline-block text-xs font-medium text-ink-secondary underline-offset-2 hover:underline ${FOCUS}`}>{full}</a>
+      {note && <p className="mt-0.5 text-[11px] leading-snug text-ink-muted sm:text-xs">{note}</p>}
     </figure>
   )
 }
