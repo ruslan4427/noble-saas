@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { BTN_PRIMARY, BTN_SECONDARY, BTN_MD, FOCUS } from '@/components/ui'
 import { ownerFetch } from '@/components/aiLooksApi'
 import { EXAMPLE_CARDS } from '@/lib/ai-looks/cards'
+import { toJpeg } from '@/lib/ai-looks/to-jpeg'
 
 type Lang = 'en' | 'es'
 interface State { enabled: boolean; terms_version: string | null; terms_accepted_at: string | null; usage: { generations: number; cap: number }; current_terms_version: string; tries_per_client?: number; card_ids?: string[] | null; settings_ready?: boolean }
@@ -25,6 +26,13 @@ const T = {
     optsTitle: 'Options for your clients', tries: 'Tries per client', triesHint: 'Each try makes one front preview. Up to 3.',
     styles: 'Styles in "I don\'t know what I want"', stylesHint: (n: number) => `${n} selected · at least 4`, all: 'Show all styles', saveStyles: 'Save styles', saved: 'Saved',
     needSql: 'These options need a quick database update first (ai_looks_settings.sql). Until then clients get 3 tries and all styles.',
+    works: {
+      title: 'Our work', sub: 'Photos of haircuts done in your salon. Clients see them in "I don\'t know what I want" and can try one on their own photo.',
+      add: 'Add a photo', caption: 'Style name (optional)', confirm: 'I took this photo or own the rights to it, and the person in it agreed that it may be shown on our booking page and used as a haircut example in the AI consultant.',
+      upload: 'Upload', del: 'Delete', count: (n: number, max: number) => `${n} / ${max}`,
+      needSql: 'This section needs a quick database update first (salon_works.sql).', full: 'You have the maximum number of photos. Delete one to add another.', error: 'Could not upload. Try again.',
+      hint: 'Use photos where the haircut is clearly visible. No client photos from AI previews.',
+    },
   },
   es: {
     title: 'Asesor de peinado con IA', sub: 'Los clientes pueden probar un corte en su propia foto antes de reservar y adjuntar el resultado a la cita. Activo en salones nuevos; puedes desactivarlo cuando quieras.',
@@ -41,6 +49,13 @@ const T = {
     optsTitle: 'Opciones para tus clientes', tries: 'Intentos por cliente', triesHint: 'Cada intento crea una vista previa de frente. Hasta 3.',
     styles: 'Estilos en "No sé qué quiero"', stylesHint: (n: number) => `${n} seleccionados · al menos 4`, all: 'Mostrar todos los estilos', saveStyles: 'Guardar estilos', saved: 'Guardado',
     needSql: 'Estas opciones necesitan primero una actualización de la base de datos (ai_looks_settings.sql). Hasta entonces, 3 intentos y todos los estilos.',
+    works: {
+      title: 'Nuestro trabajo', sub: 'Fotos de cortes hechos en tu salón. Los clientes las ven en "No sé qué quiero" y pueden probarlas en su propia foto.',
+      add: 'Agregar foto', caption: 'Nombre del estilo (opcional)', confirm: 'Tomé esta foto o tengo los derechos, y la persona que aparece aceptó que se muestre en nuestra página de reservas y se use como ejemplo de corte en el asesor con IA.',
+      upload: 'Subir', del: 'Borrar', count: (n: number, max: number) => `${n} / ${max}`,
+      needSql: 'Esta sección necesita primero una actualización de la base de datos (salon_works.sql).', full: 'Tienes el máximo de fotos. Borra una para agregar otra.', error: 'No se pudo subir. Inténtalo de nuevo.',
+      hint: 'Usa fotos donde el corte se vea bien. No uses fotos de clientes de las vistas previas con IA.',
+    },
   },
 }
 
@@ -108,6 +123,7 @@ export function AiLooksSettings({ orgId, lang = 'en', autoAsk = false }: { orgId
         <button type="button" disabled={busy} onClick={() => (needsTerms ? setAsking(true) : save(true))} className={`${BTN_PRIMARY} ${BTN_MD} ${FOCUS}`}>{t.turnOn}</button>
       )}
       {state.enabled && <ClientOptions t={t} orgId={orgId} state={state} onSaved={setState} />}
+      {state.enabled && <OurWork t={t} orgId={orgId} />}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
     </div>
   )
@@ -170,6 +186,104 @@ function ClientOptions({ t, orgId, state, onSaved }: { t: (typeof T)['en']; orgI
           </div>
         </div>
       </fieldset>
+    </div>
+  )
+}
+
+// Addendum A3 · "Our work": the salon's own haircut photos (public bucket), each with a rights confirmation.
+interface Work { id: string; url: string; caption: string | null }
+const MAX_WORKS = 12
+function OurWork({ t, orgId }: { t: (typeof T)['en']; orgId: string }) {
+  const w = t.works
+  const [works, setWorks] = useState<Work[]>([])
+  const [ready, setReady] = useState(true)
+  const [rightsVersion, setRightsVersion] = useState('')
+  const [file, setFile] = useState<Blob | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const [caption, setCaption] = useState('')
+  const [agree, setAgree] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+  useEffect(() => {
+    let alive = true
+    ownerFetch(`/api/ai-looks/works?org_id=${encodeURIComponent(orgId)}`).then(async (r) => {
+      if (!alive || !r.ok) return
+      const j = await r.json(); setWorks(j.works ?? []); setReady(j.ready !== false); setRightsVersion(j.rights_version ?? '')
+    }).catch(() => {})
+    return () => { alive = false }
+  }, [orgId])
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview) }, [preview])
+
+  async function pick(f: File | undefined) {
+    if (!f) return
+    setMsg(null)
+    try { const jpg = await toJpeg(f, 1024, 0.82); setFile(jpg); if (preview) URL.revokeObjectURL(preview); setPreview(URL.createObjectURL(jpg)) } catch { setMsg(w.error) }
+  }
+  async function upload() {
+    if (!file || !agree) return
+    setBusy(true); setMsg(null)
+    const fd = new FormData()
+    fd.set('fields', JSON.stringify({ org_id: orgId, caption: caption || undefined, rights_confirmed: true, rights_version: rightsVersion }))
+    fd.set('photo', file, 'work.jpg')
+    try {
+      const r = await ownerFetch('/api/ai-looks/works', { method: 'POST', body: fd })
+      const j = await r.json().catch(() => ({}))
+      if (!r.ok) { setMsg(j.code === 'WORKS_NEED_SQL' ? w.needSql : j.code === 'WORKS_FULL' ? w.full : w.error); return }
+      setWorks(j.works ?? []); setFile(null); setPreview(null); setCaption(''); setAgree(false)
+    } catch { setMsg(w.error) } finally { setBusy(false) }
+  }
+  async function remove(id: string) {
+    setBusy(true); setMsg(null)
+    try {
+      const r = await ownerFetch(`/api/ai-looks/works?org_id=${encodeURIComponent(orgId)}&id=${encodeURIComponent(id)}`, { method: 'DELETE' })
+      if (!r.ok) throw new Error()
+      setWorks((await r.json()).works ?? [])
+    } catch { setMsg(w.error) } finally { setBusy(false) }
+  }
+
+  return (
+    <div className="border-t border-border pt-4">
+      <div className="flex items-baseline justify-between gap-3">
+        <h4 className="text-sm font-semibold text-ink">{w.title}</h4>
+        <span className="text-xs text-ink-muted tabular-nums">{w.count(works.length, MAX_WORKS)}</span>
+      </div>
+      <p className="mt-1 text-xs text-ink-muted">{w.sub}</p>
+      {!ready && <p className="mt-2 rounded-control bg-surface-muted px-3 py-2 text-xs text-ink-secondary">{w.needSql}</p>}
+      {works.length > 0 && (
+        <ul className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {works.map((x) => (
+            <li key={x.id} className="rounded-control border border-border p-1 text-[11px] leading-tight">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={x.url} alt={x.caption ?? ''} loading="lazy" className="aspect-[3/4] w-full rounded-[6px] object-cover" />
+              <span className="mt-1 block truncate text-ink">{x.caption ?? ' '}</span>
+              <button type="button" disabled={busy} onClick={() => remove(x.id)} className={`mt-0.5 text-xs text-danger hover:underline ${FOCUS}`}>{w.del}</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {ready && works.length < MAX_WORKS && (
+        <div className="mt-3 space-y-2">
+          <div className="flex items-center gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
+            {preview && <img src={preview} alt="" className="h-20 w-16 rounded-[6px] object-cover" />}
+            <label className={`${BTN_SECONDARY} ${BTN_MD} cursor-pointer`}>
+              {w.add}<input type="file" accept="image/jpeg,image/png,image/heic,image/webp" className="sr-only" onChange={(e) => pick(e.target.files?.[0])} />
+            </label>
+          </div>
+          {file && (
+            <>
+              <input type="text" maxLength={60} value={caption} onChange={(e) => setCaption(e.target.value)} placeholder={w.caption} aria-label={w.caption}
+                className={`h-11 w-full rounded-control border border-border-control bg-surface px-3 text-sm text-ink ${FOCUS}`} />
+              <label className="flex items-start gap-3 text-xs text-ink-secondary">
+                <input type="checkbox" checked={agree} onChange={(e) => setAgree(e.target.checked)} className="mt-0.5 h-5 w-5 flex-none" />{w.confirm}
+              </label>
+              <p className="text-xs text-ink-muted">{w.hint}</p>
+              <button type="button" disabled={!agree || busy} onClick={upload} className={`${BTN_PRIMARY} ${BTN_MD}`}>{w.upload}</button>
+            </>
+          )}
+        </div>
+      )}
+      {msg && <p role="status" className="mt-2 text-xs text-ink-muted">{msg}</p>}
     </div>
   )
 }

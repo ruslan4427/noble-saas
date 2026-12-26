@@ -7,6 +7,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { cardById, cardsFor } from '@/lib/ai-looks/cards'
 import { FADE_EXPLAINERS, STYLE_EXAMPLES, addStyleText, styleById, type StyleExample } from '@/lib/ai-looks/styles'
 import { cutCardText } from '@/lib/ai-looks/prompts'
+import { toJpeg } from '@/lib/ai-looks/to-jpeg'
 import type { CutCard, HairAnswers, PathKind } from '@/lib/ai-looks/types'
 import { bareTop, fromPublic, fullyBald, type PublicAnalysis } from '@/lib/ai-looks/hair-analysis'
 
@@ -69,6 +70,7 @@ const T = {
     chips: ['Shorter at the back', 'Shorter on the sides', 'Keep length on top', 'Short sideburns', 'Sideburns to mid-ear', 'No line-up'],
     stylesLabel: 'Popular styles · tap to use', tweaksLabel: 'Fine-tune', fadeLabel: 'What does a fade look like?', fadeSub: 'Where the short part starts on the side.', styleShown: 'Style', yourRef: 'Your reference',
     check: 'Check the cut', readBack: 'This is how we read it:', looksRight: 'Looks right · Show me', edit: 'Edit',
+    worksLabel: (s: string) => `Done at ${s} · tap to try on your photo`,
     cardsTitle: 'Ideas for your hair', fits: 'Fits your hair', styling: 'min styling', visit: (a: number, b: number) => `every ${a}–${b} wks`,
     noteLabel: 'Anything else? (optional)', show: 'Show me', usesTry: 'Uses 1 try',
     generating: 'Creating your preview…', usually: 'Usually 10–30 seconds.',
@@ -127,6 +129,7 @@ const T = {
     chips: ['Más corto atrás', 'Más corto a los lados', 'Mantener largo arriba', 'Patillas cortas', 'Patillas medias', 'Sin perfilado'],
     stylesLabel: 'Estilos populares · toca para usar', tweaksLabel: 'Ajustes', fadeLabel: '¿Cómo se ve un degradado?', fadeSub: 'Dónde empieza la parte corta en el lado.', styleShown: 'Estilo', yourRef: 'Tu referencia',
     check: 'Revisa el corte', readBack: 'Así lo entendimos:', looksRight: 'Está bien · Mostrar', edit: 'Editar',
+    worksLabel: (s: string) => `Hecho en ${s} · toca para probarlo en tu foto`,
     cardsTitle: 'Ideas para tu cabello', fits: 'Va con tu cabello', styling: 'min de peinado', visit: (a: number, b: number) => `cada ${a}–${b} sem`,
     noteLabel: '¿Algo más? (opcional)', show: 'Mostrar', usesTry: 'Usa 1 intento',
     generating: 'Creando tu vista previa…', usually: 'Normalmente 10–30 segundos.',
@@ -153,17 +156,6 @@ const T = {
 }
 type Dict = typeof T.en
 
-/** Resize to ≤1024px and re-encode as JPEG in the browser (drops EXIF, incl. location). */
-async function toJpeg(file: File, max = 1024, quality = 0.85): Promise<Blob> {
-  if (file.size > 10 * 1024 * 1024) throw new Error('PHOTO_INVALID')
-  const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => { throw new Error('PHOTO_INVALID') })
-  const scale = Math.min(1, max / Math.max(bmp.width, bmp.height))
-  const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bmp.width * scale); canvas.height = Math.round(bmp.height * scale)
-  canvas.getContext('2d')!.drawImage(bmp, 0, 0, canvas.width, canvas.height)
-  bmp.close()
-  return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('PHOTO_INVALID'))), 'image/jpeg', quality))
-}
 
 interface Result { draftId: string; image: string; mock: boolean; achievable: boolean; weeks: number; text: string; styleImage?: string; styleName?: string; keptAsIs?: boolean }
 
@@ -250,6 +242,23 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
   const [path, setPath] = useState<PathKind>('examples')
   const [refs, setRefs] = useState<Blob[]>([])
   const [refConsent, setRefConsent] = useState(false)
+  // "Our work" (addendum A3): the salon's own haircut photos, loaded when the gallery opens.
+  const [works, setWorks] = useState<{ id: string; url: string; caption: string | null }[] | null>(null)
+  useEffect(() => {
+    if (step !== 'cards' || works !== null) return
+    let alive = true
+    fetch(`/api/ai-looks/works?slug=${encodeURIComponent(slug)}`).then((r) => r.json()).then((j) => { if (alive) setWorks(Array.isArray(j.works) ? j.works : []) }).catch(() => { if (alive) setWorks([]) })
+    return () => { alive = false }
+  }, [step, works, slug])
+  /** A salon photo becomes the haircut reference (path A); the hair guard still applies. */
+  async function pickWork(u: string) {
+    setError(null)
+    try {
+      const blob = await (await fetch(u)).blob()
+      const jpg = await toJpeg(new File([blob], 'work.jpg', { type: blob.type || 'image/jpeg' }), 768, 0.8)
+      setRefs([jpg]); setRefConsent(true); setPath('reference'); setStep('ref')
+    } catch { setError(errText('default')) }
+  }
   const [words, setWords] = useState('')
   const [styleId, setStyleId] = useState<string | null>(null)
   const [side, setSide] = useState<{ draftId: string; image: string } | null>(initial?.sideImage ? { draftId: initial.draftId, image: initial.sideImage } : null)
@@ -587,6 +596,21 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
       <>
         {header(t.cardsTitle, 'how')}
         <div className="flex-1 overflow-y-auto px-4 py-5">
+          {!!works?.length && (
+            <div className="mb-4">
+              <p className="mb-2 text-xs font-medium text-ink-muted">{t.worksLabel(salonName)}</p>
+              <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
+                {works.map((w) => (
+                  <button key={w.id} type="button" onClick={() => pickWork(w.url)}
+                    className={`flex w-24 flex-none flex-col rounded-card border border-border p-1.5 text-left hover:bg-surface-hover ${FOCUS}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={w.url} alt={w.caption ?? ''} width={240} height={320} loading="lazy" decoding="async" className="aspect-[3/4] w-full rounded-control bg-surface-hover object-cover" />
+                    {w.caption && <span className="mt-1.5 px-0.5 text-xs font-semibold leading-tight text-ink">{w.caption}</span>}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {!list.length && <p className="rounded-control bg-surface-muted px-3 py-2 text-sm text-ink">{t.noCards}</p>}
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
             {list.map((c) => (
