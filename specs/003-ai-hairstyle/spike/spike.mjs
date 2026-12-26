@@ -272,13 +272,14 @@ async function refs() {
 async function art(ids) {
   // Path C card illustrations: fictional people, one per card → photos/cards/<id>.jpg (convert to WebP separately).
   const dir = path.join(HERE, 'photos/cards'); fs.mkdirSync(dir, { recursive: true })
-  const list = JSON.parse(fs.readFileSync(path.join(HERE, 'card-art.json'), 'utf8')).cards.filter((c) => !ids.length || ids.includes(c.id))
+  const all = JSON.parse(fs.readFileSync(path.join(HERE, 'card-art.json'), 'utf8'))
+  const list = [...all.cards, ...(all.styles || [])].filter((c) => !ids.length || ids.includes(c.id))
   for (const c of list) {
     const f = path.join(dir, `${c.id}.jpg`)
     if (fs.existsSync(f)) continue
     const text = `A photorealistic portrait photo of a fictional ${c.who}, a person who does not exist. Not a celebrity, not a look-alike of any real person.
 Haircut: ${c.hair}. The haircut is fresh and clearly visible, including the sides.
-Head and shoulders, three-quarter view turned slightly to the side so the sides of the haircut show, neutral warm-grey studio background,
+${c.view === 'side' ? 'Head and shoulders in a clean side profile (looking left), so the whole side and the fade line are clearly visible, neutral warm-grey studio background,' : 'Head and shoulders, three-quarter view turned slightly to the side so the sides of the haircut show, neutral warm-grey studio background,'}
 soft even light, plain dark t-shirt, relaxed neutral expression. Vertical 3:4. No text, no logos, no watermark, no barbershop props.`
     try {
       const { json, usd } = await interact({ model: IMAGE_MODEL, input: [{ type: 'text', text }], response_format: { type: 'image', mime_type: 'image/jpeg', aspect_ratio: '3:4', image_size: '1K' } })

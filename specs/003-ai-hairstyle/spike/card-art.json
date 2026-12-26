@@ -81,5 +81,30 @@
    "who": "man in his 20s, light brown skin, curly dark hair",
    "hair": "burst fade curving around the ear down to skin, curly top about 2 inches, line-up"
   }
+ ],
+ "styles": [
+  {
+   "id": "thirties-slick",
+   "who": "man in his 30s, fair skin, straight dark-brown hair",
+   "hair": "1930s gentleman haircut: short tapered sides, longer top about 3 inches slicked back and side-parted with shine, clean neckline"
+  },
+  {
+   "id": "fade-low",
+   "who": "man in his 20s, medium brown skin, short dark hair",
+   "hair": "LOW fade: the fade starts just above the ear and the neckline, the rest of the sides stay short but not shaved; about 1.5 inches textured on top",
+   "view": "side"
+  },
+  {
+   "id": "fade-mid",
+   "who": "man in his 20s, medium brown skin, short dark hair",
+   "hair": "MID fade: the fade starts at the middle of the sides, at the level of the temples, skin at the bottom; about 1.5 inches textured on top",
+   "view": "side"
+  },
+  {
+   "id": "fade-high",
+   "who": "man in his 20s, medium brown skin, short dark hair",
+   "hair": "HIGH fade: the fade starts high, near the top of the head, sides almost all skin; about 1.5 inches textured on top",
+   "view": "side"
+  }
  ]
 }
