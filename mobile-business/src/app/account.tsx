@@ -1,4 +1,4 @@
-import { useFocusEffect } from 'expo-router'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Linking, ScrollView, Share, Text } from 'react-native'
 import { billingLine } from '@shared/billing-status'
@@ -13,6 +13,7 @@ import { supabase } from '@/lib/supabase'
 
 // Account: the booking link, notifications, sign out. (Salon setup, billing and account deletion come in 2c–2d.)
 export default function Account() {
+  const router = useRouter()
   const { session } = useSession()
   const { salon } = useSalon()
   const [push, setPush] = useState<'unknown' | 'available' | 'on' | 'off'>('unknown')
@@ -67,6 +68,7 @@ export default function Account() {
       {push === 'on' && <Notice tone="ok" text="Notifications are on for new bookings and changes." />}
       <Text style={[font.small, { color: color.inkMuted }]}>Signed in as {session?.user.email}</Text>
       <Button title="Sign out" tone="quiet" onPress={async () => { await forgetPush(); await supabase.auth.signOut() }} />
+      <Button title="Delete account" tone="quiet" onPress={() => router.push('/delete-account')} />
     </ScrollView>
   )
 }

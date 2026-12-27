@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   description: 'Privacy Policy for Noble booking platform.',
 }
 
-const UPDATED = 'December 26, 2026'
+const UPDATED = 'December 27, 2026'
 const COMPANY = 'Noble'
 const SITE = 'noblelink.app'
 const EMAIL = 'support@noblelink.app'
@@ -83,6 +83,7 @@ export default function PrivacyPolicy() {
 
         <Section title="6. Data Retention">
           <p>We retain booking records for up to 3 years for business reporting purposes. Account data is retained while your account is active. You may request deletion at any time by contacting {EMAIL}.</p>
+          <p>If a salon owner deletes their account, the salon is switched off at once and its data (login, salon profile, staff, services, booking records, photos and AI looks) is deleted 30 days later, as described at <Link href="/account/delete#salon-owners" className="text-accent-ink underline underline-offset-2 hover:text-accent-ink-hover">noblelink.app/account/delete</Link>. Payment records are kept as required for tax purposes.</p>
         </Section>
 
         <Section id="ai-photos" title="7. AI Hairstyle Previews">

@@ -38,3 +38,12 @@ jobs:
             -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/ai-looks")
           echo "HTTP $code"
           test "$code" = "200"
+      - name: Call /api/cron/owner-purge (spec 007; does nothing unless OWNER_PURGE_ENABLED=true)
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          APP_URL: ${{ vars.APP_URL || 'https://www.noblelink.app' }}
+        run: |
+          code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 120 \
+            -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/owner-purge")
+          echo "HTTP $code"
+          test "$code" = "200"
