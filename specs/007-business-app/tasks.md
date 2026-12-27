@@ -13,7 +13,8 @@
 - [x] `POST /api/owner/bookings` (manual booking), `PATCH /api/owner/bookings/:id` (move, status), `POST …/cancel`; tests. Logic in `src/lib/booking/owner.ts`; owner cancel now tells the client (email, SMS with consent, app push) unless `notify_client: false`
 - [ ] web dashboard moved onto these routes (no direct booking writes, no browser calls to `/api/email/*`, `/api/sms/send`)
 - [x] app: day view (14 days, filter by barber), booking details (call / text), done / no-show, new booking, move, cancel; notification tap opens the booking
-- [ ] app: week view, AI look in details, block time, vacations
+- [x] app: week view, block hours, days off (barber vacation or salon closed), walk-in earlier today (12 h, as the API)
+- [ ] app: AI look in booking details (moved to 2d with the AI settings)
 - [x] live updates (realtime on bookings by org + foreground + 45 s poll)
 
 ## 2c · Salon setup (1.5–2 weeks)

@@ -1,10 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, Switch, Text, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native'
 import { ApiError } from '@core/http'
+import { walkInTimes } from '@shared/salon-time'
 import { api } from '@/lib/api'
 import { toE164 } from '@/lib/phone'
-import { nextDays, price, todayIn } from '@/lib/format'
+import { amPm, nextDays, price, todayIn } from '@/lib/format'
 import { useSalon } from '@/lib/salon-context'
 import { color, font, space } from '@/lib/theme'
 import { Button, Field, Label, Notice } from '@/lib/ui'
@@ -20,7 +21,9 @@ export default function NewBooking() {
   const [service, setService] = useState<string | null>(services.length === 1 ? services[0].id : null)
   const [barber, setBarber] = useState<string | null>(params.staff || (staff.length === 1 ? staff[0].id : null))
   const [date, setDate] = useState(params.date && params.date >= today ? params.date : today)
+  // walk-in times are generated on the salon's clock; the server checks the barber is free and allows 12 h back
   const [time, setTime] = useState<string | null>(null)
+  const [earlier, setEarlier] = useState(false)
   const [name, setName] = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
@@ -61,6 +64,19 @@ export default function NewBooking() {
         {svc && barber ? <>
           <Label>Time</Label>
           <SlotGrid orgId={salon.id} staffId={barber} date={date} duration={svc.duration_min} value={time} onChange={setTime} />
+          {date === today && <>
+            <Button title={earlier ? 'Hide earlier times' : 'Walk-in: earlier today'} tone="quiet" onPress={() => setEarlier(!earlier)} />
+            {earlier && (
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space(2) }}>
+                {walkInTimes(tz).map((t) => (
+                  <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: t === time }} onPress={() => setTime(t)}
+                    style={{ width: '23%', minHeight: 44, borderRadius: 10, borderWidth: 1, borderColor: t === time ? color.ink : color.border, backgroundColor: t === time ? color.ink : color.surface, alignItems: 'center', justifyContent: 'center' }}>
+                    <Text style={[font.small, font.num, { fontWeight: '600', color: t === time ? color.onInk : color.ink }]}>{amPm(t)}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
+          </>}
         </> : <Text style={[font.small, { color: color.inkMuted }]}>Choose a service{staff.length > 1 ? ' and a barber' : ''} to see free times.</Text>}
         <Label>Client</Label>
         <Field id="name" label="Name" value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" />

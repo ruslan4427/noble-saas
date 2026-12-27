@@ -35,6 +35,7 @@ function Gate() {
     <Stack screenOptions={{ headerTintColor: color.ink, headerStyle: { backgroundColor: color.bg }, headerShadowVisible: false, contentStyle: { backgroundColor: color.bg }, headerBackButtonDisplayMode: 'minimal' }}>
       <Stack.Screen name="index" options={{ title: 'Noble' }} />
       <Stack.Screen name="account" options={{ title: 'Account' }} />
+      <Stack.Screen name="time-off" options={{ title: 'Time off' }} />
       <Stack.Screen name="booking/[id]" options={{ title: 'Booking' }} />
       <Stack.Screen name="booking/new" options={{ title: 'New booking', presentation: 'modal' }} />
       <Stack.Screen name="booking/move" options={{ title: 'Move booking', presentation: 'modal' }} />
