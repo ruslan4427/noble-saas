@@ -8,6 +8,7 @@ import { sendSMS, smsCancellation, smsReschedule, SMS_ENABLED } from '@/lib/sms'
 import { deleteLookForBooking } from '@/lib/ai-looks/service'
 import { bookingIdForToken, canChange, clampWindow, extendLinks, issueLink, manageUrl } from '@/lib/booking/manage-token'
 import { moveBooking } from '@/lib/booking/move'
+import { pushOwner } from '@/lib/owner/push'
 
 // Spec 005: what the client's manage page shows and does. All writes use the service role, only after
 // the token resolved to a booking. State changes are conditional on the booking still being active.
@@ -107,6 +108,7 @@ export async function cancelByClient(m: Managed): Promise<ActionResult> {
   return { ok: true, notify: async () => {
     const owner = await ownerEmail(m.org.owner_id)
     if (owner) await sendOwnerCancelled({ ...visit, to: owner, clientName: r.client_name, clientPhone: r.client_phone || '—' }).catch(safe('client_cancel_owner_email_failed', r.id))
+    await pushOwner('cancel', { bookingId: r.id, orgId: r.org_id, clientName: r.client_name, serviceName: r.service_name, date: visit.date, time: v.time, masterName: v.barber })
     if (r.client_email) await sendClientCancelled({ ...visit, to: r.client_email, clientName: r.client_name, by: 'client', bookUrl: `${SITE}/salon/${m.org.slug}` }).catch(safe('client_cancel_email_failed', r.id))
     if (await smsAllowed(r.org_id, r.client_phone)) {
       await sendSMS(r.client_phone!, smsCancellation({ clientName: r.client_name, salonName: m.org.name, masterName: v.barber, serviceName: r.service_name, date: r.date, time: v.time, timezone: m.tz }))
@@ -128,6 +130,7 @@ export async function rescheduleByClient(m: Managed, token: string | null, date:
   return { ok: true, notify: async () => {
     const owner = await ownerEmail(m.org.owner_id)
     if (owner) await sendOwnerRescheduled({ ...visit, to: owner, clientName: r.client_name, clientPhone: r.client_phone || '—', was, by: 'client' }).catch(safe('client_move_owner_email_failed', r.id))
+    await pushOwner('move', { bookingId: r.id, orgId: r.org_id, clientName: r.client_name, serviceName: r.service_name, date: visit.date, time, masterName: v.barber })
     if (r.client_email) await sendClientRescheduled({ ...visit, to: r.client_email, clientName: r.client_name, was, by: 'client', manageUrl: link }).catch(safe('client_move_email_failed', r.id))
     if (await smsAllowed(r.org_id, r.client_phone)) {
       await sendSMS(r.client_phone!, smsReschedule({ clientName: r.client_name, salonName: m.org.name, masterName: v.barber, serviceName: r.service_name, date, time, timezone: m.tz, oldDate: moved.old.date, oldTime: moved.old.time, manageUrl: link }))

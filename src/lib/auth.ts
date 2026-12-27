@@ -36,6 +36,10 @@ export async function requireOrgOwner(req: Request, orgId: unknown): Promise<Own
   if (!user.email_confirmed_at) {
     return { ok: false, response: NextResponse.json({ error: 'Email not verified' }, { status: 403 }) }
   }
+  // Spec 007: accounts of the client app (phone sign-in, spec 006) never own a salon.
+  if ((user.app_metadata as { role?: string } | undefined)?.role === 'client') {
+    return { ok: false, response: NextResponse.json({ error: 'Forbidden' }, { status: 403 }) }
+  }
   if (typeof orgId !== 'string' || !orgId) {
     return { ok: false, response: NextResponse.json({ error: 'Missing org_id' }, { status: 400 }) }
   }
