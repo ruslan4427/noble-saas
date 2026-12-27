@@ -26,7 +26,8 @@ import NewLookBanner from '@/components/NewLookBanner'
 import AiLooksBanner from '@/components/AiLooksBanner'
 
 const APP_URL = 'https://www.noblelink.app'
-const SUPABASE_URL = 'https://ecszrloosntejjawlalv.supabase.co'
+// Same project the browser client talks to (the old constant stays as the fallback).
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || 'https://ecszrloosntejjawlalv.supabase.co'
 
 type Lang = 'en' | 'es'
 const DT = {
