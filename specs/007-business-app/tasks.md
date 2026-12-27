@@ -20,9 +20,10 @@
 ## 2c · Salon setup (1.5–2 weeks)
 - [x] onboarding: name + slug (reserved names), category, timezone, owner name, hours, AI consultant terms; phone and address in Salon details
 - [x] hours (per barber, breaks), services, barbers (name, role; plan limit via /api/staff)
-- [ ] barber photo from the camera
-- [ ] logo and photos from the camera or the library (resize, JPEG)
-- [ ] booking link: copy, share sheet; QR full screen, save to Photos
+- [x] barber and owner photo from the camera or the library (512 px JPEG, `avatars` bucket as the web)
+- [ ] salon logo: no logo field on the web yet (decide later); "Our work" photos are in 2d
+- [x] booking link: copy, share sheet; QR full screen, save to Photos
+- [x] first TestFlight steps for Ruslan: `testflight.md`
 
 ## 2d · Clients, AI, billing, deletion (1 week)
 - [ ] `GET /api/owner/clients`; list with search; client → their bookings

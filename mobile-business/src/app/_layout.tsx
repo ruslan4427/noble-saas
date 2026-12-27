@@ -36,6 +36,7 @@ function Gate() {
       <Stack.Screen name="index" options={{ title: 'Noble' }} />
       <Stack.Screen name="account" options={{ title: 'Account' }} />
       <Stack.Screen name="time-off" options={{ title: 'Time off' }} />
+      <Stack.Screen name="qr" options={{ title: 'QR code', presentation: 'modal' }} />
       <Stack.Screen name="setup" options={{ title: 'Create your salon' }} />
       <Stack.Screen name="salon/index" options={{ title: 'Salon' }} />
       <Stack.Screen name="salon/services" options={{ title: 'Services' }} />

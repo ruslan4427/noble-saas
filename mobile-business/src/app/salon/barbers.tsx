@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Alert, KeyboardAvoidingView, Platform, ScrollView } from 'react-native'
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native'
 import { ApiError } from '@core/http'
 import { api } from '@/lib/api'
 import { removeStaff, updateStaff } from '@/lib/data'
 import { useSalon } from '@/lib/salon-context'
-import { space } from '@/lib/theme'
+import { color, font, space } from '@/lib/theme'
 import { Button, Card, Field, Notice } from '@/lib/ui'
+import { AvatarPicker } from '@/components/avatar'
 import { NavRow } from '@/components/rows'
 
 // Barbers: add (plan limit checked on the server, default hours from the salon), rename, remove; tap for hours.
@@ -42,8 +43,13 @@ export default function Barbers() {
         {!!err && <Notice tone="danger" text={err} />}
         {form ? (
           <Card style={{ gap: space(3) }}>
+            {form.id && (
+              <AvatarPicker name={form.name} url={staff.find((x) => x.id === form.id)?.avatar_url} path={`staff/${form.id}`}
+                onChange={async (url) => { await updateStaff(salon.id, form.id!, { avatar_url: url }); await reload() }} />
+            )}
             <Field id="b-name" label="Name" placeholder="Marco" value={form.name} onChangeText={(v) => setForm({ ...form, name: v })} autoCapitalize="words" maxLength={60} />
             <Field id="b-role" label="Role (optional)" placeholder="Senior barber" value={form.role} onChangeText={(v) => setForm({ ...form, role: v })} maxLength={60} />
+            {!form.id && <Text style={[font.small, { color: color.inkMuted }]}>You can add a photo after saving.</Text>}
             <Button title={form.id ? 'Save' : 'Add barber'} busy={busy} disabled={busy || form.name.trim().length < 2} onPress={save} />
             {form.id && <Button title="Remove barber" tone="danger" onPress={() => remove(form.id!, form.name)} />}
             <Button title="Cancel" tone="quiet" onPress={() => setForm(null)} />
@@ -55,7 +61,7 @@ export default function Barbers() {
         {staff.map((s) => (
           <Card key={s.id} style={{ gap: space(2) }}>
             <NavRow title={s.name} detail={[s.role, 'Hours and breaks'].filter(Boolean).join(' · ')} onPress={() => router.push({ pathname: '/salon/hours', params: { staff: s.id } })} />
-            <Button title="Edit name or role" tone="quiet" onPress={() => setForm({ id: s.id, name: s.name, role: s.role ?? '' })} />
+            <Button title="Edit name, role or photo" tone="quiet" onPress={() => setForm({ id: s.id, name: s.name, role: s.role ?? '' })} />
           </Card>
         ))}
       </ScrollView>
