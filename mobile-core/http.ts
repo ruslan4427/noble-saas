@@ -13,7 +13,7 @@ export async function call<T>(path: string, init: RequestInit = {}): Promise<T> 
   try {
     res = await fetch(`${API_BASE}${path}`, {
       ...init,
-      headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers },
+      headers: { Accept: 'application/json', ...(typeof init.body === 'string' ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}), ...init.headers },
     })
   } catch {
     throw new ApiError(0, 'NETWORK', 'No connection. Please try again.')

@@ -16,10 +16,12 @@ export async function GET(req: NextRequest) {
   if (!auth.ok) return auth.response
   const state = await ownerState(auth.orgId)
   if (!state) return unavailable()  // SQL not run yet
-  return NextResponse.json({ ...state, current_terms_version: AI_OWNER_TERMS_VERSION })
+  return NextResponse.json({ ...state, current_terms_version: AI_OWNER_TERMS_VERSION, cards: CARDS })
 }
 
 const CARD_IDS = new Set(EXAMPLE_CARDS.map((c) => c.id))
+// spec 007: the business app's style picker (images at /ai-looks/cards/<image>.webp)
+const CARDS = EXAMPLE_CARDS.map((c) => ({ id: c.id, name: c.name, image: c.image }))
 const Body = z.object({
   org_id: z.string().uuid(),
   enabled: z.boolean().optional(),

@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { ScrollView, Share, Text } from 'react-native'
+import { Linking, ScrollView, Share, Text } from 'react-native'
+import { billingLine } from '@shared/billing-status'
 import { color, font, space } from '@/lib/theme'
 import { Button, Card, Label, Notice } from '@/lib/ui'
 import { api } from '@/lib/api'
@@ -16,10 +17,13 @@ export default function Account() {
   const { salon } = useSalon()
   const [push, setPush] = useState<'unknown' | 'available' | 'on' | 'off'>('unknown')
   const [msg, setMsg] = useState('')
+  const [billingLink, setBillingLink] = useState(false)
 
   useFocusEffect(useCallback(() => {
     void (async () => {
-      const available = await api.me().then((m) => m.push_available).catch(() => false)
+      const me = await api.me().catch(() => null)
+      setBillingLink(!!me?.billing_link)
+      const available = !!me?.push_available
       setPush(!available ? 'off' : (await pushIsOn()) ? 'on' : 'available')
     })()
   }, []))
@@ -34,6 +38,18 @@ export default function Account() {
           <Button title="Share link" tone="secondary" onPress={() => Share.share({ message: link, url: link })} />
         </Card>
       )}
+      {salon && (() => {
+        const b = billingLine(salon.sub_status, salon.trial_ends_at)
+        return (
+          <Card style={{ gap: space(2) }}>
+            <Label>Subscription</Label>
+            <Text style={[font.body, { fontWeight: '600', color: b.tone === 'danger' ? color.danger : color.ink }]}>{b.text}</Text>
+            {billingLink
+              ? <Button title="Manage subscription" tone="secondary" onPress={() => Linking.openURL(`${API_BASE}/billing`)} />
+              : <Text style={[font.small, { color: color.inkMuted }]}>Your subscription is managed on the Noble website.</Text>}
+          </Card>
+        )
+      })()}
       {salon && push === 'available' && (
         <Card style={{ gap: space(3) }}>
           <Text style={[font.h2, { color: color.ink }]}>Know the moment someone books</Text>

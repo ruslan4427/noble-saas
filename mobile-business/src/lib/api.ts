@@ -21,8 +21,21 @@ export const api = {
   /** Spec 003 A2: AI consultant on, with the owner's acceptance of the current terms. */
   aiOwner: (b: { org_id: string; enabled: boolean; accept_terms_version?: string }) =>
     call<unknown>('/api/ai-looks/owner', { method: 'POST', body: JSON.stringify(b) }),
+  aiState: (orgId: string) => call<AiState>(`/api/ai-looks/owner?org_id=${encodeURIComponent(orgId)}`),
+  aiSave: (b: { org_id: string; enabled?: boolean; accept_terms_version?: string; tries_per_client?: number; card_ids?: string[] | null }) =>
+    call<AiState>('/api/ai-looks/owner', { method: 'POST', body: JSON.stringify(b) }),
+  works: (orgId: string) => call<{ ready: boolean; works: Work[]; rights_version: string }>(`/api/ai-looks/works?org_id=${encodeURIComponent(orgId)}`),
+  addWork: (form: FormData) => call<{ ready: boolean; works: Work[] }>('/api/ai-looks/works', { method: 'POST', body: form }),
+  deleteWork: (orgId: string, id: string) => call<{ ready: boolean; works: Work[] }>(`/api/ai-looks/works?org_id=${encodeURIComponent(orgId)}&id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
   clients: () => call<{ clients: OwnerClient[]; truncated: boolean }>('/api/owner/clients'),
   /** Public: free times for a barber on a day (the same endpoint the salon page uses). */
   availability: (q: { date: string; staff_id: string; org_id: string; duration: number }) =>
     call<{ slots: { time: string; available: boolean }[] }>(`/api/availability?${new URLSearchParams({ ...q, duration: String(q.duration) })}`),
 }
+
+export interface AiState {
+  enabled: boolean; terms_version: string | null; terms_accepted_at: string | null; current_terms_version: string
+  usage: { generations: number; cap: number }; tries_per_client?: number; card_ids?: string[] | null; settings_ready?: boolean
+  cards?: { id: string; name: string; image: string }[]
+}
+export interface Work { id: string; url: string; caption: string | null }
