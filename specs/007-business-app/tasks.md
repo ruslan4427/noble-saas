@@ -32,7 +32,10 @@
 - [x] account deletion flow (per open-questions.md §5): DELETE /api/owner/account, purge after 30 days behind OWNER_PURGE_ENABLED, SQL `sql/owner_deletion.sql`; `/account/delete` owner section; Privacy §6
 
 ## 2e · Stores (1–1.5 weeks)
-- [ ] store listing, App Privacy, Data safety (from `store-listing.md`), screenshots with synthetic data
-- [ ] review demo account (salon with services and bookings)
+- [x] store listing texts, App Privacy and Data safety answers, screenshot plan (`store-listing.md`)
+- [ ] screenshots with synthetic data (after the demo account exists)
+- [x] review demo account: steps and review notes (`review-demo.md`)
+- [ ] demo account created by Ruslan on prod
 - [ ] TestFlight + Play internal → Ruslan → review fixes → release with "yes"
-- [ ] metrics: share of salons created in the app, weekly active owners in the app
+- [x] metrics plan (`metrics.md`): what is measurable now, proxy query
+- [ ] metrics instrumentation (`created_via`, app-seen, `created_by`): needs SQL and «так»
