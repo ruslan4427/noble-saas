@@ -1,69 +1,91 @@
-import { useFocusEffect } from 'expo-router'
-import { useCallback, useState } from 'react'
-import { Linking, RefreshControl, ScrollView, Text } from 'react-native'
-import { api } from '@/lib/api'
-import { API_BASE } from '@/lib/config'
-import { enablePush, forgetPush, pushIsOn } from '@/lib/push'
-import { loadOwnSalon, type OwnSalon } from '@/lib/salon'
-import { useSession } from '@/lib/session'
-import { supabase } from '@/lib/supabase'
-import { color, font, space } from '@/lib/theme'
+import { Link, Stack, useFocusEffect, useRouter } from 'expo-router'
+import { useCallback, useMemo, useState } from 'react'
+import { Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { amPm, longDate, nextDays, price, todayIn } from '@/lib/format'
+import { color, font, radius, space, TOUCH } from '@/lib/theme'
 import { Button, Card, Label, Notice } from '@/lib/ui'
+import { Chips, DayStrip, StatusChip } from '@/components/pickers'
+import { API_BASE } from '@/lib/config'
+import { loadBookings, useBookingsLive, type Booking } from '@/lib/data'
+import { useSalon } from '@/lib/salon-context'
 
-// Stage 2a home: who is signed in and which salon. The calendar (2b) and salon setup (2c) replace it.
-export default function Home() {
-  const { session } = useSession()
-  const [salon, setSalon] = useState<OwnSalon | null | undefined>(undefined)
+// Today (and the next two weeks): who is coming, per barber. Live: new, moved and cancelled bookings show up by
+// themselves. Tap a booking for details; "New booking" for a walk-in or a phone call.
+export default function Today() {
+  const router = useRouter()
+  const { salon, staff, tz, error: salonErr, reload: reloadSalon } = useSalon()
+  const today = todayIn(tz)
+  const days = useMemo(() => nextDays(14, today), [today])
+  const [day, setDay] = useState(today)
+  const [barber, setBarber] = useState<string>('all')
+  const [list, setList] = useState<Booking[] | null>(null)
+  const [showCancelled, setShowCancelled] = useState(false)
   const [err, setErr] = useState('')
   const [refreshing, setRefreshing] = useState(false)
-  const [push, setPush] = useState<'unknown' | 'available' | 'on' | 'off'>('unknown')
-  const [pushMsg, setPushMsg] = useState('')
 
   const load = useCallback(async () => {
-    if (!session) return
-    try { setSalon(await loadOwnSalon(session.user.id)); setErr('') } catch (e) { setErr((e as Error).message) }
-    // Push needs the server side (spec 007 SQL); until then the card stays hidden.
-    const available = await api.me().then((m) => m.push_available).catch(() => false)
-    setPush(!available ? 'off' : (await pushIsOn()) ? 'on' : 'available')
-  }, [session])
+    if (!salon) return
+    try { setList(await loadBookings(salon.id, day, day)); setErr('') } catch (e) { setErr((e as Error).message) }
+  }, [salon, day])
   useFocusEffect(useCallback(() => { void load() }, [load]))
+  useBookingsLive(salon?.id, load)
 
-  const link = salon ? `${API_BASE.replace(/^https?:\/\//, '')}/${salon.slug}` : ''
-  return (
-    <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4) }}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}>
-      {!!err && <Notice tone="danger" text={err} />}
-      {salon && (
-        <Card style={{ gap: space(2) }}>
-          <Label>Your salon</Label>
-          <Text style={[font.h2, { color: color.ink }]}>{salon.name}</Text>
-          <Text style={[font.body, { color: color.inkSecondary }]} selectable>{link}</Text>
-        </Card>
-      )}
-      {salon === null && (
+  const names = useMemo(() => new Map(staff.map((s) => [s.id, s.name])), [staff])
+  const shown = (list ?? []).filter((b) => (barber === 'all' || b.master_id === barber) && (showCancelled || b.status !== 'cancelled'))
+  const cancelled = (list ?? []).filter((b) => b.status === 'cancelled' && (barber === 'all' || b.master_id === barber)).length
+
+  const header = <Stack.Screen options={{ title: salon?.name ?? 'Noble', headerRight: () => (
+    <Link href="/account" asChild>
+      <Pressable accessibilityRole="button" accessibilityLabel="Account and settings" hitSlop={8} style={{ minHeight: TOUCH, minWidth: TOUCH, alignItems: 'flex-end', justifyContent: 'center' }}>
+        <Text style={[font.body, { color: color.ink, fontWeight: '600' }]}>Account</Text>
+      </Pressable>
+    </Link>
+  ) }} />
+
+  if (salon === null) {
+    return (
+      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4) }}>
+        {header}
         <Card style={{ gap: space(3) }}>
           <Text style={[font.h2, { color: color.ink }]}>Set up your salon</Text>
           <Text style={[font.body, { color: color.inkSecondary }]}>Salon setup in the app is coming next. For now, you can create it on noblelink.app with the same account.</Text>
           <Button title="Open noblelink.app" tone="secondary" onPress={() => Linking.openURL(`${API_BASE}/onboarding`)} />
+          <Button title="I have created it" tone="quiet" onPress={() => reloadSalon()} />
         </Card>
+      </ScrollView>
+    )
+  }
+
+  return (
+    <View style={{ flex: 1 }}>
+      {header}
+      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(24) }}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}>
+        {!!(err || salonErr) && <Notice tone="danger" text={err || salonErr} />}
+        <DayStrip days={days} value={day} onChange={setDay} today={today} />
+        {staff.length > 1 && <Chips items={[{ id: 'all', label: 'All' }, ...staff.map((s) => ({ id: s.id, label: s.name }))]} value={barber} onChange={setBarber} />}
+        <Label>{longDate(day)}</Label>
+        {list === null ? <Text style={[font.small, { color: color.inkMuted }]}>Loading…</Text>
+          : !shown.length ? <Notice text={day === today ? 'No bookings today yet.' : 'No bookings this day.'} />
+          : shown.map((b) => (
+            <Pressable key={b.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/booking/[id]', params: { id: b.id } })}
+              accessibilityLabel={`${amPm(String(b.time_slot).slice(0, 5))}, ${b.client_name}, ${b.service_name}, ${names.get(b.master_id) ?? ''}`}
+              style={({ pressed }) => [{ flexDirection: 'row', gap: space(3), backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, borderRadius: radius.card, padding: space(4) }, pressed && { backgroundColor: color.surfaceMuted }, b.status === 'cancelled' && { opacity: 0.6 }]}>
+              <Text style={[font.body, font.num, { fontWeight: '600', color: color.ink, width: 76 }]}>{amPm(String(b.time_slot).slice(0, 5))}</Text>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[font.body, { fontWeight: '600', color: color.ink, textDecorationLine: b.status === 'cancelled' ? 'line-through' : 'none' }]}>{b.client_name}</Text>
+                <Text style={[font.small, { color: color.inkSecondary }]}>{[b.service_name, staff.length > 1 ? names.get(b.master_id) : '', price(b.price_cents ?? 0)].filter(Boolean).join(' · ')}</Text>
+              </View>
+              {b.status !== 'confirmed' && <StatusChip status={b.status} />}
+            </Pressable>
+          ))}
+        {cancelled > 0 && <Button title={showCancelled ? 'Hide cancelled' : `Show cancelled (${cancelled})`} tone="quiet" onPress={() => setShowCancelled(!showCancelled)} />}
+      </ScrollView>
+      {salon && (
+        <View style={{ position: 'absolute', left: space(4), right: space(4), bottom: space(6) }}>
+          <Button title="New booking" onPress={() => router.push({ pathname: '/booking/new', params: { date: day, staff: barber === 'all' ? '' : barber } })} />
+        </View>
       )}
-      {salon && push === 'available' && (
-        <Card style={{ gap: space(3) }}>
-          <Text style={[font.h2, { color: color.ink }]}>Know the moment someone books</Text>
-          <Text style={[font.body, { color: color.inkSecondary }]}>Get a notification for every new booking, cancellation and time change. You can turn it off any time.</Text>
-          {!!pushMsg && <Notice text={pushMsg} />}
-          <Button title="Turn on notifications" onPress={async () => {
-            try {
-              const r = await enablePush()
-              if (r === 'on') setPush('on')
-              else setPushMsg(r === 'denied' ? 'Notifications are off for Noble. Turn them on in your phone’s Settings.' : 'Notifications are not available on this device.')
-            } catch (e) { setPushMsg((e as Error).message) }
-          }} />
-        </Card>
-      )}
-      {salon && push === 'on' && <Notice tone="ok" text="Notifications are on for new bookings and changes." />}
-      <Text style={[font.small, { color: color.inkMuted }]}>Signed in as {session?.user.email}</Text>
-      <Button title="Sign out" tone="quiet" onPress={async () => { await forgetPush(); await supabase.auth.signOut() }} />
-    </ScrollView>
+    </View>
   )
 }
