@@ -2,12 +2,14 @@
 // queries as the web dashboard. Every change to a booking goes through /api/owner/bookings* (lib/api.ts).
 import { useEffect, useRef } from 'react'
 import { AppState } from 'react-native'
+import type { SalonSettingsUpdate } from '@shared/salon-settings'
 import type { DayHours } from '@shared/salon-setup'
 import { supabase } from '@/lib/supabase'
 
 export interface OwnSalon {
   id: string; name: string; slug: string; timezone: string | null; sub_status: string | null; trial_ends_at: string | null
   phone: string | null; address: string | null; owner_name: string | null; owner_avatar_url: string | null; business_category: string | null; work_start: string | null; work_end: string | null
+  plan_id: string | null; instagram: string | null; facebook: string | null; tiktok: string | null
 }
 export interface Staff { id: string; name: string; role: string | null; avatar_url?: string | null }
 export interface Service { id: string; name: string; price_cents: number; duration_min: number }
@@ -16,7 +18,7 @@ export interface Booking {
   service_name: string; price_cents: number | null; date: string; time_slot: string; duration_min: number | null; status: string
 }
 
-const SALON_COLS = 'id, name, slug, timezone, sub_status, trial_ends_at, phone, address, owner_name, owner_avatar_url, business_category, work_start, work_end'
+const SALON_COLS = 'id, name, slug, timezone, sub_status, trial_ends_at, phone, address, owner_name, owner_avatar_url, business_category, work_start, work_end, plan_id, instagram, facebook, tiktok'
 const BOOKING_COLS = 'id, master_id, client_name, client_phone, client_email, service_name, price_cents, date, time_slot, duration_min, status'
 
 export async function loadOwnSalon(userId: string): Promise<OwnSalon | null> {
@@ -35,11 +37,16 @@ export async function loadServices(orgId: string): Promise<Service[]> {
     .map((s) => ({ id: s.id, name: s.name, price_cents: s.price_cents ?? 0, duration_min: s.duration_min && s.duration_min > 0 ? s.duration_min : 30 }))
 }
 /** Bookings of the salon from `from` to `to` (inclusive, YYYY-MM-DD), by time. */
-export async function loadBookings(orgId: string, from: string, to: string): Promise<Booking[]> {
-  const { data, error } = await supabase.from('bookings').select(BOOKING_COLS)
-    .eq('org_id', orgId).gte('date', from).lte('date', to).order('date').order('time_slot')
-  if (error) throw new Error('Could not load bookings. Please try again.')
-  return (data ?? []) as Booking[]
+export async function loadBookings(orgId: string, from: string, to: string, timeoutMs = 15_000): Promise<Booking[]> {
+  // A request that never answers (bad network) must end in an error the screen can show, not endless "Loading…".
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs)
+  try {
+    const { data, error } = await supabase.from('bookings').select(BOOKING_COLS)
+      .eq('org_id', orgId).gte('date', from).lte('date', to).order('date').order('time_slot').abortSignal(ctrl.signal)
+    if (error) throw new Error(ctrl.signal.aborted ? 'Bookings are taking too long to load. Check your connection and try again.' : 'Could not load bookings. Please try again.')
+    return (data ?? []) as Booking[]
+  } finally { clearTimeout(timer) }
 }
 export async function loadBooking(orgId: string, id: string): Promise<Booking | null> {
   const { data } = await supabase.from('bookings').select(BOOKING_COLS).eq('org_id', orgId).eq('id', id).maybeSingle()
@@ -50,6 +57,7 @@ export async function loadBooking(orgId: string, id: string): Promise<Booking | 
  * Calls `onChange` when the salon's bookings change: Supabase Realtime (as the web dashboard, spec 004), when the
  * app comes back to the foreground, and every 45 s while it is open (Realtime may be off without its SQL).
  */
+let liveSeq = 0
 export function useBookingsLive(orgId: string | undefined, onChange: () => void, pollMs = 45_000) {
   const cb = useRef(onChange)
   useEffect(() => { cb.current = onChange }, [onChange])
@@ -57,12 +65,18 @@ export function useBookingsLive(orgId: string | undefined, onChange: () => void,
     if (!orgId) return
     let debounce: ReturnType<typeof setTimeout> | undefined
     const soon = () => { clearTimeout(debounce); debounce = setTimeout(() => cb.current(), 400) }
-    const channel = supabase.channel(`owner-bookings-${orgId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings', filter: `org_id=eq.${orgId}` }, soon)
-      .subscribe()
+    // One topic per screen: supabase.channel() returns the existing channel for a topic that is already joined, and
+    // adding a listener to it throws ("cannot add postgres_changes callbacks after subscribe()"). Overview and
+    // Calendar are both mounted in the tab bar, so a shared topic broke the second one.
+    let channel: ReturnType<typeof supabase.channel> | null = null
+    try {
+      channel = supabase.channel(`owner-bookings-${orgId}-${++liveSeq}`)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'bookings', filter: `org_id=eq.${orgId}` }, soon)
+        .subscribe()
+    } catch { channel = null } // live updates are a bonus: the poll below still refreshes the screen
     const app = AppState.addEventListener('change', (s) => { if (s === 'active') soon() })
     const poll = setInterval(() => { if (AppState.currentState === 'active') cb.current() }, pollMs)
-    return () => { clearTimeout(debounce); clearInterval(poll); app.remove(); void supabase.removeChannel(channel) }
+    return () => { clearTimeout(debounce); clearInterval(poll); app.remove(); if (channel) void supabase.removeChannel(channel) }
   }, [orgId, pollMs])
 }
 
@@ -118,6 +132,23 @@ export async function createSalon(userId: string, s: { name: string; slug: strin
 export async function updateSalon(orgId: string, f: Partial<Pick<OwnSalon, 'name' | 'slug' | 'phone' | 'address' | 'owner_name' | 'owner_avatar_url' | 'timezone'>>) {
   const { error } = await supabase.from('organizations').update(f).eq('id', orgId)
   if (error) throw new Error(/unique|duplicate/i.test(error.message) ? 'This link is taken. Please choose another one.' : 'Could not save. Please try again.')
+}
+
+/** Spec 005 client-change window; null when its column does not exist yet (the web hides the field then too). */
+export async function loadCancelWindow(orgId: string): Promise<number | null> {
+  const { data, error } = await supabase.from('organizations').select('cancel_window_hours').eq('id', orgId).maybeSingle()
+  if (error || !data) return null
+  const v = (data as { cancel_window_hours?: unknown }).cancel_window_hours
+  return typeof v === 'number' ? v : null
+}
+
+/** The web's Settings "Save": the salon row, then the new hours on every barber's working days (as the web does). */
+export async function saveSalonSettings(orgId: string, update: SalonSettingsUpdate, hoursChanged: boolean) {
+  const { error } = await supabase.from('organizations').update(update).eq('id', orgId)
+  if (error) throw new Error(/unique|duplicate/i.test(error.message) ? 'This URL is already taken.' : 'Could not save. Please try again.')
+  if (hoursChanged) {
+    await supabase.from('staff_schedule').update({ work_start: update.work_start, work_end: update.work_end }).eq('org_id', orgId).eq('is_day_off', false)
+  }
 }
 
 export async function saveService(orgId: string, sv: { id?: string; name: string; price_cents: number; duration_min: number }) {

@@ -17,7 +17,7 @@ import CalendarBlocks from '@/components/CalendarBlocks'
 import TimePicker from '@/components/TimePicker'
 import { TAB_LIST, tab as tabClass, SEG_TRACK, seg, CHIP, BTN_PRIMARY, BTN_SECONDARY, BTN_MD, BTN_SM } from '@/components/ui'
 import FeedbackButton from '@/components/FeedbackButton'
-import { isReservedSlug } from '@/lib/slugs'
+import { CANCEL_WINDOW_OPTIONS, salonSettingsUpdate, settingsSlug } from '@shared/salon-settings'
 import { BarChart3 } from 'lucide-react'
 import Logo from '@/components/Logo'
 import LangToggle from '@/components/LangToggle'
@@ -168,7 +168,6 @@ interface Org {
 interface Staff { id: string; name: string; role: string; is_active: boolean; avatar_url?: string | null }
 interface Service { id: string; name: string; price_cents: number; duration_min: number; is_active: boolean }
 
-const CANCEL_WINDOW_OPTIONS = [0, 1, 2, 3, 4, 6, 12, 24, 48]
 
 function Toast({ message, onClose, ms = 2500 }: { message: string; onClose: () => void; ms?: number }) {
   useEffect(() => { const t = setTimeout(onClose, ms); return () => clearTimeout(t) }, [onClose, ms, message])
@@ -267,9 +266,7 @@ function OnboardingChecklist({ hasService, hasStaff, hasCopiedLink, onAddService
   )
 }
 
-function generateSlug(name: string) {
-  return name.toLowerCase().replace(/[^a-z0-9]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').slice(0, 32)
-}
+const generateSlug = settingsSlug
 
 const PLAN_STAFF_LIMIT: Record<string, number> = { starter: 5, pro: Infinity, business: Infinity }
 
@@ -465,21 +462,16 @@ export default function Dashboard() {
   async function handleSaveSettings() {
     if (!org || !settingsName.trim() || !settingsSlug.trim()) return
     setSettingsSaving(true); setSettingsError('')
-    const slug = generateSlug(settingsSlug)
-    if (isReservedSlug(slug)) { setSettingsError(t.settings.urlTaken); setSettingsSaving(false); return }
-    const { error } = await supabase.from('organizations').update({
-      name: settingsName.trim(), slug,
-      phone: settingsPhone.trim() || null,
-      address: settingsAddress.trim() || null,
-      owner_name: settingsOwnerName.trim() || null,
-      owner_avatar_url: settingsOwnerAvatarUrl || null,
-      instagram: settingsInstagram.trim() || null,
-      facebook: settingsFacebook.trim() || null,
-      tiktok: settingsTiktok.trim() || null,
-      work_start: settingsWorkStart,
-      work_end: settingsWorkEnd,
-      ...(settingsCancelWindow !== null ? { cancel_window_hours: settingsCancelWindow } : {}),
-    }).eq('id', org.id)
+    // Same rules as the business app's Settings tab (shared/salon-settings.ts).
+    const r = salonSettingsUpdate({
+      name: settingsName, slug: settingsSlug, phone: settingsPhone, address: settingsAddress,
+      owner_name: settingsOwnerName, owner_avatar_url: settingsOwnerAvatarUrl || null,
+      instagram: settingsInstagram, facebook: settingsFacebook, tiktok: settingsTiktok,
+      work_start: settingsWorkStart, work_end: settingsWorkEnd, cancel_window_hours: settingsCancelWindow,
+    })
+    if (!r.ok) { setSettingsError(t.settings.urlTaken); setSettingsSaving(false); return }
+    const slug = r.update.slug
+    const { error } = await supabase.from('organizations').update(r.update).eq('id', org.id)
     if (error) { setSettingsError(error.message.includes('unique') ? t.settings.urlTaken : error.message); setSettingsSaving(false); return }
     // Propagate new hours to all existing staff working days
     await supabase.from('staff_schedule')
