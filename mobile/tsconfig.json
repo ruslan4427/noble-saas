@@ -9,8 +9,8 @@
       "@shared/*": [
         "../shared/*"
       ],
-      "zod": [
-        "./node_modules/zod"
+      "@core/*": [
+        "../mobile-core/*"
       ]
     }
   },
@@ -18,6 +18,8 @@
     "**/*.ts",
     "**/*.tsx",
     "../shared/**/*.ts",
+    "../mobile-core/**/*.ts",
+    "../mobile-core/**/*.tsx",
     ".expo/types/**/*.ts",
     "expo-env.d.ts"
   ],

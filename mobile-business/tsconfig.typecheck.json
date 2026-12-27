@@ -1,0 +1,24 @@
+{
+  "//": "Typecheck only (npm run typecheck). Files in ../mobile-core and ../shared import packages that live in this app's node_modules; these paths let tsc find them. Not in tsconfig.json, because Expo's Metro also reads tsconfig paths and would resolve 'react' to @types/react.",
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ],
+      "@shared/*": [
+        "../shared/*"
+      ],
+      "@core/*": [
+        "../mobile-core/*"
+      ],
+      "react-native": [
+        "./node_modules/react-native/types_generated/index.d.ts"
+      ],
+      "*": [
+        "./node_modules/@types/*",
+        "./node_modules/*"
+      ]
+    }
+  }
+}

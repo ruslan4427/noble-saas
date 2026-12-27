@@ -1,4 +1,15 @@
-# Spec 007 · Open questions (Ruslan decides; defaults proposed)
+# Spec 007 · Open questions
+
+## Decided by Ruslan (2026-12-27, via the Office)
+- **Spec approved.** Development of spec 007 may go on stage by stage, PR after each.
+- **Name:** "Noble Booking Business"; bundle and package `app.noblelink.business`.
+- **Account deletion:** the salon is switched off at once (booking page gone, Stripe subscription cancelled).
+  After 30 days the salon, its bookings and photos are deleted for good.
+- **Barbers' own logins (roles):** stage 2, after the MVP.
+- Still needs a separate "yes": running SQL; Vercel, Supabase, Twilio and Stripe settings; App Store Connect and
+  Play records and builds; any new paid service.
+
+## Open (defaults proposed)
 
 1. **Store name.**
    - **Default:** "Noble Booking Business"; bundle and package `app.noblelink.business`.
