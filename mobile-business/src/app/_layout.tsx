@@ -1,7 +1,8 @@
-import { Stack, useRouter, useSegments } from 'expo-router'
+import { Stack, useRouter, useSegments, type ErrorBoundaryProps } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import * as Notifications from 'expo-notifications'
 import { useEffect } from 'react'
+import { Pressable, Text, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { SalonProvider } from '@/lib/salon-context'
 import { SessionProvider, useSession } from '@/lib/session'
@@ -63,5 +64,19 @@ export default function Root() {
         </SalonProvider>
       </SessionProvider>
     </SafeAreaProvider>
+  )
+}
+
+// A screen error shows this instead of closing the app.
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, backgroundColor: color.bg, justifyContent: 'center', padding: 24, gap: 12 }}>
+      <Text style={{ fontSize: 20, fontWeight: '600', color: color.ink }}>Something went wrong</Text>
+      <Text style={{ fontSize: 15, color: color.inkSecondary }}>Please try again. If it keeps happening, write to support@noblelink.app.</Text>
+      <Text style={{ fontSize: 12, color: color.inkMuted }} selectable>{error.message}</Text>
+      <Pressable accessibilityRole="button" onPress={retry} style={{ minHeight: 48, borderRadius: 10, backgroundColor: color.ink, alignItems: 'center', justifyContent: 'center' }}>
+        <Text style={{ color: color.onInk, fontWeight: '600', fontSize: 16 }}>Try again</Text>
+      </Pressable>
+    </View>
   )
 }
