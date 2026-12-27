@@ -1,3 +1,3 @@
 {
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)marketing_system' ':(exclude)**/*.md' ':(exclude).github' ':(exclude)mobile'"
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ':(exclude)marketing_system' ':(exclude)**/*.md' ':(exclude).github' ':(exclude)mobile' ':(exclude)mobile-business' ':(exclude)mobile-core'"
 }

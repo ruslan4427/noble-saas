@@ -25,6 +25,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Expo app: its own toolchain (mobile/package.json, tsc in CI job "mobile").
     "mobile/**",
+    "mobile-business/**",
+    "mobile-core/**",
   ]),
 ]);
 
