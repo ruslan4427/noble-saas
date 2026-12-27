@@ -23,6 +23,10 @@ describe('requireOrgOwner', () => {
     expect(r.ok).toBe(false)
     if (!r.ok) expect(r.response.status).toBe(403)
   })
+  it('email not confirmed (sign-up not finished): 403', async () => {
+    st.user = { id: 'u1', email_confirmed_at: null, app_metadata: {} }
+    const r = await requireOrgOwner(req(), 'o1'); expect(!r.ok && r.response.status).toBe(403)
+  })
   it('not signed in 401; not the owner 403', async () => {
     st.user = null; let r = await requireOrgOwner(req(), 'o1'); expect(!r.ok && r.response.status).toBe(401)
     st.user = { id: 'u1', email_confirmed_at: '2026-01-01', app_metadata: {} }; st.org = null

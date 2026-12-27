@@ -3,29 +3,38 @@ import { supabaseAdmin } from '@/lib/supabase-server'
 import { findUserIdByEmail } from '@/lib/auth-users'
 import { allow, clientIp, tooMany } from '@/lib/rate-limit'
 
+// Owner sign-up (web and the business app). The account is created UNCONFIRMED: the email counts as verified only
+// after the 6-digit code from /api/auth/send-otp is accepted by /api/auth/verify-otp. Until then Supabase refuses
+// password sign-in ("Email not confirmed"), so an address the person does not own cannot reach the dashboard.
+// admin.createUser sends no email of its own; our code goes through Resend.
 export async function POST(req: NextRequest) {
   const { email, password, name } = await req.json()
-  if (!email || !password) return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
+  if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
+    return NextResponse.json({ error: 'Missing fields' }, { status: 400 })
+  }
   if (!(await allow([{ scope: 'signup:ip', value: clientIp(req), limit: 10, windowSeconds: 3600 }]))) return tooMany()
 
-  // Check if user already exists
   const existingId = await findUserIdByEmail(email)
-  const existing = existingId ? { id: existingId } : null
-
-  if (existing) {
+  if (existingId) {
     const { data: org } = await supabaseAdmin
-      .from('organizations').select('id').eq('owner_id', existing.id).maybeSingle()
+      .from('organizations').select('id').eq('owner_id', existingId).maybeSingle()
     if (org) return NextResponse.json({ error: 'already_registered' }, { status: 409 })
-    return NextResponse.json({ userId: existing.id })
+    // A sign-up that was never finished (email not confirmed): take the new password and name, so signing in after
+    // the new code works. Safe: the account stays unusable until the code sent to this email is entered.
+    // A confirmed account is left as it is (its owner signs in with their own password after the code).
+    const { data: existing } = await supabaseAdmin.auth.admin.getUserById(existingId)
+    if (existing?.user && !existing.user.email_confirmed_at) {
+      const { error } = await supabaseAdmin.auth.admin.updateUserById(existingId, { password, user_metadata: { full_name: name } })
+      if (error) return NextResponse.json({ error: error.message || 'Signup failed' }, { status: 500 })
+    }
+    return NextResponse.json({ userId: existingId })
   }
 
-  // email_confirm:true prevents Supabase from attempting to send its own email.
-  // Our custom OTP (via Resend) handles actual email verification.
   const { data, error } = await supabaseAdmin.auth.admin.createUser({
     email,
     password,
     user_metadata: { full_name: name },
-    email_confirm: true,
+    email_confirm: false,
   })
 
   if (error || !data.user?.id) {

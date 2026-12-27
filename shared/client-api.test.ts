@@ -26,3 +26,13 @@ describe('SMS consent text', () => {
     expect(page).toContain(`smsConsent: '${SMS_CONSENT_TEXT}'`)
   })
 })
+
+import { isEmailNotConfirmed } from './auth-errors'
+describe('isEmailNotConfirmed', () => {
+  it('matches Supabase\'s unconfirmed-email answer only', () => {
+    expect(isEmailNotConfirmed({ code: 'email_not_confirmed', message: 'Email not confirmed' })).toBe(true)
+    expect(isEmailNotConfirmed({ message: 'Email not confirmed' })).toBe(true)
+    expect(isEmailNotConfirmed({ code: 'invalid_credentials', message: 'Invalid login credentials' })).toBe(false)
+    expect(isEmailNotConfirmed(null)).toBe(false)
+  })
+})
