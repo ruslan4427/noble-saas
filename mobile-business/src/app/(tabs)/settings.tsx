@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ownerAvatarPath } from '@shared/avatars'
 import { billingLine } from '@shared/billing-status'
 import { CANCEL_WINDOW_OPTIONS, salonSettingsUpdate, settingsSlug, type SalonSettingsForm } from '@shared/salon-settings'
 import { loadCancelWindow, saveSalonSettings, updateSalon } from '@/lib/data'
@@ -91,8 +92,8 @@ export default function Settings() {
         )}
 
         <Section title="Manager profile">
-          <AvatarPicker name={f.owner_name || salon.name} url={f.owner_avatar_url} path={`managers/${salon.id}`}
-            onChange={async (url) => { await updateSalon(salon.id, { owner_avatar_url: url }); set({ owner_avatar_url: url }); await reload() }} />
+          <AvatarPicker name={f.owner_name || salon.name} url={f.owner_avatar_url} path={ownerAvatarPath(salon.id)}
+            onChange={async (url) => { await updateSalon(salon.id, { owner_avatar_url: url }); set({ owner_avatar_url: url }) }} />
           <Field id="s-owner" label="Your name" value={f.owner_name} placeholder="John Smith" maxLength={60} onChangeText={(v) => set({ owner_name: v })} />
         </Section>
 

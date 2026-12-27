@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native'
+import { staffAvatarPath } from '@shared/avatars'
 import { ApiError } from '@core/http'
 import { api } from '@/lib/api'
 import { removeStaff, updateStaff } from '@/lib/data'
@@ -46,7 +47,7 @@ export default function Staff() {
         {form ? (
           <Card style={{ gap: space(3) }}>
             {form.id && (
-              <AvatarPicker name={form.name} url={staff.find((x) => x.id === form.id)?.avatar_url} path={`staff/${form.id}`}
+              <AvatarPicker name={form.name} url={staff.find((x) => x.id === form.id)?.avatar_url} path={staffAvatarPath(form.id!)}
                 onChange={async (url) => { await updateStaff(salon.id, form.id!, { avatar_url: url }); await reload() }} />
             )}
             <Field id="b-name" label="Name" placeholder="Marco" value={form.name} onChangeText={(v) => setForm({ ...form, name: v })} autoCapitalize="words" maxLength={60} />

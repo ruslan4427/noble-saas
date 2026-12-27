@@ -17,6 +17,7 @@ import CalendarBlocks from '@/components/CalendarBlocks'
 import TimePicker from '@/components/TimePicker'
 import { TAB_LIST, tab as tabClass, SEG_TRACK, seg, CHIP, BTN_PRIMARY, BTN_SECONDARY, BTN_MD, BTN_SM } from '@/components/ui'
 import FeedbackButton from '@/components/FeedbackButton'
+import { AVATAR_BUCKET, avatarPublicUrl, ownerAvatarPath, staffAvatarPath } from '@shared/avatars'
 import { CANCEL_WINDOW_OPTIONS, salonSettingsUpdate, settingsSlug } from '@shared/salon-settings'
 import { BarChart3 } from 'lucide-react'
 import Logo from '@/components/Logo'
@@ -204,8 +205,8 @@ function AvatarUpload({ currentUrl, name, onUploaded, path }: {
     setUploading(true)
     const ext = file.name.split('.').pop()
     const filePath = `${path}.${ext}`
-    const { error } = await supabase.storage.from('avatars').upload(filePath, file, { upsert: true })
-    if (!error) onUploaded(`${SUPABASE_URL}/storage/v1/object/public/avatars/${filePath}?t=${Date.now()}`)
+    const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(filePath, file, { upsert: true })
+    if (!error) onUploaded(avatarPublicUrl(SUPABASE_URL, filePath))
     setUploading(false)
   }
 
@@ -657,7 +658,7 @@ export default function Dashboard() {
                 {editingStaff && (
                   <div className="bg-surface border border-border rounded-card p-4 space-y-4">
                     <h3 className="text-sm font-semibold text-accent-ink">{t.staff.editMember}</h3>
-                    <AvatarUpload currentUrl={editStaffAvatarUrl} name={editStaffName} path={`staff/${editingStaff.id}`} onUploaded={url => setEditStaffAvatarUrl(url)} />
+                    <AvatarUpload currentUrl={editStaffAvatarUrl} name={editStaffName} path={staffAvatarPath(editingStaff.id)} onUploaded={url => setEditStaffAvatarUrl(url)} />
                     <input value={editStaffName} onChange={e => setEditStaffName(e.target.value)} className={inputCls} placeholder={t.staff.namePh} />
                     <input value={editStaffRole} onChange={e => setEditStaffRole(e.target.value)} className={inputCls} placeholder={t.staff.rolePh} />
                     <div className="flex gap-2">
@@ -815,7 +816,7 @@ export default function Dashboard() {
             {/* Manager profile */}
             <div className="bg-surface border border-border rounded-card p-6 space-y-4">
               <h3 className="text-sm font-semibold text-ink-secondary uppercase tracking-wide">{t.settings.managerProfile}</h3>
-              <AvatarUpload currentUrl={settingsOwnerAvatarUrl} name={settingsOwnerName} path={`managers/${org?.id}`} onUploaded={url => setSettingsOwnerAvatarUrl(url)} />
+              <AvatarUpload currentUrl={settingsOwnerAvatarUrl} name={settingsOwnerName} path={ownerAvatarPath(org?.id ?? '')} onUploaded={url => setSettingsOwnerAvatarUrl(url)} />
               <div>
                 <label className="text-sm text-ink-secondary mb-1 block">{t.settings.yourName}</label>
                 <input value={settingsOwnerName} onChange={e => setSettingsOwnerName(e.target.value)} className={inputCls} placeholder="John Smith" />

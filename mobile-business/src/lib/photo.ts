@@ -3,6 +3,7 @@
 // (public bucket "avatars", same paths), so the salon page shows them the same way.
 import * as ImageManipulator from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
+import { AVATAR_BUCKET, avatarPublicUrl } from '@shared/avatars'
 import { SUPABASE_URL } from '@/lib/config'
 import { supabase } from '@/lib/supabase'
 
@@ -26,9 +27,9 @@ export async function pickAndUpload(source: 'camera' | 'library', path: string):
     const small = await ImageManipulator.manipulateAsync(uri, [{ resize: { width: 512 } }], { compress: 0.82, format: ImageManipulator.SaveFormat.JPEG })
     const body = await (await fetch(small.uri)).arrayBuffer()
     const file = `${path}.jpg`
-    const { error } = await supabase.storage.from('avatars').upload(file, body, { contentType: 'image/jpeg', upsert: true })
+    const { error } = await supabase.storage.from(AVATAR_BUCKET).upload(file, body, { contentType: 'image/jpeg', upsert: true })
     if (error) return { ok: false, reason: 'failed' }
-    return { ok: true, url: `${SUPABASE_URL}/storage/v1/object/public/avatars/${file}?t=${Date.now()}` }
+    return { ok: true, url: avatarPublicUrl(SUPABASE_URL, file) }
   } catch {
     return { ok: false, reason: 'failed' }
   }
