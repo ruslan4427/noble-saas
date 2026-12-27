@@ -41,6 +41,22 @@
           "imageWidth": 120,
           "backgroundColor": "#f4f5f6"
         }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Noble uses your photos so you can add a picture of yourself or your barbers to your booking page.",
+          "cameraPermission": "Noble uses the camera so you can take a photo of yourself or your barbers for your booking page.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "Noble saves your booking QR code to Photos so you can print it or show it at the counter.",
+          "photosPermission": "Noble saves your booking QR code to Photos.",
+          "isAccessMediaLocationEnabled": false
+        }
       ]
     ],
     "experiments": {

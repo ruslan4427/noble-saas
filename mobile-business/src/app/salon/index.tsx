@@ -7,6 +7,7 @@ import { updateSalon } from '@/lib/data'
 import { useSalon } from '@/lib/salon-context'
 import { color, font, space } from '@/lib/theme'
 import { Button, Card, Field, Label, Notice } from '@/lib/ui'
+import { AvatarPicker } from '@/components/avatar'
 import { NavRow } from '@/components/rows'
 
 // Salon: what still needs doing, the booking link, details, and the way to services, barbers, hours, time off.
@@ -44,6 +45,7 @@ export default function SalonHub() {
           <Label>Booking link</Label>
           <Text style={[font.body, { color: color.ink }]} selectable>{link.replace(/^https?:\/\//, '')}</Text>
           <Button title="Share link" tone="secondary" onPress={() => Share.share({ message: link, url: link })} />
+          <Button title="Show QR code" tone="secondary" onPress={() => router.push('/qr')} />
         </Card>
         <NavRow title="Services" detail={services.length ? services.map((s) => s.name).join(', ') : 'Add your first service'} done={services.length > 0} onPress={() => router.push('/salon/services')} />
         <NavRow title="Barbers and hours" detail={staff.length ? staff.map((s) => s.name).join(', ') : 'Add your first barber'} done={staff.length > 0} onPress={() => router.push('/salon/barbers')} />
@@ -53,6 +55,8 @@ export default function SalonHub() {
           <Card style={{ gap: space(2) }}>
             <Label>Details</Label>
             <Text style={[font.h2, { color: color.ink }]}>{salon.name}</Text>
+            <AvatarPicker name={salon.owner_name || salon.name} url={salon.owner_avatar_url} path={`managers/${salon.id}`}
+              onChange={async (url) => { await updateSalon(salon.id, { owner_avatar_url: url }); await reload() }} />
             <Text style={[font.body, { color: color.inkSecondary }]}>{[salon.phone, salon.address].filter(Boolean).join(' · ') || 'No phone or address yet'}</Text>
             <Text style={[font.small, { color: color.inkMuted }]}>{TIMEZONES.find((t) => t.id === salon.timezone)?.label ?? salon.timezone}</Text>
             <Button title="Edit details" tone="secondary" onPress={() => { setEdit(true); setSaved(false) }} />

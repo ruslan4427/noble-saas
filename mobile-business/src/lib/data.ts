@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase'
 
 export interface OwnSalon {
   id: string; name: string; slug: string; timezone: string | null; sub_status: string | null; trial_ends_at: string | null
-  phone: string | null; address: string | null; owner_name: string | null; business_category: string | null; work_start: string | null; work_end: string | null
+  phone: string | null; address: string | null; owner_name: string | null; owner_avatar_url: string | null; business_category: string | null; work_start: string | null; work_end: string | null
 }
 export interface Staff { id: string; name: string; role: string | null; avatar_url?: string | null }
 export interface Service { id: string; name: string; price_cents: number; duration_min: number }
@@ -16,7 +16,7 @@ export interface Booking {
   service_name: string; price_cents: number | null; date: string; time_slot: string; duration_min: number | null; status: string
 }
 
-const SALON_COLS = 'id, name, slug, timezone, sub_status, trial_ends_at, phone, address, owner_name, business_category, work_start, work_end'
+const SALON_COLS = 'id, name, slug, timezone, sub_status, trial_ends_at, phone, address, owner_name, owner_avatar_url, business_category, work_start, work_end'
 const BOOKING_COLS = 'id, master_id, client_name, client_phone, client_email, service_name, price_cents, date, time_slot, duration_min, status'
 
 export async function loadOwnSalon(userId: string): Promise<OwnSalon | null> {
@@ -115,7 +115,7 @@ export async function createSalon(userId: string, s: { name: string; slug: strin
   return id
 }
 
-export async function updateSalon(orgId: string, f: Partial<Pick<OwnSalon, 'name' | 'slug' | 'phone' | 'address' | 'owner_name' | 'timezone'>>) {
+export async function updateSalon(orgId: string, f: Partial<Pick<OwnSalon, 'name' | 'slug' | 'phone' | 'address' | 'owner_name' | 'owner_avatar_url' | 'timezone'>>) {
   const { error } = await supabase.from('organizations').update(f).eq('id', orgId)
   if (error) throw new Error(/unique|duplicate/i.test(error.message) ? 'This link is taken. Please choose another one.' : 'Could not save. Please try again.')
 }
@@ -132,7 +132,7 @@ export async function removeService(orgId: string, id: string) {
   const { error } = await supabase.from('services').update({ is_active: false }).eq('id', id).eq('org_id', orgId)
   if (error) throw new Error('Could not remove. Please try again.')
 }
-export async function updateStaff(orgId: string, id: string, f: { name: string; role: string }) {
+export async function updateStaff(orgId: string, id: string, f: { name?: string; role?: string; avatar_url?: string | null }) {
   const { error } = await supabase.from('staff').update(f).eq('id', id).eq('org_id', orgId)
   if (error) throw new Error('Could not save. Please try again.')
 }
