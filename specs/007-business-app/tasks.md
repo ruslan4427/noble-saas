@@ -18,8 +18,9 @@
 - [x] live updates (realtime on bookings by org + foreground + 45 s poll)
 
 ## 2c · Salon setup (1.5–2 weeks)
-- [ ] onboarding: name + slug (reserved names), category, timezone, address, phone, AI consultant terms
-- [ ] hours, services, barbers (photo from the camera)
+- [x] onboarding: name + slug (reserved names), category, timezone, owner name, hours, AI consultant terms; phone and address in Salon details
+- [x] hours (per barber, breaks), services, barbers (name, role; plan limit via /api/staff)
+- [ ] barber photo from the camera
 - [ ] logo and photos from the camera or the library (resize, JPEG)
 - [ ] booking link: copy, share sheet; QR full screen, save to Photos
 

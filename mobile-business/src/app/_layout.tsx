@@ -36,6 +36,11 @@ function Gate() {
       <Stack.Screen name="index" options={{ title: 'Noble' }} />
       <Stack.Screen name="account" options={{ title: 'Account' }} />
       <Stack.Screen name="time-off" options={{ title: 'Time off' }} />
+      <Stack.Screen name="setup" options={{ title: 'Create your salon' }} />
+      <Stack.Screen name="salon/index" options={{ title: 'Salon' }} />
+      <Stack.Screen name="salon/services" options={{ title: 'Services' }} />
+      <Stack.Screen name="salon/barbers" options={{ title: 'Barbers' }} />
+      <Stack.Screen name="salon/hours" options={{ title: 'Hours' }} />
       <Stack.Screen name="booking/[id]" options={{ title: 'Booking' }} />
       <Stack.Screen name="booking/new" options={{ title: 'New booking', presentation: 'modal' }} />
       <Stack.Screen name="booking/move" options={{ title: 'Move booking', presentation: 'modal' }} />

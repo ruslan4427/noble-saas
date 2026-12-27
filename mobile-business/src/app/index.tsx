@@ -1,11 +1,10 @@
 import { Link, Stack, useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
-import { Linking, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
+import { Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import { amPm, longDate, nextDays, price, shortDate, todayIn } from '@/lib/format'
 import { color, font, radius, space, TOUCH } from '@/lib/theme'
 import { Button, Card, Label, Notice } from '@/lib/ui'
 import { Chips, DayStrip, StatusChip } from '@/components/pickers'
-import { API_BASE } from '@/lib/config'
 import { loadBookings, useBookingsLive, type Booking } from '@/lib/data'
 import { useSalon } from '@/lib/salon-context'
 
@@ -38,9 +37,9 @@ export default function Today() {
 
   const header = <Stack.Screen options={{ title: salon?.name ?? 'Noble', headerRight: () => (
     <View style={{ flexDirection: 'row', gap: space(4) }}>
-    <Link href="/time-off" asChild>
-      <Pressable accessibilityRole="button" accessibilityLabel="Time off" hitSlop={8} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
-        <Text style={[font.body, { color: color.ink, fontWeight: '600' }]}>Time off</Text>
+    <Link href="/salon" asChild>
+      <Pressable accessibilityRole="button" accessibilityLabel="Salon settings" hitSlop={8} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
+        <Text style={[font.body, { color: color.ink, fontWeight: '600' }]}>Salon</Text>
       </Pressable>
     </Link>
     <Link href="/account" asChild>
@@ -57,9 +56,9 @@ export default function Today() {
         {header}
         <Card style={{ gap: space(3) }}>
           <Text style={[font.h2, { color: color.ink }]}>Set up your salon</Text>
-          <Text style={[font.body, { color: color.inkSecondary }]}>Salon setup in the app is coming next. For now, you can create it on noblelink.app with the same account.</Text>
-          <Button title="Open noblelink.app" tone="secondary" onPress={() => Linking.openURL(`${API_BASE}/onboarding`)} />
-          <Button title="I have created it" tone="quiet" onPress={() => reloadSalon()} />
+          <Text style={[font.body, { color: color.inkSecondary }]}>Name, link and hours take two minutes. Then add your services and barbers.</Text>
+          <Button title="Create your salon" onPress={() => router.push('/setup')} />
+          <Button title="I created it on the web" tone="quiet" onPress={() => reloadSalon()} />
         </Card>
       </ScrollView>
     )
