@@ -18,7 +18,7 @@ noble-saas (public repo)
   - Booking goes through the existing `POST /api/bookings`, plus `client_account_id` when it is signed.
   - `POST /devices`, `DELETE /devices/:token`: push tokens.
   - `GET|POST|DELETE /favorites`, `GET|POST|DELETE /looks`.
-- **Auth.** Supabase phone OTP with Twilio as the SMS provider (a Supabase setting that Ruslan makes). +1 numbers
+- **Auth.** Supabase phone OTP with Twilio Verify as the provider (a Supabase setting that Ruslan makes). +1 numbers
   only. Rate limits through `rate_limit_hit`. After the first verify, the server creates `client_accounts` and sets
   `app_metadata.role`.
 - **Notifications.** `src/lib/notify-client.ts` picks the channel for each client message:

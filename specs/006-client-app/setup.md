@@ -11,24 +11,24 @@ Step 2 expected result:
 - 0 policies;
 - bucket `client-looks` private.
 
-## 2. Twilio: may our sender send one-time codes?
-1. Twilio Console → Messaging → Regulatory Compliance → A2P 10DLC → our Campaign. Look at **Use case** and
-   **Sample messages**.
-2. If the use case covers only appointment notifications, OTP needs either:
-   - an update to the campaign (add the "2FA / account notification" use case and a sample like `Your Noble code is
-     123456`), or
-   - a second campaign on the same brand.
-
-   Carrier review can take days. Small fee (verify in the console).
-3. **No Twilio Verify** (decision in open-questions.md: plain SMS ≈ $0.012 per code vs Verify ≈ $0.058).
+## 2. Twilio Verify (codes for sign-in)
+No change to our A2P 10DLC campaign: it is Sole Proprietor (one campaign, no OTP), and changing it would stop
+appointment SMS during the review. Verify sends from Twilio's own registered senders.
+1. Twilio Console → Verify → Services → **Create new**: name **Noble**, code length **6**, channel **SMS only**
+   (turn off voice, email, WhatsApp). Save the **Service SID** (starts with `VA`). It goes into Supabase in step 3,
+   not into the repo.
+2. Twilio Console → Verify → **Geo permissions**: allow **United States** and **Canada** only.
+3. Verify → Service "Noble" → **Fraud Guard**: on (standard protection).
+4. Cost: ≈ $0.05 per successful verification plus the SMS channel fee (verify on twilio.com/verify/pricing).
+   Failed or abandoned attempts pay only the SMS fee.
 
 ## 3. Supabase Auth: phone sign-in
 Supabase Dashboard → Authentication.
 
 **Sign In / Providers → Phone: enable.**
-- SMS provider: **Twilio**: Account SID, Auth Token, Message Service SID (the existing Noble messaging service).
-- Message: `Your Noble code is {{ .Code }}`.
-- OTP expiry: 300 s. OTP length: 6.
+- SMS provider: **Twilio Verify**: Account SID, Auth Token, Verify Service SID (from step 2). Ruslan types them in.
+- The code and its message come from Twilio Verify (6 digits, Verify's default expiry); Supabase's message template
+  is not used with this provider.
 
 **Rate limits:** SMS messages per hour; set a project-wide cap (for example 100 per hour at launch).
 
