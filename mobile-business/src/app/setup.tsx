@@ -6,6 +6,7 @@ import { CATEGORIES, defaultTimezone, slugError, slugify, TIMEZONES } from '@sha
 import { api } from '@/lib/api'
 import { API_BASE } from '@/lib/config'
 import { createSalon } from '@/lib/data'
+import { bookingLinkText } from '@/lib/salon'
 import { useSalon } from '@/lib/salon-context'
 import { useSession } from '@/lib/session'
 import { color, font, space } from '@/lib/theme'
@@ -42,7 +43,7 @@ export default function Setup() {
       // spec 003 A2: the consultant is on for new salons; the terms were accepted on this screen (best effort, as the web)
       await api.aiOwner({ org_id: orgId, enabled: true, accept_terms_version: AI_OWNER_TERMS_VERSION }).catch(() => {})
       await reload()
-      router.replace('/salon')
+      router.replace('/')
     } catch (e) { setErr((e as Error).message); setBusy(false) }
   }
 
@@ -53,7 +54,7 @@ export default function Setup() {
         <Field id="slug" label="Your booking link" value={link} autoCapitalize="none" autoCorrect={false} maxLength={32}
           onChangeText={(v) => { setSlugTouched(true); setSlug(v.toLowerCase().replace(/[^a-z0-9-]/g, '')) }}
           error={link && linkErr ? linkErr : undefined} />
-        {!!link && !linkErr && <Text style={[font.small, { color: color.inkMuted, marginTop: -space(2) }]}>{API_BASE.replace(/^https?:\/\//, '')}/{link}</Text>}
+        {!!link && !linkErr && <Text style={[font.small, { color: color.inkMuted, marginTop: -space(2) }]}>{bookingLinkText(link)}</Text>}
         <Label>Category</Label>
         <Chips items={CATEGORIES.map((c) => ({ id: c, label: c }))} value={category} onChange={setCategory} />
         <Label>Time zone</Label>

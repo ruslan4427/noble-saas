@@ -10,8 +10,9 @@ import { Button, Card, Field, Notice } from '@/lib/ui'
 import { AvatarPicker } from '@/components/avatar'
 import { NavRow } from '@/components/rows'
 
-// Barbers: add (plan limit checked on the server, default hours from the salon), rename, remove; tap for hours.
-export default function Barbers() {
+// Staff tab: barbers (add with the plan limit checked on the server, rename, remove, photo), each barber's hours,
+// and time off for the whole salon.
+export default function Staff() {
   const router = useRouter()
   const { salon, staff, reload } = useSalon()
   const [form, setForm] = useState<{ id?: string; name: string; role: string } | null>(null)
@@ -41,6 +42,7 @@ export default function Barbers() {
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: space(4), gap: space(3), paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
         {!!err && <Notice tone="danger" text={err} />}
+        <NavRow title="Time off" detail="Breaks, days off, vacations" onPress={() => router.push('/time-off')} />
         {form ? (
           <Card style={{ gap: space(3) }}>
             {form.id && (

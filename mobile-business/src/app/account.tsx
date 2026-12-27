@@ -6,6 +6,7 @@ import { color, font, space } from '@/lib/theme'
 import { Button, Card, Label, Notice } from '@/lib/ui'
 import { api } from '@/lib/api'
 import { API_BASE } from '@/lib/config'
+import { bookingLink, bookingLinkText } from '@/lib/salon'
 import { enablePush, forgetPush, pushIsOn } from '@/lib/push'
 import { useSalon } from '@/lib/salon-context'
 import { useSession } from '@/lib/session'
@@ -29,13 +30,13 @@ export default function Account() {
     })()
   }, []))
 
-  const link = salon ? `${API_BASE}/${salon.slug}` : ''
+  const link = salon ? bookingLink(salon.slug) : ''
   return (
     <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4) }}>
       {salon && (
         <Card style={{ gap: space(2) }}>
           <Label>Booking link</Label>
-          <Text style={[font.body, { color: color.ink }]} selectable>{link.replace(/^https?:\/\//, '')}</Text>
+          <Text style={[font.body, { color: color.ink }]} selectable>{salon ? bookingLinkText(salon.slug) : ''}</Text>
           <Button title="Share link" tone="secondary" onPress={() => Share.share({ message: link, url: link })} />
         </Card>
       )}

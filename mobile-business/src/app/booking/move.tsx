@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
 import { ScrollView, Switch, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ApiError } from '@core/http'
 import { api } from '@/lib/api'
 import { loadBooking, type Booking } from '@/lib/data'
@@ -14,6 +15,7 @@ import { Chips, DayStrip, SlotGrid } from '@/components/pickers'
 export default function MoveBooking() {
   const { id } = useLocalSearchParams<{ id: string }>()
   const router = useRouter()
+  const insets = useSafeAreaInsets()
   const { salon, staff, tz } = useSalon()
   const today = todayIn(tz)
   const days = useMemo(() => nextDays(30, today), [today])
@@ -46,7 +48,7 @@ export default function MoveBooking() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(10) }}>
+    <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(8) + insets.bottom }}>
       <Text style={[font.body, { color: color.inkSecondary }]}>{b.client_name} · {b.service_name} · now {longDate(b.date)} at {amPm(String(b.time_slot).slice(0, 5))}</Text>
       {staff.length > 1 && <>
         <Label>Barber</Label>
