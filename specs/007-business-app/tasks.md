@@ -27,8 +27,8 @@
 
 ## 2d · Clients, AI, billing, deletion (1 week)
 - [x] `GET /api/owner/clients`; list with search; client → their bookings
-- [ ] AI consultant settings; "Our work" from the camera
-- [ ] subscription status; US-storefront billing link behind the switch; neutral text elsewhere
+- [x] AI consultant settings; "Our work" from the camera
+- [x] subscription status; billing link behind the OWNER_BILLING_LINK switch; neutral text otherwise
 - [ ] account deletion flow (per open-questions.md §5); `/account/delete` owner section; Privacy / Terms update
 
 ## 2e · Stores (1–1.5 weeks)
