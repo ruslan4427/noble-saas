@@ -1,6 +1,12 @@
 # Spec 006 · Noble client app ("My salons")
 
-Status: **approved by Ruslan 2026-12-26** (via the Office). Expo/React Native; push replaces SMS and SMS is the fallback;
+Status: **PARKED 2026-12-27** (Ruslan, via the Office). Stage 1 is built (#62–#66) and build 0.1.0 (1) is in
+TestFlight (App Store Connect "Noble Booking", `app.noblelink.client`, internal group). No new work on it.
+`CLIENT_APP_ENABLED` stays on in Production. Why: clients do not need an app. They find the salon on Instagram or
+Google Maps and book through the link; the app is only for the few who book often. Owners and barbers do need an
+app: see spec 007 (`specs/007-business-app/`).
+
+Earlier status: **approved by Ruslan 2026-12-26** (via the Office). Expo/React Native; push replaces SMS and SMS is the fallback;
 the same Apple Developer account as Lexora. Other defaults: open-questions.md. Class L.
 
 ## Problem

@@ -1,4 +1,7 @@
-# Spec 006 · Tasks (stage 1). Nothing starts before the spec is approved.
+# Spec 006 · Tasks (stage 1)
+
+**PARKED 2026-12-27.** Stage 1 built, build 0.1.0 (1) in TestFlight (internal). Open items below stay open
+until the app is picked up again; the focus moved to spec 007 (business app).
 
 ## 1a · API and data
 - [ ] `shared/`: booking and salon types, zod schemas for `/api/client/*`, `salonNow`/`toAmPm` moved here (web re-exports; frozen SalonClient functions untouched)
