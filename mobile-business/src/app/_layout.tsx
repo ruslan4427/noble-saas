@@ -5,7 +5,7 @@ import { useEffect } from 'react'
 import { Pressable, Text, View } from 'react-native'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { SalonProvider } from '@/lib/salon-context'
-import { HeaderCancel } from '@/components/actions'
+import { HeaderClose } from '@/components/actions'
 import { SessionProvider, useSession } from '@/lib/session'
 import { color } from '@/lib/theme'
 
@@ -37,17 +37,17 @@ function Gate() {
     <Stack screenOptions={{ headerTintColor: color.ink, headerStyle: { backgroundColor: color.bg }, headerShadowVisible: false, contentStyle: { backgroundColor: color.bg }, headerBackButtonDisplayMode: 'minimal' }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
       <Stack.Screen name="account" options={{ title: 'Account' }} />
-      <Stack.Screen name="delete-account" options={{ title: 'Delete account', presentation: 'modal', headerLeft: () => <HeaderCancel /> }} />
+      <Stack.Screen name="delete-account" options={{ title: 'Delete account', presentation: 'modal', headerLeft: () => <HeaderClose /> }} />
       <Stack.Screen name="time-off" options={{ title: 'Time off' }} />
       <Stack.Screen name="clients/index" options={{ title: 'Clients' }} />
       <Stack.Screen name="clients/[key]" options={{ title: 'Client' }} />
-      <Stack.Screen name="qr" options={{ title: 'QR code', presentation: 'modal', headerLeft: () => <HeaderCancel label="Close" /> }} />
+      <Stack.Screen name="qr" options={{ title: 'QR code', presentation: 'modal', headerLeft: () => <HeaderClose /> }} />
       <Stack.Screen name="setup" options={{ title: 'Create your salon' }} />
       <Stack.Screen name="salon/hours" options={{ title: 'Hours' }} />
       <Stack.Screen name="salon/ai" options={{ title: 'AI consultant' }} />
       <Stack.Screen name="booking/[id]" options={{ title: 'Booking' }} />
-      <Stack.Screen name="booking/new" options={{ title: 'New booking', presentation: 'modal', headerLeft: () => <HeaderCancel /> }} />
-      <Stack.Screen name="booking/move" options={{ title: 'Move booking', presentation: 'modal', headerLeft: () => <HeaderCancel /> }} />
+      <Stack.Screen name="booking/new" options={{ title: 'New booking', presentation: 'modal', headerLeft: () => <HeaderClose /> }} />
+      <Stack.Screen name="booking/move" options={{ title: 'Move booking', presentation: 'modal', headerLeft: () => <HeaderClose /> }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
     </Stack>
   )

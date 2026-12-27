@@ -10,6 +10,8 @@ export const color = {
   inkSecondary: '#4b5058',
   inkMuted: '#5f656e',
   onInk: '#ffffff',
+  inkSoft: '#e8e9eb', // --nb-salon-accent-soft: done steps, quiet selected fills
+  surfaceHover: '#f9fafa', // --nb-surface-hover
   signal: '#c8f04a',
   signalSoft: '#eef7d2',
   olive: '#4b6200',
@@ -27,7 +29,8 @@ export const color = {
 /** Barber marks (dots, bars), the web's --nb-staff-1…6, always next to the barber's name. */
 export const STAFF_COLORS = ['#a8862f', '#2f7f73', '#b5532f', '#7d4a78', '#4a6a8f', '#6b7a2f'] as const
 
-export const radius = { control: 10, card: 16, pill: 999 } as const
+/** Web radii (globals.css): check 6, slot 8, control 10, card 12. */
+export const radius = { check: 6, slot: 8, control: 10, card: 12, pill: 999 } as const
 export const space = (n: number) => n * 4
 /** Touch targets: 48 pt minimum (Noble rule; Apple asks 44). */
 export const TOUCH = 48

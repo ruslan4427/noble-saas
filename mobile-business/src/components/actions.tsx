@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router'
+import { CloseIcon } from '@/components/icons'
 import { Pressable, Text, View } from 'react-native'
 import { color, font, radius, space, TOUCH } from '@/lib/theme'
 
@@ -24,14 +25,14 @@ export function FloatingNewBooking(p: { date?: string; staff?: string }) {
   )
 }
 
-/** "Cancel" in the header of a modal screen (iOS asks for an explicit way out; Android gets it too). */
-export function HeaderCancel({ label = 'Cancel' }: { label?: string }) {
+/** X in the header of a modal screen (iOS asks for an explicit way out; Android gets it too). 44 pt target. */
+export function HeaderClose() {
   const router = useRouter()
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label} hitSlop={8}
+    <Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={8}
       onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))}
-      style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}>
-      <Text style={[font.body, { color: color.ink }]}>{label}</Text>
+      style={({ pressed }) => [{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -10, borderRadius: 22 }, pressed && { backgroundColor: color.surfaceMuted }]}>
+      <CloseIcon color={color.ink} size={24} />
     </Pressable>
   )
 }

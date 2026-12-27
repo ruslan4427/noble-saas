@@ -2,10 +2,11 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { longDate, nextDays, shortDate, todayIn } from '@/lib/format'
-import { color, font, space, layout } from '@/lib/theme'
+import { color, font, space, layout, STAFF_COLORS } from '@/lib/theme'
 import { Button, Label, Notice } from '@/lib/ui'
 import { FloatingNewBooking, LoadError, SalonLoading } from '@/components/actions'
-import { Chips, DayStrip } from '@/components/pickers'
+import { DateStrip } from '@/components/booking-flow'
+import { Segmented, StaffLegend } from '@/components/web-list'
 import { BookingRow as Row } from '@/components/booking-row'
 import { loadBookings, useBookingsLive, type Booking } from '@/lib/data'
 import { useSalon } from '@/lib/salon-context'
@@ -44,9 +45,9 @@ export default function Calendar() {
       <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.section, paddingBottom: space(28) }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}>
         {!!err && <LoadError text={err} onRetry={() => { setErr(''); void load() }} />}
-        <DayStrip days={days} value={day} onChange={setDay} today={today} />
-        <Chips items={[{ id: 'day', label: 'Day' }, { id: 'week', label: 'Week' }]} value={view} onChange={setView} />
-        {staff.length > 1 && <Chips items={[{ id: 'all', label: 'All' }, ...staff.map((s) => ({ id: s.id, label: s.name }))]} value={barber} onChange={setBarber} />}
+        <Segmented items={[{ id: 'week', label: 'Week' }, { id: 'day', label: 'Day' }]} value={view} onChange={setView} />
+        <View style={{ marginBottom: -layout.section }}><DateStrip days={days} value={day} onChange={setDay} today={today} /></View>
+        {staff.length > 1 && <StaffLegend staff={staff} value={barber} onChange={setBarber} colors={STAFF_COLORS} />}
         {(view === 'day' ? [day] : nextDays(7, day)).map((d) => {
           const rows = shown.filter((b) => b.date === d)
           return (

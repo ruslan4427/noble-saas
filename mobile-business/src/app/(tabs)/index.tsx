@@ -47,9 +47,9 @@ export default function Overview() {
   const when = (d: string) => (d === tomorrow ? 'Tomorrow' : shortDate(d).replace(/,.*$/, ''))
 
   const steps = [
-    { id: 'service', done: services.length > 0, label: 'Add your first service', sub: 'For example Haircut · 30 min · $25', cta: 'Add service', go: () => router.push('/services') },
-    { id: 'staff', done: staff.length > 0, label: 'Add a barber', sub: 'Clients choose who they book with', cta: 'Add barber', go: () => router.push('/staff') },
-    { id: 'link', done: shared, label: 'Share your booking link', sub: 'Instagram bio, Google profile, a message', cta: 'Share', go: () => void shareLink() },
+    { id: 'service', done: services.length > 0, label: 'Add your first service', sub: 'e.g. Haircut · 30 min · $25', cta: 'Add service', go: () => router.push('/services') },
+    { id: 'staff', done: staff.length > 0, label: 'Add a staff member', sub: 'Let clients choose their barber', cta: 'Add staff', go: () => router.push('/staff') },
+    { id: 'link', done: shared, label: 'Share your booking link', sub: 'Share it with your clients', cta: 'Share link', go: () => void shareLink() },
   ]
   const doneCount = steps.filter((s) => s.done).length
   const billing = billingLine(salon.sub_status, salon.trial_ends_at)
@@ -74,7 +74,10 @@ export default function Overview() {
         {doneCount < steps.length && (
           <Card style={{ gap: space(3) }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
-              <Text style={[font.h2, { color: color.ink }]}>Get started</Text>
+              <View>
+                <Text style={[font.h2, { color: color.ink }]}>Get started</Text>
+                <Text style={[font.small, { color: color.inkMuted }]}>{doneCount} of {steps.length} steps completed</Text>
+              </View>
               <Text style={[font.small, font.num, { color: color.olive, fontWeight: '600' }]}>{Math.round((doneCount / steps.length) * 100)}%</Text>
             </View>
             <View style={{ height: 6, borderRadius: 3, backgroundColor: color.surfaceMuted, overflow: 'hidden' }}>
