@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import LangToggle, { type Lang } from '@/components/LangToggle'
 import Logo from '@/components/Logo'
+import { isEmailNotConfirmed } from '@shared/auth-errors'
 
 const T = {
   en: {
@@ -14,6 +15,7 @@ const T = {
     forgot: 'Forgot password?',
     submit: 'Sign in →', loading: 'Signing in...',
     noAccount: 'No account?', trial: 'Start free trial',
+    unconfirmed: 'This email is not confirmed yet. Finish signing up: start the free trial again with the same email and we will send a new code.',
   },
   es: {
     sub: 'Inicia sesión en tu cuenta',
@@ -21,6 +23,7 @@ const T = {
     forgot: '¿Olvidaste tu contraseña?',
     submit: 'Iniciar sesión →', loading: 'Iniciando sesión...',
     noAccount: '¿Sin cuenta?', trial: 'Prueba gratis',
+    unconfirmed: 'Este correo aún no está confirmado. Termina el registro: empieza la prueba gratis otra vez con el mismo correo y te enviaremos un código nuevo.',
   },
 }
 
@@ -59,7 +62,7 @@ function LoginForm({ lang }: { lang: Lang }) {
     e.preventDefault()
     setLoading(true); setError('')
     const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-    if (error) { setError(error.message); setLoading(false); return }
+    if (error) { setError(isEmailNotConfirmed(error) ? t.unconfirmed : error.message); setLoading(false); return }
     if (!data.user?.email_confirmed_at) { router.push('/verify-email'); return }
     const { data: orgData } = await supabase.from('organizations').select('id').eq('owner_id', data.user.id).maybeSingle()
     router.push(orgData ? '/dashboard' : '/onboarding')
