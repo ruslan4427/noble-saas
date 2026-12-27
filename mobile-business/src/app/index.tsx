@@ -37,14 +37,14 @@ export default function Today() {
 
   const header = <Stack.Screen options={{ title: salon?.name ?? 'Noble', headerRight: () => (
     <View style={{ flexDirection: 'row', gap: space(4) }}>
+    <Link href="/clients" asChild>
+      <Pressable accessibilityRole="button" accessibilityLabel="Clients" hitSlop={8} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
+        <Text style={[font.body, { color: color.ink, fontWeight: '600' }]}>Clients</Text>
+      </Pressable>
+    </Link>
     <Link href="/salon" asChild>
       <Pressable accessibilityRole="button" accessibilityLabel="Salon settings" hitSlop={8} style={{ minHeight: TOUCH, justifyContent: 'center' }}>
         <Text style={[font.body, { color: color.ink, fontWeight: '600' }]}>Salon</Text>
-      </Pressable>
-    </Link>
-    <Link href="/account" asChild>
-      <Pressable accessibilityRole="button" accessibilityLabel="Account and settings" hitSlop={8} style={{ minHeight: TOUCH, minWidth: TOUCH, alignItems: 'flex-end', justifyContent: 'center' }}>
-        <Text style={[font.body, { color: color.ink, fontWeight: '600' }]}>Account</Text>
       </Pressable>
     </Link>
     </View>
@@ -59,6 +59,7 @@ export default function Today() {
           <Text style={[font.body, { color: color.inkSecondary }]}>Name, link and hours take two minutes. Then add your services and barbers.</Text>
           <Button title="Create your salon" onPress={() => router.push('/setup')} />
           <Button title="I created it on the web" tone="quiet" onPress={() => reloadSalon()} />
+          <Button title="Account" tone="quiet" onPress={() => router.push('/account')} />
         </Card>
       </ScrollView>
     )

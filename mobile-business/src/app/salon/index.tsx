@@ -50,6 +50,8 @@ export default function SalonHub() {
         <NavRow title="Services" detail={services.length ? services.map((s) => s.name).join(', ') : 'Add your first service'} done={services.length > 0} onPress={() => router.push('/salon/services')} />
         <NavRow title="Barbers and hours" detail={staff.length ? staff.map((s) => s.name).join(', ') : 'Add your first barber'} done={staff.length > 0} onPress={() => router.push('/salon/barbers')} />
         <NavRow title="Time off" detail="Breaks, days off, vacations" onPress={() => router.push('/time-off')} />
+        <NavRow title="Clients" detail="Everyone who booked, with visits" onPress={() => router.push('/clients')} />
+        <NavRow title="Account" detail="Notifications, sign out" onPress={() => router.push('/account')} />
         {saved && !edit && <Notice tone="ok" text="Saved." />}
         {!edit ? (
           <Card style={{ gap: space(2) }}>

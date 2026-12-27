@@ -60,3 +60,17 @@ export const OwnerBookingCancel = z.object({ notify_client: z.boolean().optional
 
 export type OwnerBookingErrorCode =
   | OwnerErrorCode | 'NOT_FOUND' | 'NOT_ACTIVE' | 'SLOT_OCCUPIED' | 'past_slot' | 'too_far' | 'invalid_time' | string
+
+// ── 2d: clients (GET /api/owner/clients) ──────────────────────────────────────────────────────────────────
+export interface OwnerClient {
+  /** p:<phone>, e:<email> or n:<name>: what the app passes back to list this client's bookings */
+  key: string
+  name: string
+  phone: string | null
+  email: string | null
+  /** past visits that were not cancelled or no-show (done, or confirmed in the past) */
+  visits: number
+  no_shows: number
+  last_visit: string | null
+  next_visit: string | null
+}
