@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger'
 import { visitDate } from '@/lib/email-templates'
 import { issueLink } from '@/lib/booking/manage-token'
 import { pushOrSms } from '@/lib/client/push'
+import { pushOwner } from '@/lib/owner/push'
 import { toAmPm } from '@/lib/time'
 
 // Messages about a new booking. All content comes from the database row.
@@ -47,6 +48,8 @@ export async function notifyNewBooking(bookingId: string, smsConsent: boolean): 
         serviceName: booking.service_name, date: dateLabel, time: booking.time_slot, price,
       }).catch(err => logger.error({ event: 'booking_email_owner_failed', bookingId, err }))
     }
+    // Spec 007: push to the owner's Noble Booking Business app (nothing until a phone is registered).
+    await pushOwner('new', { bookingId: booking.id, orgId: booking.org_id, clientName: booking.client_name, serviceName: booking.service_name, date: dateLabel, time: booking.time_slot, masterName })
 
     if (SMS_ENABLED && booking.client_phone && smsConsent) {
       await supabase.from('sms_consent').upsert(

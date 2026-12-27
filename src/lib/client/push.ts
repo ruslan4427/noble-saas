@@ -4,9 +4,9 @@
 import type { ClientPushData } from '@shared/client-api'
 import { supabaseAdmin as db } from '@/lib/supabase-server'
 import { clientAppOn } from '@/lib/client/auth'
-import { logger } from '@/lib/logger'
+import { sendExpo } from '@/lib/push/expo'
 
-export const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send'
+export { EXPO_PUSH_URL } from '@/lib/push/expo'
 
 export interface PushMessage { title: string; body: string; data: ClientPushData }
 interface Target { tokens: string[]; smsToo: boolean }
@@ -22,24 +22,8 @@ export async function pushTargets(phone: string | null): Promise<Target> {
 }
 
 /** Sends through Expo; returns how many tickets came back ok. Dead tokens are switched off. */
-export async function sendPush(tokens: string[], msg: PushMessage): Promise<number> {
-  if (!tokens.length) return 0
-  try {
-    const res = await fetch(EXPO_PUSH_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify(tokens.map((to) => ({ to, title: msg.title, body: msg.body, data: msg.data, sound: 'default', priority: 'high' }))),
-      signal: AbortSignal.timeout(8000),
-    })
-    if (!res.ok) { logger.warn({ event: 'push_http_failed', status: res.status }); return 0 }
-    const tickets = ((await res.json()) as { data?: { status: string; details?: { error?: string } }[] }).data ?? []
-    const dead = tokens.filter((_, i) => tickets[i]?.status === 'error' && tickets[i]?.details?.error === 'DeviceNotRegistered')
-    if (dead.length) await db.from('client_devices').update({ push_enabled: false }).in('expo_push_token', dead)
-    return tickets.filter((t) => t.status === 'ok').length
-  } catch (err) {
-    logger.warn({ event: 'push_failed', err: String(err) })
-    return 0
-  }
+export function sendPush(tokens: string[], msg: PushMessage): Promise<number> {
+  return sendExpo(tokens, { ...msg, data: { ...msg.data } }, (dead) => db.from('client_devices').update({ push_enabled: false }).in('expo_push_token', dead))
 }
 
 /** Push to the client's app if possible; run `sms` unless a push went out and the client did not ask for SMS too. */

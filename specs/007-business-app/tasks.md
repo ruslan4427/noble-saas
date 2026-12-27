@@ -1,12 +1,12 @@
 # Spec 007 · Tasks. Nothing starts before Ruslan's "yes" on the spec.
 
 ## 2a · Foundation (2 weeks)
-- [ ] `mobile-core/` extracted from `mobile/` (theme, ui, format, supabase, session, api, push); the client app keeps working
-- [ ] `mobile-business/` skeleton: Expo SDK 58, expo-router, app.json (`app.noblelink.business`), icons from the mark, CI job, vercel ignore
-- [ ] sign up / verify email (OTP) / sign in / reset, via the existing `/api/auth/*`; refuse `role = client`
-- [ ] `shared/owner-api.ts`; `GET /api/owner/me` (subscription status, `billing_link` switch)
-- [ ] `sql/owner_devices.sql` → Ruslan runs it; `POST/DELETE /api/owner/devices`; `src/lib/push/expo.ts` shared sender
-- [ ] push to the owner on new / cancel / move (in `notify.ts`), per-type settings; tests
+- [x] `mobile-core/` extracted from `mobile/` (theme, ui, format, supabase, session, api, push); the client app keeps working
+- [x] `mobile-business/` skeleton: Expo SDK 58, expo-router, app.json (`app.noblelink.business`), icons from the mark, CI job, vercel ignore
+- [x] sign up / verify email (OTP) / sign in / reset, via the existing `/api/auth/*`; refuse `role = client`
+- [x] `shared/owner-api.ts`; `GET /api/owner/me` (subscription status, `billing_link` switch)
+- [x] `sql/owner_devices.sql` (Ruslan runs it, separate "yes"); `POST/DELETE /api/owner/devices`; `src/lib/push/expo.ts` shared sender
+- [x] push to the owner on new (`notify.ts`) and client cancel / move (`manage.ts`), per-type switches; tests. Owner-side changes from the dashboard do not push the owner
 - [ ] RLS review for a Bearer-session owner (salon, staff, services, schedule, blocks, storage)
 
 ## 2b · Calendar (2 weeks)
