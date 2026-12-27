@@ -32,7 +32,7 @@ export default function Qr() {
   async function save() {
     setBusy(true); setMsg(null)
     try {
-      const perm = await MediaLibrary.requestPermissionsAsync(true)
+      const perm = await MediaLibrary.requestPermissionsAsync(true, ['photo'])
       if (!perm.granted) { setMsg({ tone: 'danger', text: 'Photos are off for Noble. Turn access on in your phone’s Settings.' }); return }
       const base64 = await new Promise<string>((resolve) => ref.current!.toDataURL(resolve, { width: 1200, height: 1200 }))
       const file = `${FileSystem.cacheDirectory}noble-qr-${salon!.slug}.png`
