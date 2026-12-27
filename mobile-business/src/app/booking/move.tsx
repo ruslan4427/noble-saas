@@ -1,15 +1,16 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useMemo, useState } from 'react'
-import { ScrollView, Switch, Text, View } from 'react-native'
+import { ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ApiError } from '@core/http'
 import { api } from '@/lib/api'
 import { loadBooking, type Booking } from '@/lib/data'
 import { amPm, longDate, nextDays, todayIn } from '@/lib/format'
 import { useSalon } from '@/lib/salon-context'
-import { color, font, space } from '@/lib/theme'
+import { color, font, space, layout } from '@/lib/theme'
 import { Button, Label, Notice } from '@/lib/ui'
 import { Chips, DayStrip, SlotGrid } from '@/components/pickers'
+import { SwitchRow } from '@/components/switch-row'
 
 // Move a booking to another free time (and, in a salon with several barbers, to another barber).
 export default function MoveBooking() {
@@ -48,7 +49,7 @@ export default function MoveBooking() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(8) + insets.bottom }}>
+    <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.section, paddingBottom: space(8) + insets.bottom }}>
       <Text style={[font.body, { color: color.inkSecondary }]}>{b.client_name} · {b.service_name} · now {longDate(b.date)} at {amPm(String(b.time_slot).slice(0, 5))}</Text>
       {staff.length > 1 && <>
         <Label>Barber</Label>
@@ -59,10 +60,7 @@ export default function MoveBooking() {
       <Label>New time</Label>
       {barber && <SlotGrid orgId={salon.id} staffId={barber} date={date} duration={b.duration_min ?? 30} value={time} onChange={setTime} />}
       {(b.client_email || b.client_phone) ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(3) }}>
-          <Switch value={notify} onValueChange={setNotify} accessibilityLabel="Tell the client about the new time" />
-          <Text style={[font.body, { color: color.ink, flex: 1 }]}>Tell the client about the new time</Text>
-        </View>
+        <SwitchRow label="Tell the client" hint="Send them the new time." value={notify} onChange={setNotify} a11y="Tell the client about the new time" />
       ) : null}
       {!!err && <Notice tone="danger" text={err} />}
       <Button title={time ? `Move to ${amPm(time)}` : 'Choose a time'} busy={busy} disabled={!time || busy} onPress={save} />

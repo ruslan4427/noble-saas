@@ -4,7 +4,7 @@ import { DURATIONS, priceToCents } from '@shared/salon-setup'
 import { removeService, saveService, type Service } from '@/lib/data'
 import { price } from '@/lib/format'
 import { useSalon } from '@/lib/salon-context'
-import { color, font, radius, space } from '@/lib/theme'
+import { color, font, radius, space, layout } from '@/lib/theme'
 import { Button, Card, Field, Label, Notice } from '@/lib/ui'
 import { Chips } from '@/components/pickers'
 
@@ -32,7 +32,7 @@ export default function Services() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(3), paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.row, paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
         {!!err && <Notice tone="danger" text={err} />}
         {form ? (
           <Card style={{ gap: space(3) }}>
@@ -52,7 +52,7 @@ export default function Services() {
         {services.map((s) => (
           <Pressable key={s.id} accessibilityRole="button" accessibilityLabel={`Edit ${s.name}`}
             onPress={() => setForm({ id: s.id, name: s.name, price: String(s.price_cents / 100), duration: String(s.duration_min) })}
-            style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, borderRadius: radius.card, padding: space(4) }, pressed && { backgroundColor: color.surfaceMuted }]}>
+            style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, borderRadius: radius.card, paddingHorizontal: layout.card, paddingVertical: space(4) }, pressed && { backgroundColor: color.surfaceMuted }]}>
             <View style={{ flex: 1, gap: 2 }}>
               <Text style={[font.body, { fontWeight: '600', color: color.ink }]}>{s.name}</Text>
               <Text style={[font.small, { color: color.inkSecondary }]}>{s.duration_min} min</Text>

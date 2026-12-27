@@ -5,7 +5,7 @@ import { salonToUtcMs, utcToSalon } from '@shared/salon-time'
 import { addBlock, addVacation, loadTimeOff, removeTimeOff, type Block, type Vacation } from '@/lib/data'
 import { amPm, nextDays, shortDate, todayIn } from '@/lib/format'
 import { useSalon } from '@/lib/salon-context'
-import { color, font, radius, space } from '@/lib/theme'
+import { color, font, radius, space, layout } from '@/lib/theme'
 import { Button, Card, Field, Label, Notice } from '@/lib/ui'
 import { Chips, DayStrip, TimeStepper } from '@/components/pickers'
 
@@ -80,7 +80,7 @@ export default function TimeOff() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.section, paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
         {!!err && <Notice tone="danger" text={err} />}
         {!adding ? (
           <View style={{ flexDirection: 'row', gap: space(2) }}>
@@ -117,7 +117,7 @@ export default function TimeOff() {
         {data === null ? <Text style={[font.small, { color: color.inkMuted }]}>Loading…</Text>
           : !items.length ? <Notice text="No time off planned." />
           : items.map((it) => (
-            <View key={it.key} style={{ flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, borderRadius: radius.card, padding: space(4) }}>
+            <View key={it.key} style={{ flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, borderRadius: radius.card, paddingHorizontal: layout.card, paddingVertical: space(4) }}>
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={[font.body, { fontWeight: '600', color: color.ink }]}>{it.title}</Text>
                 <Text style={[font.small, { color: color.inkSecondary }]}>{[it.who, it.note].filter(Boolean).join(' · ')}</Text>

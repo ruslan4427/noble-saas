@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ApiError } from '@core/http'
 import { walkInTimes } from '@shared/salon-time'
@@ -8,9 +8,10 @@ import { api } from '@/lib/api'
 import { toE164 } from '@/lib/phone'
 import { amPm, nextDays, price, todayIn } from '@/lib/format'
 import { useSalon } from '@/lib/salon-context'
-import { color, font, space } from '@/lib/theme'
+import { color, font, space, layout } from '@/lib/theme'
 import { Button, Field, Label, Notice } from '@/lib/ui'
 import { Chips, DayStrip, SlotGrid } from '@/components/pickers'
+import { SwitchRow } from '@/components/switch-row'
 
 // A walk-in or a phone call: service → barber → day → free time → client. Same checks as online booking.
 export default function NewBooking() {
@@ -54,7 +55,7 @@ export default function NewBooking() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(8) + insets.bottom }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.section, paddingBottom: space(8) + insets.bottom }} keyboardShouldPersistTaps="handled">
         <Label>Service</Label>
         <Chips items={services.map((s) => ({ id: s.id, label: [s.name, price(s.price_cents)].filter(Boolean).join(' · ') }))} value={service} onChange={(v) => { setService(v); setTime(null) }} />
         {staff.length > 1 && <>
@@ -85,10 +86,7 @@ export default function NewBooking() {
         <Field id="phone" label="Phone (optional)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" textContentType="telephoneNumber"
           error={e164 === null ? 'Enter a US number or one that starts with +' : undefined} />
         <Field id="email" label="Email (optional)" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" textContentType="emailAddress" />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(3) }}>
-          <Switch value={notify} onValueChange={setNotify} accessibilityLabel="Send the client a confirmation" />
-          <Text style={[font.body, { color: color.ink, flex: 1 }]}>Send the client a confirmation by email (and text, if they agreed to texts before)</Text>
-        </View>
+        <SwitchRow label="Send confirmation" hint="By email, and by text if the client agreed to texts before." value={notify} onChange={setNotify} a11y="Send the client a confirmation" />
         {!!err && <Notice tone="danger" text={err} />}
         <Button title="Save booking" busy={busy} disabled={!canSave || busy} onPress={save} />
       </ScrollView>

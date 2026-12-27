@@ -1,14 +1,15 @@
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useState } from 'react'
-import { ActionSheetIOS, Alert, Image, Linking, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { ActionSheetIOS, Alert, Image, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { AI_OWNER_TERMS_EN, WORKS_RIGHTS_TEXT_EN } from '@shared/ai-terms'
 import { ApiError } from '@core/http'
 import { api, type AiState, type Work } from '@/lib/api'
 import { API_BASE } from '@/lib/config'
 import { useSalon } from '@/lib/salon-context'
-import { color, font, radius, space } from '@/lib/theme'
+import { color, font, radius, space, layout } from '@/lib/theme'
 import { Button, Card, Field, Label, Notice } from '@/lib/ui'
 import { pickWorkPhoto } from '@/lib/work-photo'
+import { SwitchRow } from '@/components/switch-row'
 
 // AI hairstyle consultant (spec 003): on/off with the owner terms, tries per client, styles, and "Our work".
 // The same server routes and texts as the web Settings card.
@@ -76,13 +77,10 @@ export default function AiSettings() {
   const cards = st.cards ?? []
   const chosen = picked ?? cards.map((c) => c.id)
   return (
-    <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(12) }} keyboardShouldPersistTaps="handled">
+    <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.section, paddingBottom: space(12) }} keyboardShouldPersistTaps="handled">
       {!!err && <Notice tone="danger" text={err} />}
       <Card style={{ gap: space(2) }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(3) }}>
-          <Text style={[font.h2, { color: color.ink, flex: 1 }]}>AI hairstyle consultant</Text>
-          <Switch value={st.enabled} disabled={!!busy} onValueChange={toggle} accessibilityLabel="AI hairstyle consultant" />
-        </View>
+        <SwitchRow strong label="AI hairstyle consultant" value={st.enabled} disabled={!!busy} onChange={toggle} />
         <Text style={[font.body, { color: color.inkSecondary }]}>Clients can try a haircut on their own photo before booking and attach the result to the appointment.</Text>
         {st.enabled && <Text style={[font.small, font.num, { color: color.inkMuted }]}>This month: {st.usage.generations} / {st.usage.cap} previews</Text>}
         {st.terms_accepted_at && st.terms_version && <Text style={[font.small, { color: color.inkMuted }]}>Terms {st.terms_version} accepted {new Date(st.terms_accepted_at).toLocaleDateString('en-US')}</Text>}
@@ -93,10 +91,7 @@ export default function AiSettings() {
           <Text style={[font.body, { fontWeight: '600', color: color.ink }]}>Before you turn it on</Text>
           {AI_OWNER_TERMS_EN.map((t) => <Text key={t} style={[font.small, { color: color.inkSecondary }]}>•  {t}</Text>)}
           <Text style={[font.small, { color: color.ink, textDecorationLine: 'underline' }]} onPress={() => Linking.openURL(`${API_BASE}/legal/terms`)}>Full Terms</Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(3) }}>
-            <Switch value={agree} onValueChange={setAgree} accessibilityLabel="I agree to the AI consultant terms" />
-            <Text style={[font.small, { color: color.ink, flex: 1 }]}>I agree to the AI consultant terms (version {st.current_terms_version}).</Text>
-          </View>
+          <SwitchRow label={`I agree to the AI consultant terms (version ${st.current_terms_version}).`} value={agree} onChange={setAgree} a11y="I agree to the AI consultant terms" />
           <Button title="Turn on" busy={busy === 'toggle'} disabled={!agree || !!busy} onPress={() => save({ org_id: salon.id, enabled: true, accept_terms_version: st.current_terms_version }, 'toggle')} />
           <Button title="Cancel" tone="quiet" onPress={() => setShowTerms(false)} />
         </Card>
@@ -155,10 +150,7 @@ export default function AiSettings() {
                 ))}
               </View>
               <Field id="caption" label="Style name (optional)" value={caption} onChangeText={setCaption} maxLength={60} />
-              <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: space(3) }}>
-                <Switch value={rights} onValueChange={setRights} accessibilityLabel="Photo rights confirmation" />
-                <Text style={[font.small, { color: color.ink, flex: 1 }]}>{WORKS_RIGHTS_TEXT_EN}</Text>
-              </View>
+              <SwitchRow label={WORKS_RIGHTS_TEXT_EN} value={rights} onChange={setRights} a11y="Photo rights confirmation" />
               <Text style={[font.small, { color: color.inkMuted }]}>Use photos where the haircut is clearly visible. No client photos from AI previews.</Text>
               <Button title="Add a photo" busy={busy === 'work'} disabled={!rights || !!busy} onPress={chooseSource} />
             </>}

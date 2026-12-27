@@ -6,7 +6,7 @@ import { api } from '@/lib/api'
 import { loadBooking, useBookingsLive, type Booking } from '@/lib/data'
 import { amPm, displayPhone, longDate, price } from '@/lib/format'
 import { useSalon } from '@/lib/salon-context'
-import { color, font, space } from '@/lib/theme'
+import { color, font, space, layout } from '@/lib/theme'
 import { Button, Card, Label, Notice } from '@/lib/ui'
 import { StatusChip } from '@/components/pickers'
 
@@ -50,7 +50,7 @@ export default function BookingDetails() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4) }}>
+    <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.section }}>
       <Stack.Screen options={{ title: b.client_name }} />
       {!!err && <Notice tone="danger" text={err} />}
       <Card style={{ gap: space(2) }}>

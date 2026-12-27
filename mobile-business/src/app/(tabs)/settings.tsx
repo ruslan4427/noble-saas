@@ -2,11 +2,12 @@ import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { ownerAvatarPath } from '@shared/avatars'
 import { billingLine } from '@shared/billing-status'
 import { CANCEL_WINDOW_OPTIONS, salonSettingsUpdate, settingsSlug, type SalonSettingsForm } from '@shared/salon-settings'
 import { loadCancelWindow, saveSalonSettings, updateSalon } from '@/lib/data'
 import { useSalon } from '@/lib/salon-context'
-import { color, font, radius, space, TOUCH } from '@/lib/theme'
+import { color, font, radius, space, TOUCH, layout } from '@/lib/theme'
 import { Button, Card, Field, Label, Notice } from '@/lib/ui'
 import { SalonLoading } from '@/components/actions'
 import { AvatarPicker } from '@/components/avatar'
@@ -60,7 +61,7 @@ export default function Settings() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(8) + insets.bottom }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.section, paddingBottom: space(8) + insets.bottom }} keyboardShouldPersistTaps="handled">
 
         <Section title="Salon">
           <Field id="s-name" label="Salon name" value={f.name} maxLength={60} onChangeText={(v) => set({ name: v, slug: settingsSlug(v) })} />
@@ -91,8 +92,8 @@ export default function Settings() {
         )}
 
         <Section title="Manager profile">
-          <AvatarPicker name={f.owner_name || salon.name} url={f.owner_avatar_url} path={`managers/${salon.id}`}
-            onChange={async (url) => { await updateSalon(salon.id, { owner_avatar_url: url }); set({ owner_avatar_url: url }); await reload() }} />
+          <AvatarPicker name={f.owner_name || salon.name} url={f.owner_avatar_url} path={ownerAvatarPath(salon.id)}
+            onChange={async (url) => { await updateSalon(salon.id, { owner_avatar_url: url }); set({ owner_avatar_url: url }) }} />
           <Field id="s-owner" label="Your name" value={f.owner_name} placeholder="John Smith" maxLength={60} onChangeText={(v) => set({ owner_name: v })} />
         </Section>
 

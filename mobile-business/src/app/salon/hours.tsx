@@ -1,14 +1,15 @@
 import { Stack, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DAYS, defaultWeek, weekError, type DayHours } from '@shared/salon-setup'
 import { loadWeek, saveWeek } from '@/lib/data'
 import { amPm } from '@/lib/format'
 import { useSalon } from '@/lib/salon-context'
-import { color, font, radius, space } from '@/lib/theme'
+import { color, font, layout, radius, space } from '@/lib/theme'
 import { Button, Card, Label, Notice } from '@/lib/ui'
 import { LoadError } from '@/components/actions'
+import { NativeSwitch, SwitchRow } from '@/components/switch-row'
 import { TimeField } from '@/components/time-field'
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0] // Monday first, as on the web
@@ -63,10 +64,10 @@ export default function HoursScreen() {
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space(4), gap: space(3), paddingBottom: space(8) + insets.bottom }}>
+    <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.row, paddingBottom: space(8) + insets.bottom }}>
       <Stack.Screen options={{ title: barber ? `${barber.name}: hours` : 'Hours' }} />
 
-      <Card style={{ gap: space(3) }}>
+      <Card style={{ gap: layout.row }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(3) }}>
           <View style={{ flex: 1 }}>
             <Text style={[font.body, { fontWeight: '600', color: color.ink }]}>Same hours every working day</Text>
@@ -82,23 +83,24 @@ export default function HoursScreen() {
         </>}
       </Card>
 
+      <View style={{ height: space(1) }} />
       <Label>Week</Label>
       {ORDER.map((dow) => {
         const d = week.find((x) => x.day_of_week === dow)!
         const expanded = open === dow && !d.is_day_off
         return (
           <View key={dow} style={{ backgroundColor: color.surface, borderWidth: 1, borderColor: expanded ? color.ink : color.border, borderRadius: radius.card }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(3), paddingHorizontal: space(4), minHeight: 60 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(3), paddingHorizontal: layout.card, minHeight: 60 }}>
               <Pressable accessibilityRole="button" accessibilityLabel={`${DAYS[dow]}, ${daySummary(d)}`} accessibilityHint={d.is_day_off ? undefined : 'Change the hours'}
                 disabled={d.is_day_off} onPress={() => setOpen(expanded ? null : dow)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space(3), paddingVertical: space(3) }}>
                 <Text style={[font.body, { fontWeight: '600', color: color.ink, width: 40 }]}>{SHORT[dow]}</Text>
                 <Text style={[font.small, font.num, { color: d.is_day_off ? color.inkMuted : color.inkSecondary, flex: 1 }]}>{daySummary(d)}</Text>
                 {!d.is_day_off && <Text style={[font.h2, { color: color.inkMuted }]}>{expanded ? '⌃' : '›'}</Text>}
               </Pressable>
-              <Switch value={!d.is_day_off} onValueChange={(on) => { set(dow, { is_day_off: !on }); if (!on && open === dow) setOpen(null) }} accessibilityLabel={`${DAYS[dow]} working`} />
+              <NativeSwitch value={!d.is_day_off} onChange={(on) => { set(dow, { is_day_off: !on }); if (!on && open === dow) setOpen(null) }} a11y={`${DAYS[dow]} working`} />
             </View>
             {expanded && (
-              <View style={{ paddingHorizontal: space(4), paddingBottom: space(4), gap: space(3) }}>
+              <View style={{ paddingHorizontal: layout.card, paddingBottom: layout.card, gap: layout.row }}>
                 <HoursFields h={d} onChange={(f) => set(dow, f)} />
               </View>
             )}
@@ -118,14 +120,10 @@ export default function HoursScreen() {
 function HoursFields({ h, onChange }: { h: Hours; onChange: (f: Partial<Hours>) => void }) {
   const hasBreak = !!(h.break_start && h.break_end)
   return (
-    <View style={{ gap: space(3) }}>
+    <View style={{ gap: layout.row }}>
       <TimeField label="Start" value={h.work_start} onChange={(v) => onChange({ work_start: v })} />
       <TimeField label="End" value={h.work_end} onChange={(v) => onChange({ work_end: v })} />
-      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
-        <Text style={[font.body, { color: color.inkSecondary, flex: 1 }]}>Break</Text>
-        <Switch value={hasBreak} accessibilityLabel="Break"
-          onValueChange={(on) => onChange(on ? { break_start: '13:00', break_end: '14:00' } : { break_start: null, break_end: null })} />
-      </View>
+      <SwitchRow label="Break" muted value={hasBreak} onChange={(on) => onChange(on ? { break_start: '13:00', break_end: '14:00' } : { break_start: null, break_end: null })} />
       {hasBreak && <>
         <TimeField label="Break start" value={h.break_start!} onChange={(v) => onChange({ break_start: v })} />
         <TimeField label="Break end" value={h.break_end!} onChange={(v) => onChange({ break_end: v })} />

@@ -44,6 +44,9 @@ next-env.d.ts
 # EAS archives the whole git root; with this file it ignores .gitignore, so dependencies are listed again.
 # Root-only patterns start with / (a bare "src/" would also drop mobile-business/src, the app itself).
 # Kept: mobile-business/, mobile/, mobile-core/, shared/, root package.json / package-lock.json / tsconfig.json.
+# /.git: eas-cli copies the repo with a shallow git clone and only drops that .git when it is listed here; without
+# it the upload carried the whole history snapshot (~79 MB instead of ~1.5 MB). No slash at the end: eas-cli checks ".git".
+/.git
 node_modules/
 .expo/
 dist/
