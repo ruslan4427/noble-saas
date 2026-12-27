@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useMemo, useState } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ApiError } from '@core/http'
 import { walkInTimes } from '@shared/salon-time'
 import { api } from '@/lib/api'
@@ -14,6 +15,7 @@ import { Chips, DayStrip, SlotGrid } from '@/components/pickers'
 // A walk-in or a phone call: service → barber → day → free time → client. Same checks as online booking.
 export default function NewBooking() {
   const router = useRouter()
+  const insets = useSafeAreaInsets()
   const params = useLocalSearchParams<{ date?: string; staff?: string }>()
   const { salon, staff, services, tz } = useSalon()
   const today = todayIn(tz)
@@ -51,8 +53,8 @@ export default function NewBooking() {
   if (!services.length || !staff.length) return <View style={{ padding: space(4) }}><Notice text="Add a service and a barber on noblelink.app first." /></View>
 
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(8) + insets.bottom }} keyboardShouldPersistTaps="handled">
         <Label>Service</Label>
         <Chips items={services.map((s) => ({ id: s.id, label: [s.name, price(s.price_cents)].filter(Boolean).join(' · ') }))} value={service} onChange={(v) => { setService(v); setTime(null) }} />
         {staff.length > 1 && <>

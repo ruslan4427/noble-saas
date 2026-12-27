@@ -19,7 +19,7 @@ export function Card({ children, style }: { children: React.ReactNode; style?: V
 }
 
 export function Notice({ title, text, tone = 'muted' }: { title?: string; text: string; tone?: 'muted' | 'danger' | 'ok' }) {
-  const bg = tone === 'danger' ? color.dangerSoft : tone === 'ok' ? color.signalSoft : color.surfaceMuted
+  const bg = tone === 'danger' ? color.dangerSoft : tone === 'ok' ? color.successSoft : color.surfaceMuted
   return (
     <View accessibilityRole={tone === 'danger' ? 'alert' : undefined} style={[s.notice, { backgroundColor: bg }]}>
       {title && <Text style={[font.body, { fontWeight: '600', color: color.ink }]}>{title}</Text>}

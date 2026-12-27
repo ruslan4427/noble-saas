@@ -15,7 +15,17 @@ export const color = {
   olive: '#4b6200',
   danger: '#b42318',
   dangerSoft: '#fde8e6',
+  // Status colours as on the web (src/components/status.ts): word + colour, never lime as a fill on light.
+  success: '#1f6b5c',
+  successSoft: '#e4f1ec',
+  warning: '#8a5a00',
+  warningSoft: '#fbf0d9',
+  info: '#2f5a78',
+  infoSoft: '#e5edf4',
 } as const
+
+/** Barber marks (dots, bars), the web's --nb-staff-1…6, always next to the barber's name. */
+export const STAFF_COLORS = ['#a8862f', '#2f7f73', '#b5532f', '#7d4a78', '#4a6a8f', '#6b7a2f'] as const
 
 export const radius = { control: 10, card: 16, pill: 999 } as const
 export const space = (n: number) => n * 4

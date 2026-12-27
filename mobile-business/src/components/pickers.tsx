@@ -65,16 +65,22 @@ export function SlotGrid({ orgId, staffId, date, duration, value, onChange }: { 
   )
 }
 
-export const STATUS: Record<string, { label: string; fg: string; bg: string }> = {
-  confirmed: { label: 'Booked', fg: color.ink, bg: color.surfaceMuted },
-  pending: { label: 'Pending', fg: color.ink, bg: color.surfaceMuted },
-  completed: { label: 'Done', fg: color.olive, bg: color.signalSoft },
+// Status as on the web (src/components/status.ts): a word plus a dot, fixed height, never lime as a fill.
+export const STATUS: Record<string, { label: string; fg: string; bg: string; strike?: boolean }> = {
+  confirmed: { label: 'Confirmed', fg: color.success, bg: color.successSoft },
+  pending: { label: 'Pending', fg: color.warning, bg: color.warningSoft },
+  completed: { label: 'Completed', fg: color.info, bg: color.infoSoft },
   no_show: { label: 'No-show', fg: color.danger, bg: color.dangerSoft },
-  cancelled: { label: 'Cancelled', fg: color.inkMuted, bg: color.surfaceMuted },
+  cancelled: { label: 'Cancelled', fg: color.inkMuted, bg: color.surfaceMuted, strike: true },
 }
 export function StatusChip({ status }: { status: string }) {
   const st = STATUS[status] ?? STATUS.confirmed
-  return <Text style={[font.label, { color: st.fg, backgroundColor: st.bg, paddingHorizontal: space(2), paddingVertical: 2, borderRadius: radius.pill, overflow: 'hidden' }]}>{st.label.toUpperCase()}</Text>
+  return (
+    <View accessibilityLabel={`Status: ${st.label}`} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space(1) + 2, height: 24, paddingHorizontal: space(2) + 2, borderRadius: radius.pill, backgroundColor: st.bg }}>
+      <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: st.fg }} />
+      <Text numberOfLines={1} style={[font.small, { fontSize: 12, lineHeight: 16, fontWeight: '600', color: st.fg, textDecorationLine: st.strike ? 'line-through' : 'none' }]}>{st.label}</Text>
+    </View>
+  )
 }
 
 const s = StyleSheet.create({

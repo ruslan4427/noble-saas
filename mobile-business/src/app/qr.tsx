@@ -4,8 +4,8 @@ import QRCode from 'qrcode'
 import { useMemo, useRef, useState } from 'react'
 import { Share, Text, useWindowDimensions, View } from 'react-native'
 import Svg, { Rect } from 'react-native-svg'
-import { API_BASE } from '@/lib/config'
 import { useSalon } from '@/lib/salon-context'
+import { bookingLink } from '@/lib/salon'
 import { color, font, space } from '@/lib/theme'
 import { Button, Notice } from '@/lib/ui'
 
@@ -18,7 +18,7 @@ export default function Qr() {
   const ref = useRef<SvgWithData | null>(null)
   const [msg, setMsg] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
-  const link = salon ? `${API_BASE}/${salon.slug}` : ''
+  const link = salon ? bookingLink(salon.slug) : ''
   const qr = useMemo(() => (link ? QRCode.create(link, { errorCorrectionLevel: 'M' }).modules : null), [link])
   if (!salon || !qr) return null
 
