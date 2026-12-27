@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Linking, ScrollView, Share, Text } from 'react-native'
 import { billingLine } from '@shared/billing-status'
-import { color, font, space } from '@/lib/theme'
+import { color, font, space, layout } from '@/lib/theme'
 import { Button, Card, Label, Notice } from '@/lib/ui'
 import { api } from '@/lib/api'
 import { API_BASE } from '@/lib/config'
@@ -32,7 +32,7 @@ export default function Account() {
 
   const link = salon ? bookingLink(salon.slug) : ''
   return (
-    <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4) }}>
+    <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.section }}>
       {salon && (
         <Card style={{ gap: space(2) }}>
           <Label>Booking link</Label>

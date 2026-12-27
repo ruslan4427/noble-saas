@@ -4,7 +4,7 @@ import { Linking, Pressable, ScrollView, Text, View } from 'react-native'
 import { loadClientBookings, type Booking } from '@/lib/data'
 import { amPm, displayPhone, price, shortDate } from '@/lib/format'
 import { useSalon } from '@/lib/salon-context'
-import { color, font, radius, space } from '@/lib/theme'
+import { color, font, radius, space, layout } from '@/lib/theme'
 import { Button, Card, Notice } from '@/lib/ui'
 import { StatusChip } from '@/components/pickers'
 
@@ -26,7 +26,7 @@ export default function ClientDetails() {
   const names = new Map(staff.map((s) => [s.id, s.name]))
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space(4), gap: space(3) }}>
+    <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.row }}>
       <Stack.Screen options={{ title: latest?.client_name || name || 'Client' }} />
       {!!err && <Notice tone="danger" text={err} />}
       <Card style={{ gap: space(2) }}>
@@ -42,7 +42,7 @@ export default function ClientDetails() {
       </Card>
       {list === null ? <Text style={[font.small, { color: color.inkMuted }]}>Loading…</Text> : list.map((b) => (
         <Pressable key={b.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/booking/[id]', params: { id: b.id } })}
-          style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, borderRadius: radius.card, padding: space(4) }, pressed && { backgroundColor: color.surfaceMuted }]}>
+          style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, borderRadius: radius.card, paddingHorizontal: layout.card, paddingVertical: space(4) }, pressed && { backgroundColor: color.surfaceMuted }]}>
           <View style={{ flex: 1, gap: 2 }}>
             <Text style={[font.body, { fontWeight: '600', color: color.ink }]}>{shortDate(b.date)}, {amPm(String(b.time_slot).slice(0, 5))}</Text>
             <Text style={[font.small, { color: color.inkSecondary }]}>{[b.service_name, staff.length > 1 ? names.get(b.master_id) : '', price(b.price_cents ?? 0)].filter(Boolean).join(' · ')}</Text>

@@ -2,7 +2,7 @@ import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
 import { RefreshControl, ScrollView, Text, View } from 'react-native'
 import { longDate, nextDays, shortDate, todayIn } from '@/lib/format'
-import { color, font, space } from '@/lib/theme'
+import { color, font, space, layout } from '@/lib/theme'
 import { Button, Label, Notice } from '@/lib/ui'
 import { FloatingNewBooking, LoadError, SalonLoading } from '@/components/actions'
 import { Chips, DayStrip } from '@/components/pickers'
@@ -41,7 +41,7 @@ export default function Calendar() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(28) }}
+      <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.section, paddingBottom: space(28) }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}>
         {!!err && <LoadError text={err} onRetry={() => { setErr(''); void load() }} />}
         <DayStrip days={days} value={day} onChange={setDay} today={today} />

@@ -6,7 +6,7 @@ import { API_BASE } from '@/lib/config'
 import { forgetPush } from '@/lib/push'
 import { useSalon } from '@/lib/salon-context'
 import { supabase } from '@/lib/supabase'
-import { color, font, space } from '@/lib/theme'
+import { color, font, space, layout } from '@/lib/theme'
 import { Button, Card, Field, Notice } from '@/lib/ui'
 
 // Delete the owner account (Apple 5.1.1(v)): what happens, type the salon name, confirm. See src/lib/owner/delete.ts.
@@ -32,7 +32,7 @@ export default function DeleteAccount() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.section, paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
         {salon ? (
           <Card style={{ gap: space(2) }}>
             <Text style={[font.h2, { color: color.ink }]}>What happens</Text>

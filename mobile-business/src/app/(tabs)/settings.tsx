@@ -7,7 +7,7 @@ import { billingLine } from '@shared/billing-status'
 import { CANCEL_WINDOW_OPTIONS, salonSettingsUpdate, settingsSlug, type SalonSettingsForm } from '@shared/salon-settings'
 import { loadCancelWindow, saveSalonSettings, updateSalon } from '@/lib/data'
 import { useSalon } from '@/lib/salon-context'
-import { color, font, radius, space, TOUCH } from '@/lib/theme'
+import { color, font, radius, space, TOUCH, layout } from '@/lib/theme'
 import { Button, Card, Field, Label, Notice } from '@/lib/ui'
 import { SalonLoading } from '@/components/actions'
 import { AvatarPicker } from '@/components/avatar'
@@ -61,7 +61,7 @@ export default function Settings() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(8) + insets.bottom }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.section, paddingBottom: space(8) + insets.bottom }} keyboardShouldPersistTaps="handled">
 
         <Section title="Salon">
           <Field id="s-name" label="Salon name" value={f.name} maxLength={60} onChangeText={(v) => set({ name: v, slug: settingsSlug(v) })} />

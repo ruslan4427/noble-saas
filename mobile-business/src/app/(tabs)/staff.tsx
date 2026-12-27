@@ -6,7 +6,7 @@ import { ApiError } from '@core/http'
 import { api } from '@/lib/api'
 import { removeStaff, updateStaff } from '@/lib/data'
 import { useSalon } from '@/lib/salon-context'
-import { color, font, space } from '@/lib/theme'
+import { color, font, space, layout } from '@/lib/theme'
 import { Button, Card, Field, Notice } from '@/lib/ui'
 import { Avatar, AvatarPicker } from '@/components/avatar'
 import { NavRow } from '@/components/rows'
@@ -41,7 +41,7 @@ export default function Staff() {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(3), paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.row, paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
         {!!err && <Notice tone="danger" text={err} />}
         <NavRow title="Time off" detail="Breaks, days off, vacations" onPress={() => router.push('/time-off')} />
         {form ? (
@@ -62,7 +62,7 @@ export default function Staff() {
         )}
         {!staff.length && !form && <Notice text="Add yourself and everyone who takes clients. Each barber gets the salon’s hours; change them per barber." />}
         {staff.map((s) => (
-          <Card key={s.id} style={{ gap: space(2), padding: space(4) }}>
+          <Card key={s.id} style={{ gap: space(2) }}>
             <Pressable accessibilityRole="button" accessibilityLabel={`${s.name}${s.role ? `, ${s.role}` : ''}. Hours and breaks`}
               onPress={() => router.push({ pathname: '/salon/hours', params: { staff: s.id } })}
               style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 56 }, pressed && { opacity: 0.7 }]}>

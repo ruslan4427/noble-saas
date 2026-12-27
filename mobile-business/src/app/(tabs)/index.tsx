@@ -7,7 +7,7 @@ import { loadBookings, useBookingsLive, type Booking } from '@/lib/data'
 import { nextDays, shortDate, todayIn } from '@/lib/format'
 import { useSalon } from '@/lib/salon-context'
 import { bookingLink, bookingLinkText } from '@/lib/salon'
-import { color, font, radius, space } from '@/lib/theme'
+import { color, font, radius, space, layout } from '@/lib/theme'
 import { Button, Card, Label, Notice } from '@/lib/ui'
 import { FloatingNewBooking, LoadError, SalonLoading } from '@/components/actions'
 import { BookingRow } from '@/components/booking-row'
@@ -67,7 +67,7 @@ export default function Overview() {
 
   return (
     <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(28) }}
+      <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.section, paddingBottom: space(28) }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}>
         {!!err && <LoadError text={err} onRetry={() => { setErr(''); void load() }} />}
 
@@ -139,7 +139,7 @@ export default function Overview() {
 function Stat({ label, value, onPress }: { label: string; value: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${value}`} onPress={onPress}
-      style={({ pressed }) => [{ flexBasis: '47%', flexGrow: 1, minHeight: 84, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, borderRadius: radius.card, padding: space(4), gap: space(1) }, pressed && { backgroundColor: color.surfaceMuted }]}>
+      style={({ pressed }) => [{ flexBasis: '47%', flexGrow: 1, minHeight: 84, backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, borderRadius: radius.card, paddingHorizontal: layout.card, paddingVertical: space(4), gap: space(1) }, pressed && { backgroundColor: color.surfaceMuted }]}>
       <Text style={[font.small, { color: color.inkSecondary }]}>{label}</Text>
       <Text style={[font.h2, font.num, { color: color.ink }]} numberOfLines={1}>{value}</Text>
     </Pressable>
