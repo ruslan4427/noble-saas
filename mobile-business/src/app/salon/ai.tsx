@@ -5,7 +5,9 @@ import { AI_OWNER_TERMS_EN, WORKS_RIGHTS_TEXT_EN } from '@shared/ai-terms'
 import { ApiError } from '@core/http'
 import { api, type AiState, type Work } from '@/lib/api'
 import { API_BASE } from '@/lib/config'
+import { same } from '@shared/draft'
 import { useSalon } from '@/lib/salon-context'
+import { useUnsavedGuard } from '@/lib/unsaved'
 import { color, font, radius, space, layout } from '@/lib/theme'
 import { Button, Card, Field, Label, Notice } from '@/lib/ui'
 import { pickWorkPhoto } from '@/lib/work-photo'
@@ -19,6 +21,7 @@ export default function AiSettings() {
   const [agree, setAgree] = useState(false)
   const [showTerms, setShowTerms] = useState(false)
   const [picked, setPicked] = useState<string[] | null>(null)
+  const [tries, setTries] = useState<number | null>(null) // draft, like the styles: written by Save options
   const [works, setWorks] = useState<{ ready: boolean; works: Work[]; rights_version: string } | null>(null)
   const [caption, setCaption] = useState('')
   const [rights, setRights] = useState(false)
@@ -29,11 +32,13 @@ export default function AiSettings() {
   const load = useCallback(async () => {
     if (!orgId) return
     try {
-      const s = await api.aiState(orgId); setSt(s); setPicked(s.card_ids ?? null)
+      const s = await api.aiState(orgId); setSt(s); setPicked(s.card_ids ?? null); setTries(null)
       setWorks(await api.works(orgId).catch(() => null))
     } catch (e) { setSt(e instanceof ApiError && e.status === 404 ? 'off' : null); if (!(e instanceof ApiError && e.status === 404)) setErr((e as Error).message) }
   }, [orgId])
   useFocusEffect(useCallback(() => { void load() }, [load]))
+  const optsDirty = !!st && st !== 'off' && ((tries !== null && tries !== (st.tries_per_client ?? 3)) || !same(picked ?? null, st.card_ids ?? null))
+  useUnsavedGuard(optsDirty, () => { if (st && st !== 'off') { setPicked(st.card_ids ?? null); setTries(null) } })
 
   if (!salon) return null
   if (st === 'off') return <View style={{ padding: space(4) }}><Notice text="The AI consultant is not available right now." /></View>
@@ -42,7 +47,7 @@ export default function AiSettings() {
 
   async function save(b: Parameters<typeof api.aiSave>[0], tag: string) {
     setBusy(tag); setErr('')
-    try { const s = await api.aiSave(b); setSt(s); setPicked(s.card_ids ?? null); setShowTerms(false); setAgree(false) }
+    try { const s = await api.aiSave(b); setSt(s); setPicked(s.card_ids ?? null); setTries(null); setShowTerms(false); setAgree(false) }
     catch (e) { setErr(e instanceof ApiError && e.code === 'SETTINGS_NEED_SQL' ? 'These options need a database update first. Until then clients get 3 tries and all styles.' : (e as Error).message) }
     finally { setBusy('') }
   }
@@ -80,10 +85,14 @@ export default function AiSettings() {
     <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.section, paddingBottom: space(12) }} keyboardShouldPersistTaps="handled">
       {!!err && <Notice tone="danger" text={err} />}
       <Card style={{ gap: space(2) }}>
-        <SwitchRow strong label="AI hairstyle consultant" value={st.enabled} disabled={!!busy} onChange={toggle} />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(3) }}>
+          <Text style={[font.h2, { color: color.ink, flex: 1 }]}>AI hairstyle consultant</Text>
+          <Text style={[font.small, { fontWeight: '600', color: st.enabled ? color.success : color.inkMuted }]}>{st.enabled ? 'On' : 'Off'}</Text>
+        </View>
         <Text style={[font.body, { color: color.inkSecondary }]}>Clients can try a haircut on their own photo before booking and attach the result to the appointment.</Text>
         {st.enabled && <Text style={[font.small, font.num, { color: color.inkMuted }]}>This month: {st.usage.generations} / {st.usage.cap} previews</Text>}
         {st.terms_accepted_at && st.terms_version && <Text style={[font.small, { color: color.inkMuted }]}>Terms {st.terms_version} accepted {new Date(st.terms_accepted_at).toLocaleDateString('en-US')}</Text>}
+        {!showTerms && <Button title={st.enabled ? 'Turn off' : 'Turn on'} tone={st.enabled ? 'secondary' : 'primary'} busy={busy === 'toggle'} disabled={!!busy} onPress={() => toggle(!st.enabled)} />}
       </Card>
 
       {showTerms && (
@@ -101,9 +110,9 @@ export default function AiSettings() {
         <Label>Tries per client</Label>
         <View style={{ flexDirection: 'row', gap: space(2) }}>
           {[1, 2, 3].map((n) => {
-            const on = (st.tries_per_client ?? 3) === n
+            const on = (tries ?? st.tries_per_client ?? 3) === n
             return (
-              <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: on }} disabled={!!busy} onPress={() => save({ org_id: salon.id, tries_per_client: n }, 'tries')}
+              <Pressable key={n} accessibilityRole="radio" accessibilityState={{ selected: on }} disabled={!!busy} onPress={() => setTries(n)}
                 style={{ minWidth: 56, minHeight: 44, borderRadius: radius.pill, borderWidth: 1, borderColor: on ? color.ink : color.borderControl, backgroundColor: on ? color.ink : color.surface, alignItems: 'center', justifyContent: 'center' }}>
                 <Text style={[font.body, font.num, { fontWeight: '600', color: on ? color.onInk : color.ink }]}>{n}</Text>
               </Pressable>
@@ -128,10 +137,11 @@ export default function AiSettings() {
               )
             })}
           </View>
-          <Button title="Save styles" busy={busy === 'cards'} disabled={chosen.length < 4 || !!busy}
-            onPress={() => save({ org_id: salon.id, card_ids: chosen.length === cards.length ? null : chosen }, 'cards')} />
-          <Button title="Show all styles" tone="quiet" onPress={() => { setPicked(null); void save({ org_id: salon.id, card_ids: null }, 'cards') }} />
+          <Button title="Show all styles" tone="quiet" onPress={() => setPicked(null)} />
         </>}
+        {optsDirty && <Text style={[font.small, { color: color.inkMuted, textAlign: 'center' }]}>You have unsaved changes.</Text>}
+        <Button title="Save options" busy={busy === 'opts'} disabled={!optsDirty || chosen.length < 4 || !!busy}
+          onPress={() => save({ org_id: salon.id, ...(tries !== null ? { tries_per_client: tries } : {}), card_ids: picked === null || chosen.length === cards.length ? null : chosen }, 'opts')} />
 
         {works && (
           <Card style={{ gap: space(3) }}>

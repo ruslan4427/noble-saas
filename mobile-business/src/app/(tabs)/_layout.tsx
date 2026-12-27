@@ -1,6 +1,7 @@
 import { Tabs, useRouter } from 'expo-router'
 import { ScrollView, Text } from 'react-native'
 import { useSalon } from '@/lib/salon-context'
+import { tabPressGuard } from '@/lib/unsaved'
 import { color, font, space } from '@/lib/theme'
 import { Button, Card } from '@/lib/ui'
 import { CalendarIcon, OverviewIcon, ServicesIcon, SettingsIcon, StaffIcon } from '@/components/icons'
@@ -10,7 +11,7 @@ export default function TabsLayout() {
   const { salon } = useSalon()
   if (salon === null) return <NoSalon />
   return (
-    <Tabs screenOptions={{
+    <Tabs screenListeners={({ navigation, route }) => ({ tabPress: (e) => tabPressGuard(route.name, e, () => navigation.navigate(route.name)) })} screenOptions={{
       headerTintColor: color.ink, headerStyle: { backgroundColor: color.bg }, headerShadowVisible: false,
       sceneStyle: { backgroundColor: color.bg },
       tabBarActiveTintColor: color.ink, tabBarInactiveTintColor: color.inkMuted,
