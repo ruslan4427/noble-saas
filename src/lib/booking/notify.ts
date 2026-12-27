@@ -10,7 +10,8 @@ import { toAmPm } from '@/lib/time'
 
 // Messages about a new booking. All content comes from the database row.
 // Best effort: failures are logged, never surfaced to the client.
-export async function notifyNewBooking(bookingId: string, smsConsent: boolean): Promise<void> {
+/** `fromOwner`: the salon made this booking itself (spec 007): the client hears as usual, the owner gets no copy. */
+export async function notifyNewBooking(bookingId: string, smsConsent: boolean, opts: { fromOwner?: boolean } = {}): Promise<void> {
   try {
     const { data: booking } = await supabase
       .from('bookings')
@@ -39,7 +40,7 @@ export async function notifyNewBooking(bookingId: string, smsConsent: boolean): 
       }).catch(err => logger.error({ event: 'booking_email_client_failed', bookingId, err }))
     }
 
-    const { data: userData } = await supabase.auth.admin.getUserById(org.owner_id)
+    const { data: userData } = opts.fromOwner ? { data: null } : await supabase.auth.admin.getUserById(org.owner_id)
     const ownerEmail = userData?.user?.email
     if (ownerEmail) {
       await sendBookingNotification({
@@ -49,7 +50,7 @@ export async function notifyNewBooking(bookingId: string, smsConsent: boolean): 
       }).catch(err => logger.error({ event: 'booking_email_owner_failed', bookingId, err }))
     }
     // Spec 007: push to the owner's Noble Booking Business app (nothing until a phone is registered).
-    await pushOwner('new', { bookingId: booking.id, orgId: booking.org_id, clientName: booking.client_name, serviceName: booking.service_name, date: dateLabel, time: booking.time_slot, masterName })
+    if (!opts.fromOwner) await pushOwner('new', { bookingId: booking.id, orgId: booking.org_id, clientName: booking.client_name, serviceName: booking.service_name, date: dateLabel, time: booking.time_slot, masterName })
 
     if (SMS_ENABLED && booking.client_phone && smsConsent) {
       await supabase.from('sms_consent').upsert(

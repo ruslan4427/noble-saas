@@ -79,7 +79,7 @@ export interface ClientFavorite {
 }
 
 /** What a push carries for the app to open (no personal data beyond what the message text shows). */
-export interface ClientPushData { kind: 'booking_confirmed' | 'booking_reminder'; booking_id: string }
+export interface ClientPushData { kind: 'booking_confirmed' | 'booking_reminder' | 'booking_moved' | 'booking_cancelled'; booking_id: string }
 
 /** A salon as the app shows it (the same public data as the salon page). */
 export interface ClientSalon {
