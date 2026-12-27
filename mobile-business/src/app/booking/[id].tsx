@@ -77,15 +77,15 @@ export default function BookingDetails() {
       {active && (
         <>
           <View style={{ flexDirection: 'row', gap: space(2) }}>
-            <Button style={{ flex: 1 }} title="Done" busy={busy === 'completed'} disabled={!!busy} onPress={() => status('completed')} />
+            <Button style={{ flex: 1 }} title="Complete" busy={busy === 'completed'} disabled={!!busy} onPress={() => status('completed')} />
             <Button style={{ flex: 1 }} title="No-show" tone="secondary" busy={busy === 'no_show'} disabled={!!busy} onPress={() => status('no_show')} />
           </View>
           <Button title="Move" tone="secondary" disabled={!!busy} onPress={() => router.push({ pathname: '/booking/move', params: { id: b.id } })} />
-          <Button title="Cancel booking" tone="danger" busy={busy === 'cancel'} disabled={!!busy} onPress={cancel} />
+          <Button title="Cancel" tone="danger" busy={busy === 'cancel'} disabled={!!busy} onPress={cancel} />
         </>
       )}
       {(b.status === 'completed' || b.status === 'no_show') && (
-        <Button title="Undo, mark as booked" tone="quiet" busy={busy === 'confirmed'} disabled={!!busy} onPress={() => status('confirmed')} />
+        <Button title="Undo, mark as confirmed" tone="quiet" busy={busy === 'confirmed'} disabled={!!busy} onPress={() => status('confirmed')} />
       )}
     </ScrollView>
   )

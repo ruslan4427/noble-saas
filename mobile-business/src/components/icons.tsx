@@ -48,3 +48,12 @@ export function SettingsIcon({ color, size = 24 }: P) {
     </Svg>
   )
 }
+
+export function CloseIcon({ color, size = 24 }: P) {
+  return (
+    <Svg {...base(size, color)}>
+      <Path d="M18 6 6 18" />
+      <Path d="m6 6 12 12" />
+    </Svg>
+  )
+}
