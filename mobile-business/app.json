@@ -63,7 +63,11 @@
       "typedRoutes": true
     },
     "extra": {
-      "apiBase": "https://www.noblelink.app"
-    }
+      "apiBase": "https://www.noblelink.app",
+      "eas": {
+        "projectId": "eaa7231e-281f-48e7-a5ec-d85bdf9bad76"
+      }
+    },
+    "owner": "ruslan12334e"
   }
 }
