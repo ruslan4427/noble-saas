@@ -1,79 +1,133 @@
 import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { KeyboardAvoidingView, Platform, ScrollView, Share, Text } from 'react-native'
-import { slugError, TIMEZONES } from '@shared/salon-setup'
-import { updateSalon } from '@/lib/data'
+import { KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { billingLine } from '@shared/billing-status'
+import { CANCEL_WINDOW_OPTIONS, salonSettingsUpdate, settingsSlug, type SalonSettingsForm } from '@shared/salon-settings'
+import { loadCancelWindow, saveSalonSettings, updateSalon } from '@/lib/data'
 import { useSalon } from '@/lib/salon-context'
-import { bookingLink, bookingLinkText } from '@/lib/salon'
-import { color, font, space } from '@/lib/theme'
+import { color, font, radius, space, TOUCH } from '@/lib/theme'
 import { Button, Card, Field, Label, Notice } from '@/lib/ui'
+import { SalonLoading } from '@/components/actions'
 import { AvatarPicker } from '@/components/avatar'
+import { Chips } from '@/components/pickers'
 import { NavRow } from '@/components/rows'
+import { TimeField } from '@/components/time-field'
 
-// Settings tab: salon details, the booking link, AI and Our work, clients, account.
+const hm = (t: string | null | undefined, d: string) => (t || d).slice(0, 5)
+
+// Settings tab: the web's /dashboard → Settings, the same sections in the same order (Salon, Working hours, Client
+// changes when the salon has them, Manager profile, Social media, Save, Subscription) and the same save rules
+// (shared/salon-settings.ts). Below them, what only the app has: AI and Our work, Clients, Account.
 export default function Settings() {
   const router = useRouter()
-  const { salon, reload } = useSalon()
-  const [edit, setEdit] = useState(false)
-  const [f, setF] = useState({ name: '', slug: '', phone: '', address: '', owner_name: '' })
+  const insets = useSafeAreaInsets()
+  const { salon, error: salonErr, reload } = useSalon()
+  const [f, setF] = useState<SalonSettingsForm | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [saved, setSaved] = useState(false)
+
   useEffect(() => {
-    if (salon) setF({ name: salon.name, slug: salon.slug, phone: salon.phone ?? '', address: salon.address ?? '', owner_name: salon.owner_name ?? '' })
+    if (!salon) return
+    const form: SalonSettingsForm = {
+      name: salon.name, slug: salon.slug, phone: salon.phone ?? '', address: salon.address ?? '',
+      owner_name: salon.owner_name ?? '', owner_avatar_url: salon.owner_avatar_url,
+      instagram: salon.instagram ?? '', facebook: salon.facebook ?? '', tiktok: salon.tiktok ?? '',
+      work_start: hm(salon.work_start, '09:00'), work_end: hm(salon.work_end, '18:00'), cancel_window_hours: null,
+    }
+    setF(form)
+    void loadCancelWindow(salon.id).then((w) => setF((cur) => (cur ? { ...cur, cancel_window_hours: w } : cur)))
   }, [salon])
 
-  if (!salon) return null
-  const link = bookingLink(salon.slug)
-  const slugErr = f.slug !== salon.slug ? slugError(f.slug) : null
+  if (!salon || !f) return <SalonLoading error={salonErr} onRetry={() => void reload()} />
+  const set = (p: Partial<SalonSettingsForm>) => { setF({ ...f, ...p }); setSaved(false); setErr('') }
 
   async function save() {
-    if (!salon || f.name.trim().length < 2 || slugErr) return
+    if (!salon || !f) return
+    const r = salonSettingsUpdate(f)
+    if (!r.ok) { setErr(r.error === 'name_required' ? 'Enter the salon name.' : 'This URL is already taken.'); return }
     setBusy(true); setErr('')
     try {
-      await updateSalon(salon.id, { name: f.name.trim(), slug: f.slug, phone: f.phone.trim() || null, address: f.address.trim() || null, owner_name: f.owner_name.trim() || null })
-      await reload(); setEdit(false); setSaved(true)
+      const hoursChanged = r.update.work_start !== hm(salon.work_start, '09:00') || r.update.work_end !== hm(salon.work_end, '18:00')
+      await saveSalonSettings(salon.id, r.update, hoursChanged)
+      await reload(); setSaved(true)
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
 
+  const billing = billingLine(salon.sub_status, salon.trial_ends_at)
+  const slugChanged = settingsSlug(f.slug) !== salon.slug
+
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(3), paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
-        <Card style={{ gap: space(2) }}>
-          <Label>Booking link</Label>
-          <Text style={[font.body, { color: color.ink }]} selectable>{bookingLinkText(salon.slug)}</Text>
-          <Button title="Share link" tone="secondary" onPress={() => Share.share({ message: link, url: link })} />
-          <Button title="Show QR code" tone="secondary" onPress={() => router.push('/qr')} />
-        </Card>
+    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(8) + insets.bottom }} keyboardShouldPersistTaps="handled">
+
+        <Section title="Salon">
+          <Field id="s-name" label="Salon name" value={f.name} maxLength={60} onChangeText={(v) => set({ name: v, slug: settingsSlug(v) })} />
+          <View style={{ gap: space(2) }}>
+            <Text nativeID="s-slug" style={[font.small, { color: color.inkSecondary, fontWeight: '600' }]}>Booking URL</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: TOUCH, borderWidth: 1, borderColor: color.borderControl, borderRadius: radius.control, backgroundColor: color.surface, overflow: 'hidden' }}>
+              <Text style={[font.small, { color: color.inkMuted, paddingHorizontal: space(3), borderRightWidth: 1, borderRightColor: color.border, alignSelf: 'stretch', textAlignVertical: 'center', lineHeight: TOUCH - 2 }]}>noblelink.app/salon/</Text>
+              <TextInput accessibilityLabelledBy="s-slug" value={f.slug} autoCapitalize="none" autoCorrect={false} maxLength={32}
+                onChangeText={(v) => set({ slug: v.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-') })}
+                style={[font.body, { flex: 1, minHeight: TOUCH, paddingHorizontal: space(3), color: color.ink }]} />
+            </View>
+            <Text style={[font.small, { color: slugChanged ? color.danger : color.inkMuted }]}>Changing this will break existing links shared with clients.</Text>
+          </View>
+          <Field id="s-phone" label="Phone" value={f.phone} placeholder="+1 (555) 000-0000" keyboardType="phone-pad" textContentType="telephoneNumber" maxLength={30} onChangeText={(v) => set({ phone: v })} />
+          <Field id="s-address" label="Address" value={f.address} placeholder="123 Main St, City" textContentType="fullStreetAddress" maxLength={200} onChangeText={(v) => set({ address: v })} />
+        </Section>
+
+        <Section title="Working hours" sub="Sets the booking window for all staff. Changes apply to existing schedules.">
+          <TimeField label="Opens at" value={f.work_start} onChange={(v) => set({ work_start: v })} />
+          <TimeField label="Closes at" value={f.work_end} onChange={(v) => set({ work_end: v })} />
+        </Section>
+
+        {f.cancel_window_hours !== null && (
+          <Section title="Client changes" sub="Clients get a Manage booking link in their confirmation and reminder. They can cancel or pick another time themselves until the visit starts. Set hours only if you want changes to close earlier; after that, they are asked to call you.">
+            <Chips items={[...new Set([...CANCEL_WINDOW_OPTIONS, f.cancel_window_hours])].sort((a, b) => a - b).map((h) => ({ id: String(h), label: h === 0 ? 'Until the visit starts' : `${h} h before` }))}
+              value={String(f.cancel_window_hours)} onChange={(v) => set({ cancel_window_hours: Number(v) })} />
+          </Section>
+        )}
+
+        <Section title="Manager profile">
+          <AvatarPicker name={f.owner_name || salon.name} url={f.owner_avatar_url} path={`managers/${salon.id}`}
+            onChange={async (url) => { await updateSalon(salon.id, { owner_avatar_url: url }); set({ owner_avatar_url: url }); await reload() }} />
+          <Field id="s-owner" label="Your name" value={f.owner_name} placeholder="John Smith" maxLength={60} onChangeText={(v) => set({ owner_name: v })} />
+        </Section>
+
+        <Section title="Social media" sub="Links appear on your booking page so clients can follow you.">
+          <Field id="s-ig" label="Instagram" value={f.instagram} placeholder="https://instagram.com/yoursalon" autoCapitalize="none" autoCorrect={false} keyboardType="url" onChangeText={(v) => set({ instagram: v })} />
+          <Field id="s-fb" label="Facebook" value={f.facebook} placeholder="https://facebook.com/yoursalon" autoCapitalize="none" autoCorrect={false} keyboardType="url" onChangeText={(v) => set({ facebook: v })} />
+          <Field id="s-tt" label="TikTok" value={f.tiktok} placeholder="https://tiktok.com/@yoursalon" autoCapitalize="none" autoCorrect={false} keyboardType="url" onChangeText={(v) => set({ tiktok: v })} />
+        </Section>
+
+        {!!err && <Notice tone="danger" text={err} />}
+        {saved && <Notice tone="ok" text="Settings saved." />}
+        <Button title="Save settings" busy={busy} disabled={busy || !f.name.trim() || !f.slug.trim()} onPress={save} />
+
+        <Section title="Subscription">
+          <Text style={[font.body, { color: color.inkSecondary }]}>Plan: <Text style={{ color: color.ink, textTransform: 'capitalize' }}>{salon.plan_id ?? '—'}</Text> · Status: <Text style={{ color: color.ink }}>{billing.text}</Text></Text>
+          <Text style={[font.small, { color: color.inkMuted }]}>Your subscription is managed on the Noble website.</Text>
+        </Section>
+
+        <Label>In the app</Label>
         <NavRow title="AI consultant and Our work" detail="Haircut previews for clients, your photos" onPress={() => router.push('/salon/ai')} />
         <NavRow title="Clients" detail="Everyone who booked, with visits" onPress={() => router.push('/clients')} />
-        <NavRow title="Account" detail="Subscription, notifications, sign out, delete" onPress={() => router.push('/account')} />
-        {saved && !edit && <Notice tone="ok" text="Saved." />}
-        {!edit ? (
-          <Card style={{ gap: space(2) }}>
-            <Label>Details</Label>
-            <Text style={[font.h2, { color: color.ink }]}>{salon.name}</Text>
-            <AvatarPicker name={salon.owner_name || salon.name} url={salon.owner_avatar_url} path={`managers/${salon.id}`}
-              onChange={async (url) => { await updateSalon(salon.id, { owner_avatar_url: url }); await reload() }} />
-            <Text style={[font.body, { color: color.inkSecondary }]}>{[salon.phone, salon.address].filter(Boolean).join(' · ') || 'No phone or address yet'}</Text>
-            <Text style={[font.small, { color: color.inkMuted }]}>{TIMEZONES.find((t) => t.id === salon.timezone)?.label ?? salon.timezone}</Text>
-            <Button title="Edit details" tone="secondary" onPress={() => { setEdit(true); setSaved(false) }} />
-          </Card>
-        ) : (
-          <Card style={{ gap: space(3) }}>
-            <Field id="name" label="Salon name" value={f.name} onChangeText={(v) => setF({ ...f, name: v })} maxLength={60} />
-            <Field id="slug" label="Booking link" value={f.slug} autoCapitalize="none" autoCorrect={false} maxLength={32}
-              onChangeText={(v) => setF({ ...f, slug: v.toLowerCase().replace(/[^a-z0-9-]/g, '') })} error={slugErr ?? undefined} />
-            {f.slug !== salon.slug && !slugErr && <Text style={[font.small, { color: color.inkMuted }]}>The old link stops working. Update it in your Instagram bio and Google profile.</Text>}
-            <Field id="phone" label="Salon phone" value={f.phone} onChangeText={(v) => setF({ ...f, phone: v })} keyboardType="phone-pad" textContentType="telephoneNumber" maxLength={30} />
-            <Field id="address" label="Address" value={f.address} onChangeText={(v) => setF({ ...f, address: v })} textContentType="fullStreetAddress" maxLength={200} />
-            <Field id="owner" label="Your name" value={f.owner_name} onChangeText={(v) => setF({ ...f, owner_name: v })} maxLength={60} />
-            {!!err && <Notice tone="danger" text={err} />}
-            <Button title="Save" busy={busy} disabled={busy || f.name.trim().length < 2 || !!slugErr} onPress={save} />
-            <Button title="Cancel" tone="quiet" onPress={() => setEdit(false)} />
-          </Card>
-        )}
+        <NavRow title="Account" detail="Notifications, sign out, delete account" onPress={() => router.push('/account')} />
       </ScrollView>
     </KeyboardAvoidingView>
+  )
+}
+
+function Section({ title, sub, children }: { title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <Card style={{ gap: space(3) }}>
+      <View style={{ gap: space(1) }}>
+        <Text style={[font.label, { color: color.inkSecondary, textTransform: 'uppercase' }]}>{title}</Text>
+        {!!sub && <Text style={[font.small, { color: color.inkMuted }]}>{sub}</Text>}
+      </View>
+      {children}
+    </Card>
   )
 }

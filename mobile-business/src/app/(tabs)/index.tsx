@@ -9,7 +9,7 @@ import { useSalon } from '@/lib/salon-context'
 import { bookingLink, bookingLinkText } from '@/lib/salon'
 import { color, font, radius, space } from '@/lib/theme'
 import { Button, Card, Label, Notice } from '@/lib/ui'
-import { FloatingNewBooking } from '@/components/actions'
+import { FloatingNewBooking, LoadError, SalonLoading } from '@/components/actions'
 import { BookingRow } from '@/components/booking-row'
 
 const ACTIVE = ['confirmed', 'pending']
@@ -19,7 +19,7 @@ const sharedKey = (orgId: string) => `noble.business.linkShared.${orgId}`
 // today's and the next bookings, and the booking link.
 export default function Overview() {
   const router = useRouter()
-  const { salon, staff, services, tz, error: salonErr } = useSalon()
+  const { salon, staff, services, tz, error: salonErr, reload: reloadSalon } = useSalon()
   const today = todayIn(tz)
   const [list, setList] = useState<Booking[] | null>(null)
   const [err, setErr] = useState('')
@@ -37,7 +37,7 @@ export default function Overview() {
   }, [salon])
 
   const names = useMemo(() => new Map(staff.map((s) => [s.id, s.name])), [staff])
-  if (!salon) return null
+  if (!salon) return <SalonLoading error={salonErr} onRetry={() => void reloadSalon()} />
 
   const link = bookingLink(salon.slug)
   const active = (list ?? []).filter((b) => ACTIVE.includes(b.status) || (b.date === today && b.status === 'completed'))
@@ -69,7 +69,7 @@ export default function Overview() {
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4), paddingBottom: space(28) }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await load(); setRefreshing(false) }} />}>
-        {!!(err || salonErr) && <Notice tone="danger" text={err || salonErr} />}
+        {!!err && <LoadError text={err} onRetry={() => { setErr(''); void load() }} />}
 
         {doneCount < steps.length && (
           <Card style={{ gap: space(3) }}>
@@ -107,7 +107,7 @@ export default function Overview() {
 
         <View style={{ gap: space(2) }}>
           <Label>{`Today${todays.length ? ` · ${todays.length}` : ''}`}</Label>
-          {list === null ? <Text style={[font.small, { color: color.inkMuted }]}>Loading…</Text>
+          {list === null ? (err ? null : <Text style={[font.small, { color: color.inkMuted }]}>Loading…</Text>)
             : !todays.length ? <Notice text="No bookings today yet." />
             : todays.map((b) => <BookingRow key={b.id} b={b} barber={staff.length > 1 ? names.get(b.master_id) ?? '' : ''} onPress={() => router.push({ pathname: '/booking/[id]', params: { id: b.id } })} />)}
         </View>

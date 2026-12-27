@@ -1,81 +1,135 @@
-import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
+import { Stack, useLocalSearchParams } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { ScrollView, Switch, Text, View } from 'react-native'
+import { Pressable, ScrollView, Switch, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DAYS, defaultWeek, weekError, type DayHours } from '@shared/salon-setup'
 import { loadWeek, saveWeek } from '@/lib/data'
+import { amPm } from '@/lib/format'
 import { useSalon } from '@/lib/salon-context'
 import { color, font, radius, space } from '@/lib/theme'
-import { Button, Notice } from '@/lib/ui'
-import { TimeStepper } from '@/components/pickers'
+import { Button, Card, Label, Notice } from '@/lib/ui'
+import { LoadError } from '@/components/actions'
+import { TimeField } from '@/components/time-field'
 
-const toMin = (t: string) => { const [h, m] = t.split(':').map(Number); return h * 60 + m }
-const hhmm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
-const ORDER = [1, 2, 3, 4, 5, 6, 0] // Monday first
+const ORDER = [1, 2, 3, 4, 5, 6, 0] // Monday first, as on the web
+const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+type Hours = Pick<DayHours, 'work_start' | 'work_end' | 'break_start' | 'break_end'>
 
-// One barber's week: day off or open–close, and a break. The same rows the web's staff schedule edits.
-export default function Hours() {
+/** "9:00 AM – 7:05 PM · break 1:00 PM – 2:00 PM" or "Day off". */
+function daySummary(d: DayHours): string {
+  if (d.is_day_off) return 'Day off'
+  const main = `${amPm(d.work_start)} – ${amPm(d.work_end)}`
+  return d.break_start && d.break_end ? `${main} · break ${amPm(d.break_start)} – ${amPm(d.break_end)}` : main
+}
+
+// One barber's week, like the web's Staff → Schedule: each day is one line (Working switch and its hours); tap a
+// day to change Start, End and Break with the phone's time picker. "Same hours every working day" sets them all at
+// once. Nothing is written until "Save hours".
+export default function HoursScreen() {
   const { staff: staffId } = useLocalSearchParams<{ staff: string }>()
-  const router = useRouter()
+  const insets = useSafeAreaInsets()
   const { salon, staff } = useSalon()
   const [week, setWeek] = useState<DayHours[] | null>(null)
+  const [loadErr, setLoadErr] = useState('')
+  const [open, setOpen] = useState<number | null>(null)
+  const [same, setSame] = useState<Hours | null>(null)
+  const [dirty, setDirty] = useState(false)
+  const [saved, setSaved] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const barber = staff.find((s) => s.id === staffId)
 
-  useEffect(() => {
+  const load = () => {
     if (!staffId) return
-    void loadWeek(staffId).then((w) => setWeek(w ?? defaultWeek(salon?.work_start?.slice(0, 5) || '09:00', salon?.work_end?.slice(0, 5) || '18:00')))
-  }, [staffId, salon])
+    setLoadErr('')
+    loadWeek(staffId)
+      .then((w) => setWeek(w ?? defaultWeek(salon?.work_start?.slice(0, 5) || '09:00', salon?.work_end?.slice(0, 5) || '18:00')))
+      .catch(() => setLoadErr('Could not load the hours. Please try again.'))
+  }
+  useEffect(load, [staffId, salon]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (loadErr) return <View style={{ padding: space(4) }}><LoadError text={loadErr} onRetry={load} /></View>
   if (!salon || !staffId || !week) return <Text style={[font.small, { color: color.inkMuted, padding: space(4) }]}>Loading…</Text>
-  const set = (dow: number, f: Partial<DayHours>) => setWeek(week.map((d) => (d.day_of_week === dow ? { ...d, ...f } : d)))
+
+  const change = (next: DayHours[]) => { setWeek(next); setDirty(true); setSaved(false); setErr('') }
+  const set = (dow: number, f: Partial<DayHours>) => change(week.map((d) => (d.day_of_week === dow ? { ...d, ...f } : d)))
+  const firstWorking = week.find((d) => d.day_of_week === 1 && !d.is_day_off) ?? week.find((d) => !d.is_day_off) ?? week[1]
 
   async function save() {
     const e = weekError(week!)
     if (e) { setErr(e); return }
     setBusy(true); setErr('')
-    try { await saveWeek(salon!.id, staffId!, week!); router.back() } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
+    try { await saveWeek(salon!.id, staffId!, week!); setDirty(false); setSaved(true) } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
   }
 
   return (
-    <ScrollView contentContainerStyle={{ padding: space(4), gap: space(3), paddingBottom: space(10) }}>
+    <ScrollView contentContainerStyle={{ padding: space(4), gap: space(3), paddingBottom: space(8) + insets.bottom }}>
       <Stack.Screen options={{ title: barber ? `${barber.name}: hours` : 'Hours' }} />
+
+      <Card style={{ gap: space(3) }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(3) }}>
+          <View style={{ flex: 1 }}>
+            <Text style={[font.body, { fontWeight: '600', color: color.ink }]}>Same hours every working day</Text>
+            <Text style={[font.small, { color: color.inkSecondary }]}>Set them once for all the days switched on below.</Text>
+          </View>
+          {!same && <Button title="Set" tone="secondary" style={{ paddingHorizontal: space(4) }}
+            onPress={() => setSame({ work_start: firstWorking.work_start, work_end: firstWorking.work_end, break_start: firstWorking.break_start, break_end: firstWorking.break_end })} />}
+        </View>
+        {same && <>
+          <HoursFields h={same} onChange={(f) => setSame({ ...same, ...f })} />
+          <Button title="Apply to all working days" onPress={() => { change(week.map((d) => (d.is_day_off ? d : { ...d, ...same }))); setSame(null) }} />
+          <Button title="Cancel" tone="quiet" onPress={() => setSame(null)} />
+        </>}
+      </Card>
+
+      <Label>Week</Label>
       {ORDER.map((dow) => {
         const d = week.find((x) => x.day_of_week === dow)!
-        const hasBreak = !!(d.break_start && d.break_end)
+        const expanded = open === dow && !d.is_day_off
         return (
-          <View key={dow} style={{ gap: space(3), backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, borderRadius: radius.card, padding: space(4) }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text style={[font.body, { fontWeight: '600', color: color.ink, flex: 1 }]}>{DAYS[dow]}</Text>
-              <Text style={[font.small, { color: color.inkSecondary, marginRight: space(2) }]}>{d.is_day_off ? 'Day off' : 'Working'}</Text>
-              <Switch value={!d.is_day_off} onValueChange={(on) => set(dow, { is_day_off: !on })} accessibilityLabel={`${DAYS[dow]} working`} />
+          <View key={dow} style={{ backgroundColor: color.surface, borderWidth: 1, borderColor: expanded ? color.ink : color.border, borderRadius: radius.card }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(3), paddingHorizontal: space(4), minHeight: 60 }}>
+              <Pressable accessibilityRole="button" accessibilityLabel={`${DAYS[dow]}, ${daySummary(d)}`} accessibilityHint={d.is_day_off ? undefined : 'Change the hours'}
+                disabled={d.is_day_off} onPress={() => setOpen(expanded ? null : dow)} style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space(3), paddingVertical: space(3) }}>
+                <Text style={[font.body, { fontWeight: '600', color: color.ink, width: 40 }]}>{SHORT[dow]}</Text>
+                <Text style={[font.small, font.num, { color: d.is_day_off ? color.inkMuted : color.inkSecondary, flex: 1 }]}>{daySummary(d)}</Text>
+                {!d.is_day_off && <Text style={[font.h2, { color: color.inkMuted }]}>{expanded ? '⌃' : '›'}</Text>}
+              </Pressable>
+              <Switch value={!d.is_day_off} onValueChange={(on) => { set(dow, { is_day_off: !on }); if (!on && open === dow) setOpen(null) }} accessibilityLabel={`${DAYS[dow]} working`} />
             </View>
-            {!d.is_day_off && <>
-              <View style={{ flexDirection: 'row', gap: space(3) }}>
-                <TimeStepper label="Opens" value={toMin(d.work_start)} step={30} min={5 * 60} max={22 * 60} onChange={(m) => set(dow, { work_start: hhmm(m) })} />
-                <TimeStepper label="Closes" value={toMin(d.work_end)} step={30} min={6 * 60} max={23 * 60 + 30} onChange={(m) => set(dow, { work_end: hhmm(m) })} />
+            {expanded && (
+              <View style={{ paddingHorizontal: space(4), paddingBottom: space(4), gap: space(3) }}>
+                <HoursFields h={d} onChange={(f) => set(dow, f)} />
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                <Text style={[font.small, { color: color.inkSecondary, flex: 1 }]}>Break</Text>
-                <Switch value={hasBreak} accessibilityLabel={`${DAYS[dow]} break`}
-                  onValueChange={(on) => set(dow, on ? { break_start: '13:00', break_end: '14:00' } : { break_start: null, break_end: null })} />
-              </View>
-              {hasBreak && (
-                <View style={{ flexDirection: 'row', gap: space(3) }}>
-                  <TimeStepper label="Break from" value={toMin(d.break_start!)} step={15} onChange={(m) => set(dow, { break_start: hhmm(m) })} />
-                  <TimeStepper label="to" value={toMin(d.break_end!)} step={15} onChange={(m) => set(dow, { break_end: hhmm(m) })} />
-                </View>
-              )}
-            </>}
+            )}
           </View>
         )
       })}
-      <Button title="Copy Monday to all working days" tone="quiet" onPress={() => {
-        const mon = week.find((x) => x.day_of_week === 1)!
-        setWeek(week.map((d) => (d.is_day_off ? d : { ...d, work_start: mon.work_start, work_end: mon.work_end, break_start: mon.break_start, break_end: mon.break_end })))
-      }} />
+
       {!!err && <Notice tone="danger" text={err} />}
-      <Button title="Save hours" busy={busy} disabled={busy} onPress={save} />
+      {saved && !dirty && <Notice tone="ok" text="Saved. Clients see the new hours right away." />}
+      {dirty && <Text style={[font.small, { color: color.inkMuted, textAlign: 'center' }]}>You have unsaved changes.</Text>}
+      <Button title="Save hours" busy={busy} disabled={busy || !dirty} onPress={save} />
     </ScrollView>
+  )
+}
+
+/** Start, End and an optional Break: the web's labels. */
+function HoursFields({ h, onChange }: { h: Hours; onChange: (f: Partial<Hours>) => void }) {
+  const hasBreak = !!(h.break_start && h.break_end)
+  return (
+    <View style={{ gap: space(3) }}>
+      <TimeField label="Start" value={h.work_start} onChange={(v) => onChange({ work_start: v })} />
+      <TimeField label="End" value={h.work_end} onChange={(v) => onChange({ work_end: v })} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44 }}>
+        <Text style={[font.body, { color: color.inkSecondary, flex: 1 }]}>Break</Text>
+        <Switch value={hasBreak} accessibilityLabel="Break"
+          onValueChange={(on) => onChange(on ? { break_start: '13:00', break_end: '14:00' } : { break_start: null, break_end: null })} />
+      </View>
+      {hasBreak && <>
+        <TimeField label="Break start" value={h.break_start!} onChange={(v) => onChange({ break_start: v })} />
+        <TimeField label="Break end" value={h.break_end!} onChange={(v) => onChange({ break_end: v })} />
+      </>}
+    </View>
   )
 }

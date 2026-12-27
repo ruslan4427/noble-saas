@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text } from 'react-native'
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { ApiError } from '@core/http'
 import { api } from '@/lib/api'
 import { removeStaff, updateStaff } from '@/lib/data'
 import { useSalon } from '@/lib/salon-context'
 import { color, font, space } from '@/lib/theme'
 import { Button, Card, Field, Notice } from '@/lib/ui'
-import { AvatarPicker } from '@/components/avatar'
+import { Avatar, AvatarPicker } from '@/components/avatar'
 import { NavRow } from '@/components/rows'
 
 // Staff tab: barbers (add with the plan limit checked on the server, rename, remove, photo), each barber's hours,
@@ -61,8 +61,17 @@ export default function Staff() {
         )}
         {!staff.length && !form && <Notice text="Add yourself and everyone who takes clients. Each barber gets the salon’s hours; change them per barber." />}
         {staff.map((s) => (
-          <Card key={s.id} style={{ gap: space(2) }}>
-            <NavRow title={s.name} detail={[s.role, 'Hours and breaks'].filter(Boolean).join(' · ')} onPress={() => router.push({ pathname: '/salon/hours', params: { staff: s.id } })} />
+          <Card key={s.id} style={{ gap: space(2), padding: space(4) }}>
+            <Pressable accessibilityRole="button" accessibilityLabel={`${s.name}${s.role ? `, ${s.role}` : ''}. Hours and breaks`}
+              onPress={() => router.push({ pathname: '/salon/hours', params: { staff: s.id } })}
+              style={({ pressed }) => [{ flexDirection: 'row', alignItems: 'center', gap: space(3), minHeight: 56 }, pressed && { opacity: 0.7 }]}>
+              <Avatar name={s.name} url={s.avatar_url} size={48} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[font.body, { fontWeight: '600', color: color.ink }]}>{s.name}</Text>
+                <Text style={[font.small, { color: color.inkSecondary }]}>{[s.role, 'Hours and breaks'].filter(Boolean).join(' · ')}</Text>
+              </View>
+              <Text style={[font.h2, { color: color.inkMuted }]}>›</Text>
+            </Pressable>
             <Button title="Edit name, role or photo" tone="quiet" onPress={() => setForm({ id: s.id, name: s.name, role: s.role ?? '' })} />
           </Card>
         ))}

@@ -35,3 +35,25 @@ export function HeaderCancel({ label = 'Cancel' }: { label?: string }) {
     </Pressable>
   )
 }
+
+/** A load that failed: what happened and "Try again", instead of an endless "Loading…". */
+export function LoadError({ text, onRetry }: { text: string; onRetry: () => void }) {
+  return (
+    <View accessibilityRole="alert" style={{ backgroundColor: color.dangerSoft, borderRadius: radius.control, padding: space(4), gap: space(3) }}>
+      <Text style={[font.body, { color: color.ink }]}>{text}</Text>
+      <Pressable accessibilityRole="button" onPress={onRetry}
+        style={({ pressed }) => [{ minHeight: TOUCH, borderRadius: radius.control, backgroundColor: color.surface, borderWidth: 1, borderColor: color.borderControl, alignItems: 'center', justifyContent: 'center' }, pressed && { opacity: 0.85 }]}>
+        <Text style={[font.body, { color: color.ink, fontWeight: '600' }]}>Try again</Text>
+      </Pressable>
+    </View>
+  )
+}
+
+/** While the salon itself loads (or fails to): every tab shows this instead of a blank screen. */
+export function SalonLoading({ error, onRetry }: { error: string; onRetry: () => void }) {
+  return (
+    <View style={{ flex: 1, padding: space(4), justifyContent: error ? 'flex-start' : 'center', alignItems: error ? 'stretch' : 'center' }}>
+      {error ? <LoadError text={error} onRetry={onRetry} /> : <Text style={[font.small, { color: color.inkMuted }]}>Loading…</Text>}
+    </View>
+  )
+}
