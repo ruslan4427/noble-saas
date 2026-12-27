@@ -28,4 +28,35 @@ export type OwnerPushKind = 'new' | 'cancel' | 'move'
 /** `data` of an owner push: the app opens the booking. */
 export interface OwnerPushData { kind: `owner_booking_${OwnerPushKind}`; booking_id: string; org_id: string }
 
-export type OwnerErrorCode = 'UNAUTHORIZED' | 'FORBIDDEN' | 'NO_SALON' | 'INVALID_DATA' | 'UNAVAILABLE' | 'RATE_LIMITED' | 'SERVER_ERROR'
+export type OwnerErrorCode = 'UNAUTHORIZED' | 'FORBIDDEN' | 'NO_SALON' | 'NOT_FOUND' | 'INVALID_DATA' | 'UNAVAILABLE' | 'RATE_LIMITED' | 'SERVER_ERROR'
+
+// ── Stage 2b: booking changes by the owner (/api/owner/bookings*) ────────────────────────────────────────
+const YMD = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
+const HM = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+
+/** POST /api/owner/bookings: a walk-in or a phone booking. Price and duration come from the service. */
+export const OwnerBookingCreate = z.object({
+  master_id: z.string().uuid(),
+  service_id: z.string().uuid(),
+  date: YMD,
+  time: HM,
+  client_name: z.string().trim().min(2).max(100),
+  client_phone: z.string().regex(/^\+[1-9]\d{6,14}$/).optional().or(z.literal('')),
+  client_email: z.string().trim().email().max(254).optional().or(z.literal('')),
+  /** email the client the usual confirmation (and SMS only if they agreed to SMS before) */
+  notify_client: z.boolean().optional().default(true),
+}).strict()
+export type OwnerBookingCreate = z.infer<typeof OwnerBookingCreate>
+
+/** PATCH /api/owner/bookings/:id: either a move (date + time [+ barber]) or a status. */
+export const OwnerBookingPatch = z.union([
+  z.object({ date: YMD, time: HM, master_id: z.string().uuid().optional(), notify_client: z.boolean().optional().default(true) }).strict(),
+  z.object({ status: z.enum(['confirmed', 'completed', 'no_show']) }).strict(),
+])
+export type OwnerBookingPatch = z.infer<typeof OwnerBookingPatch>
+
+/** POST /api/owner/bookings/:id/cancel */
+export const OwnerBookingCancel = z.object({ notify_client: z.boolean().optional().default(true) }).strict()
+
+export type OwnerBookingErrorCode =
+  | OwnerErrorCode | 'NOT_FOUND' | 'NOT_ACTIVE' | 'SLOT_OCCUPIED' | 'past_slot' | 'too_far' | 'invalid_time' | string

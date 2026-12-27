@@ -10,7 +10,7 @@
 - [ ] RLS review for a Bearer-session owner (salon, staff, services, schedule, blocks, storage)
 
 ## 2b · Calendar (2 weeks)
-- [ ] `POST /api/owner/bookings` (manual booking), `PATCH /api/owner/bookings/:id` (move, status), `POST …/cancel`; tests
+- [x] `POST /api/owner/bookings` (manual booking), `PATCH /api/owner/bookings/:id` (move, status), `POST …/cancel`; tests. Logic in `src/lib/booking/owner.ts`; owner cancel now tells the client (email, SMS with consent, app push) unless `notify_client: false`
 - [ ] web dashboard moved onto these routes (no direct booking writes, no browser calls to `/api/email/*`, `/api/sms/send`)
 - [ ] app: Today, Week, booking details (call / text, AI look), new booking, move, cancel, block time, vacations
 - [ ] live updates (realtime on bookings by org)
