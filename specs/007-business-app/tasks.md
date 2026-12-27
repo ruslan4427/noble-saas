@@ -26,7 +26,7 @@
 - [x] first TestFlight steps for Ruslan: `testflight.md`
 
 ## 2d · Clients, AI, billing, deletion (1 week)
-- [ ] `GET /api/owner/clients`; list with search; client → their bookings
+- [x] `GET /api/owner/clients`; list with search; client → their bookings
 - [ ] AI consultant settings; "Our work" from the camera
 - [ ] subscription status; US-storefront billing link behind the switch; neutral text elsewhere
 - [ ] account deletion flow (per open-questions.md §5); `/account/delete` owner section; Privacy / Terms update

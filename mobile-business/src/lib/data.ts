@@ -157,3 +157,14 @@ export async function saveWeek(orgId: string, staffId: string, week: DayHours[])
   const { error } = await supabase.from('staff_schedule').upsert(rows, { onConflict: 'staff_id,day_of_week' })
   if (error) throw new Error('Could not save the hours. Please try again.')
 }
+
+/** One client's bookings, newest first; `key` comes from /api/owner/clients (p:phone, e:email, n:name). */
+export async function loadClientBookings(orgId: string, key: string): Promise<Booking[]> {
+  const v = key.slice(2)
+  const like = v.replace(/[%_\\]/g, '\\$&') // exact match, case-insensitive
+  let q = supabase.from('bookings').select(BOOKING_COLS).eq('org_id', orgId)
+  q = key.startsWith('p:') ? q.eq('client_phone', v) : key.startsWith('e:') ? q.ilike('client_email', like) : q.ilike('client_name', like)
+  const { data, error } = await q.order('date', { ascending: false }).order('time_slot', { ascending: false }).limit(200)
+  if (error) throw new Error('Could not load bookings. Please try again.')
+  return (data ?? []) as Booking[]
+}
