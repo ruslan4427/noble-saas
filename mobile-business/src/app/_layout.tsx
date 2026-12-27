@@ -1,7 +1,9 @@
 import { Stack, useRouter, useSegments } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
+import * as Notifications from 'expo-notifications'
 import { useEffect } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
+import { SalonProvider } from '@/lib/salon-context'
 import { SessionProvider, useSession } from '@/lib/session'
 import { color } from '@/lib/theme'
 
@@ -16,9 +18,26 @@ function Gate() {
     if (!session && !inAuth) router.replace('/sign-in')
     else if (session && inAuth) router.replace('/')
   }, [session, ready, segments, router])
+
+  // Tapping a booking notification opens that booking (also when the tap started the app).
+  const signedIn = !!session
+  useEffect(() => {
+    if (!signedIn) return
+    const open = (r: Notifications.NotificationResponse | null) => {
+      const id = (r?.notification.request.content.data as { booking_id?: unknown } | undefined)?.booking_id
+      if (typeof id === 'string' && id) router.push({ pathname: '/booking/[id]', params: { id } })
+    }
+    void Notifications.getLastNotificationResponseAsync().then(open).catch(() => {})
+    const sub = Notifications.addNotificationResponseReceivedListener(open)
+    return () => sub.remove()
+  }, [signedIn, router])
   return (
     <Stack screenOptions={{ headerTintColor: color.ink, headerStyle: { backgroundColor: color.bg }, headerShadowVisible: false, contentStyle: { backgroundColor: color.bg }, headerBackButtonDisplayMode: 'minimal' }}>
       <Stack.Screen name="index" options={{ title: 'Noble' }} />
+      <Stack.Screen name="account" options={{ title: 'Account' }} />
+      <Stack.Screen name="booking/[id]" options={{ title: 'Booking' }} />
+      <Stack.Screen name="booking/new" options={{ title: 'New booking', presentation: 'modal' }} />
+      <Stack.Screen name="booking/move" options={{ title: 'Move booking', presentation: 'modal' }} />
       <Stack.Screen name="(auth)" options={{ headerShown: false }} />
     </Stack>
   )
@@ -29,7 +48,9 @@ export default function Root() {
     <SafeAreaProvider>
       <SessionProvider>
         <StatusBar style="dark" />
-        <Gate />
+        <SalonProvider>
+          <Gate />
+        </SalonProvider>
       </SessionProvider>
     </SafeAreaProvider>
   )

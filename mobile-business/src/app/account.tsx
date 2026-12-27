@@ -1,0 +1,56 @@
+import { useFocusEffect } from 'expo-router'
+import { useCallback, useState } from 'react'
+import { ScrollView, Share, Text } from 'react-native'
+import { color, font, space } from '@/lib/theme'
+import { Button, Card, Label, Notice } from '@/lib/ui'
+import { api } from '@/lib/api'
+import { API_BASE } from '@/lib/config'
+import { enablePush, forgetPush, pushIsOn } from '@/lib/push'
+import { useSalon } from '@/lib/salon-context'
+import { useSession } from '@/lib/session'
+import { supabase } from '@/lib/supabase'
+
+// Account: the booking link, notifications, sign out. (Salon setup, billing and account deletion come in 2c–2d.)
+export default function Account() {
+  const { session } = useSession()
+  const { salon } = useSalon()
+  const [push, setPush] = useState<'unknown' | 'available' | 'on' | 'off'>('unknown')
+  const [msg, setMsg] = useState('')
+
+  useFocusEffect(useCallback(() => {
+    void (async () => {
+      const available = await api.me().then((m) => m.push_available).catch(() => false)
+      setPush(!available ? 'off' : (await pushIsOn()) ? 'on' : 'available')
+    })()
+  }, []))
+
+  const link = salon ? `${API_BASE}/${salon.slug}` : ''
+  return (
+    <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4) }}>
+      {salon && (
+        <Card style={{ gap: space(2) }}>
+          <Label>Booking link</Label>
+          <Text style={[font.body, { color: color.ink }]} selectable>{link.replace(/^https?:\/\//, '')}</Text>
+          <Button title="Share link" tone="secondary" onPress={() => Share.share({ message: link, url: link })} />
+        </Card>
+      )}
+      {salon && push === 'available' && (
+        <Card style={{ gap: space(3) }}>
+          <Text style={[font.h2, { color: color.ink }]}>Know the moment someone books</Text>
+          <Text style={[font.body, { color: color.inkSecondary }]}>Get a notification for every new booking, cancellation and time change. You can turn it off any time.</Text>
+          {!!msg && <Notice text={msg} />}
+          <Button title="Turn on notifications" onPress={async () => {
+            try {
+              const r = await enablePush()
+              if (r === 'on') setPush('on')
+              else setMsg(r === 'denied' ? 'Notifications are off for Noble. Turn them on in your phone’s Settings.' : 'Notifications are not available on this device.')
+            } catch (e) { setMsg((e as Error).message) }
+          }} />
+        </Card>
+      )}
+      {push === 'on' && <Notice tone="ok" text="Notifications are on for new bookings and changes." />}
+      <Text style={[font.small, { color: color.inkMuted }]}>Signed in as {session?.user.email}</Text>
+      <Button title="Sign out" tone="quiet" onPress={async () => { await forgetPush(); await supabase.auth.signOut() }} />
+    </ScrollView>
+  )
+}
