@@ -29,7 +29,7 @@
 - [x] `GET /api/owner/clients`; list with search; client → their bookings
 - [x] AI consultant settings; "Our work" from the camera
 - [x] subscription status; billing link behind the OWNER_BILLING_LINK switch; neutral text otherwise
-- [ ] account deletion flow (per open-questions.md §5); `/account/delete` owner section; Privacy / Terms update
+- [x] account deletion flow (per open-questions.md §5): DELETE /api/owner/account, purge after 30 days behind OWNER_PURGE_ENABLED, SQL `sql/owner_deletion.sql`; `/account/delete` owner section; Privacy §6
 
 ## 2e · Stores (1–1.5 weeks)
 - [ ] store listing, App Privacy, Data safety (from `store-listing.md`), screenshots with synthetic data

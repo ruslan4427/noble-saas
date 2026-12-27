@@ -27,6 +27,7 @@ export const api = {
   works: (orgId: string) => call<{ ready: boolean; works: Work[]; rights_version: string }>(`/api/ai-looks/works?org_id=${encodeURIComponent(orgId)}`),
   addWork: (form: FormData) => call<{ ready: boolean; works: Work[] }>('/api/ai-looks/works', { method: 'POST', body: form }),
   deleteWork: (orgId: string, id: string) => call<{ ready: boolean; works: Work[] }>(`/api/ai-looks/works?org_id=${encodeURIComponent(orgId)}&id=${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  deleteAccount: (confirm_name: string) => call<{ ok: true; purge_after: string | null }>('/api/owner/account', { method: 'DELETE', body: JSON.stringify({ confirm_name }) }),
   clients: () => call<{ clients: OwnerClient[]; truncated: boolean }>('/api/owner/clients'),
   /** Public: free times for a barber on a day (the same endpoint the salon page uses). */
   availability: (q: { date: string; staff_id: string; org_id: string; duration: number }) =>
