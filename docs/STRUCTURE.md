@@ -37,14 +37,12 @@ noble-saas/
 | Endpoint | File | Purpose |
 |---|---|---|
 | `POST /api/book` | `api/book/route.ts` | Create booking with full server-side validation |
-| `POST /api/reschedule` | `api/reschedule/route.ts` | Reschedule existing booking |
+| `POST/PATCH /api/owner/bookings*` | `api/owner/bookings/` | Owner: manual booking, move, status, cancel (+ client messages) |
 | `GET /api/booking/status` | `api/booking/status/route.ts` | Check booking status by ID |
 | `GET /api/analytics/capacity` | `api/analytics/capacity/route.ts` | Capacity utilization data |
 | `POST /api/email/booking` | `api/email/booking/route.ts` | Send booking confirmation email (Resend) |
-| `POST /api/email/reschedule` | `api/email/reschedule/route.ts` | Send reschedule email |
 | `POST /api/sms/consent` | `api/sms/consent/route.ts` | Record SMS opt-in |
 | `POST /api/sms/optout` | `api/sms/optout/route.ts` | Record SMS opt-out |
-| `POST /api/sms/send` | `api/sms/send/route.ts` | Send SMS via Twilio |
 | `POST /api/cron/reminders` | `api/cron/reminders/route.ts` | Cron: send appointment reminders |
 | `POST /api/stripe/checkout` | `api/stripe/checkout/route.ts` | Create Stripe checkout session |
 | `POST /api/webhooks/stripe` | `api/webhooks/stripe/route.ts` | Handle Stripe webhook events |

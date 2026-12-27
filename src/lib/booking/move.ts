@@ -4,8 +4,8 @@ import { logger } from '@/lib/logger'
 import { validateBookingSlot } from '@/lib/booking-validation'
 import { slotTimes, isSlotConflict } from '@/lib/booking/request'
 
-// One place that moves a booking to another slot (spec 005). Used by the owner's drag-and-drop
-// (/api/reschedule) and by the client's manage page (/api/manage/[token]). Same checks as booking:
+// One place that moves a booking to another slot (spec 005). Used by the owner (/api/owner/bookings/:id,
+// web dashboard and business app) and by the client's manage page (/api/manage/[token]). Same checks as booking:
 // validateBookingSlot (schedule, breaks, vacation, blocks, overlap) and the DB exclusion constraint.
 
 export interface MoveInput {
