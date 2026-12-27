@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useState, useCallback } from 'react'
+import { setBookingStatus } from '@/lib/owner-bookings-client'
 import { createClient } from '@/lib/supabase'
 import { toAmPm } from '@/lib/time'
 import { useQueryState } from '@/lib/url-state'
@@ -275,13 +276,9 @@ export default function RecentBookings({ orgId, staff, refreshKey = 0, highlight
     // Optimistic update
     setBookings(prev => prev.map(b => b.id === bookingId ? { ...b, status: newStatus } : b))
 
-    const { error } = await supabase
-      .from('bookings')
-      .update({ status: newStatus })
-      .eq('id', bookingId)
-
-    if (error) {
-      console.error('Status update failed:', error)
+    const r = await setBookingStatus(bookingId, newStatus)
+    if (!r.ok) {
+      window.alert(r.error)
       // Rollback
       load()
     }

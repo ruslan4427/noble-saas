@@ -4,6 +4,7 @@ import { AiLookPanel } from '@/components/AiLookPanel'
 import { toAmPm } from '@/lib/time'
 import { useEffect, useState, useCallback, useRef } from 'react'
 import { readParam, writeParams, isYmd, isId } from '@/lib/url-state'
+import { setBookingStatus, moveBookingTo } from '@/lib/owner-bookings-client'
 import { createClient } from '@/lib/supabase'
 import { STATUS_STYLE, ACTION_STYLE, STAFF_COLORS } from '@/components/status'
 
@@ -325,8 +326,8 @@ export default function BookingCalendar({ orgId, orgTimezone, staff, orgWorkStar
   async function handleStatusChange(bookingId: string, newStatus: string) {
     setBookings(prev => prev.map(b => b.id===bookingId ? {...b, status:newStatus} : b))
     setSelectedBooking(prev => prev?.id===bookingId ? {...prev, status:newStatus} : prev)
-    const { error } = await supabase.from('bookings').update({ status:newStatus }).eq('id',bookingId)
-    if (error) { console.error('Status update failed:', error); fetchBookings() }
+    const r = await setBookingStatus(bookingId, newStatus)
+    if (!r.ok) { window.alert(r.error); fetchBookings() }
   }
 
   function handleDragStart(b: Booking) {
@@ -346,17 +347,10 @@ export default function BookingCalendar({ orgId, orgTimezone, staff, orgWorkStar
     if (!rescheduleConfirm) return
     setSaving(true)
     const { booking:b, newDate, newTime, newMasterId } = rescheduleConfirm
-    const [h,m] = newTime.split(':').map(Number)
-    const newStart = new Date(`${newDate}T${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:00`)
-    const newReminderAt = new Date(newStart.getTime() - 2*60*60*1000)
-    setBookings(prev => prev.map(x => x.id===b.id ? {...x, date:newDate, time_slot:newTime, master_id:newMasterId, start_time:newStart.toISOString()} : x))
-    try {
-      const { error } = await supabase.from('bookings').update({ date:newDate, time_slot:newTime, master_id:newMasterId, start_time:newStart.toISOString(), reminder_at:newReminderAt.toISOString(), reminder_sent:false }).eq('id',b.id)
-      if (error) throw error
-      const sm = staff.find(s => s.id===newMasterId)
-      fetch('/api/email/reschedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({booking_id:b.id,org_id:orgId,client_name:b.client_name,client_phone:b.client_phone,client_email:b.client_email,master_name:sm?.name??'',service_name:b.service_name,old_date:b.date,old_time:b.time_slot,new_date:newDate,new_time:newTime})}).catch(()=>{})
-      fetch('/api/sms/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'reschedule',booking_id:b.id,old_date:b.date,old_time:b.time_slot})}).catch(()=>{})
-    } catch(err) { console.error('Reschedule failed:', err); fetchBookings() }
+    setBookings(prev => prev.map(x => x.id===b.id ? {...x, date:newDate, time_slot:newTime, master_id:newMasterId} : x))
+    const r = await moveBookingTo(b.id, { date:newDate, time:newTime, master_id:newMasterId })
+    if (!r.ok) window.alert(r.error)
+    fetchBookings(true)
     setSaving(false); setRescheduleConfirm(null)
   }
 
