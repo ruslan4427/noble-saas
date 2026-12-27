@@ -60,3 +60,32 @@ export function useBookingsLive(orgId: string | undefined, onChange: () => void,
     return () => { clearTimeout(debounce); clearInterval(poll); app.remove(); void supabase.removeChannel(channel) }
   }, [orgId, pollMs])
 }
+
+// ── Time off: the same tables the web dashboard writes (RLS: the owner's org only) ────────────────────────
+/** calendar_blocks: hours or whole days, for one barber or (staff_id null) the whole salon. */
+export interface Block { id: string; staff_id: string | null; start_time: string; end_time: string; reason: string | null; type: 'time' | 'full_day' }
+/** vacation_blocks: whole days for one barber. */
+export interface Vacation { id: string; staff_id: string; date_from: string; date_to: string; note: string | null }
+
+export async function loadTimeOff(orgId: string, today: string): Promise<{ blocks: Block[]; vacations: Vacation[] }> {
+  const [b, v] = await Promise.all([
+    supabase.from('calendar_blocks').select('id, staff_id, start_time, end_time, reason, type').eq('org_id', orgId)
+      .gt('end_time', new Date().toISOString()).order('start_time'),
+    supabase.from('vacation_blocks').select('id, staff_id, date_from, date_to, note').eq('org_id', orgId)
+      .gte('date_to', today).order('date_from'),
+  ])
+  if (b.error || v.error) throw new Error('Could not load time off. Please try again.')
+  return { blocks: (b.data ?? []) as Block[], vacations: (v.data ?? []) as Vacation[] }
+}
+export async function addBlock(orgId: string, b: { staff_id: string | null; start_time: string; end_time: string; reason: string; type: 'time' | 'full_day' }) {
+  const { error } = await supabase.from('calendar_blocks').insert({ org_id: orgId, ...b, updated_at: new Date().toISOString() })
+  if (error) throw new Error('Could not save. Please try again.')
+}
+export async function addVacation(orgId: string, v: { staff_id: string; date_from: string; date_to: string; note: string | null }) {
+  const { error } = await supabase.from('vacation_blocks').insert({ org_id: orgId, ...v })
+  if (error) throw new Error('Could not save. Please try again.')
+}
+export async function removeTimeOff(kind: 'block' | 'vacation', orgId: string, id: string) {
+  const { error } = await supabase.from(kind === 'block' ? 'calendar_blocks' : 'vacation_blocks').delete().eq('id', id).eq('org_id', orgId)
+  if (error) throw new Error('Could not remove. Please try again.')
+}

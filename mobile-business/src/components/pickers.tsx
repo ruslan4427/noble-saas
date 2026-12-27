@@ -83,3 +83,26 @@ const s = StyleSheet.create({
   slot: { width: '31%', minHeight: TOUCH, borderRadius: radius.control, borderWidth: 1, borderColor: color.border, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
   on: { backgroundColor: color.ink, borderColor: color.ink },
 })
+
+/** "− 9:00 AM +" in `step`-minute steps between `min` and `max` (minutes after midnight). */
+export function TimeStepper({ label, value, onChange, step = 15, min = 0, max = 24 * 60 - 15 }: { label: string; value: number; onChange: (m: number) => void; step?: number; min?: number; max?: number }) {
+  const t = `${String(Math.floor(value / 60)).padStart(2, '0')}:${String(value % 60).padStart(2, '0')}`
+  const btn = (txt: string, d: number, a11y: string) => (
+    <Pressable accessibilityRole="button" accessibilityLabel={a11y} disabled={value + d < min || value + d > max}
+      onPress={() => onChange(Math.min(max, Math.max(min, value + d)))} hitSlop={6}
+      style={({ pressed }) => [stepStyle.step, pressed && { backgroundColor: color.surfaceMuted }, (value + d < min || value + d > max) && { opacity: 0.4 }]}>
+      <Text style={[font.h2, { color: color.ink }]}>{txt}</Text>
+    </Pressable>
+  )
+  return (
+    <View style={{ flex: 1, gap: space(1) }}>
+      <Text style={[font.small, { color: color.inkMuted }]}>{label}</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(2) }} accessibilityLabel={`${label} ${amPm(t)}`}>
+        {btn('−', -step, `${label} earlier`)}
+        <Text style={[font.body, font.num, { fontWeight: '600', color: color.ink, flex: 1, textAlign: 'center' }]}>{amPm(t)}</Text>
+        {btn('+', step, `${label} later`)}
+      </View>
+    </View>
+  )
+}
+const stepStyle = StyleSheet.create({ step: { width: TOUCH, height: TOUCH, borderRadius: radius.control, borderWidth: 1, borderColor: color.borderControl, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' } })
