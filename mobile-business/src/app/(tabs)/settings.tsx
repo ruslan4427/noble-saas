@@ -5,7 +5,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ownerAvatarPath } from '@shared/avatars'
 import { billingLine } from '@shared/billing-status'
 import { CANCEL_WINDOW_OPTIONS, salonSettingsUpdate, settingsSlug, type SalonSettingsForm } from '@shared/salon-settings'
-import { loadCancelWindow, saveSalonSettings, updateSalon } from '@/lib/data'
+import { draft, type Draft } from '@shared/draft'
+import { loadCancelWindow, saveSalonSettings } from '@/lib/data'
+import { leaveThen, useUnsavedGuard } from '@/lib/unsaved'
 import { useSalon } from '@/lib/salon-context'
 import { color, font, radius, space, TOUCH, layout } from '@/lib/theme'
 import { Button, Card, Field, Label, Notice } from '@/lib/ui'
@@ -24,7 +26,9 @@ export default function Settings() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const { salon, error: salonErr, reload } = useSalon()
-  const [f, setF] = useState<SalonSettingsForm | null>(null)
+  // the form is a draft: nothing is written until Save settings (as on the web)
+  const [d, setD] = useState<Draft<SalonSettingsForm> | null>(null)
+  const f = d?.value ?? null
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [saved, setSaved] = useState(false)
@@ -37,22 +41,23 @@ export default function Settings() {
       instagram: salon.instagram ?? '', facebook: salon.facebook ?? '', tiktok: salon.tiktok ?? '',
       work_start: hm(salon.work_start, '09:00'), work_end: hm(salon.work_end, '18:00'), cancel_window_hours: null,
     }
-    setF(form)
-    void loadCancelWindow(salon.id).then((w) => setF((cur) => (cur ? { ...cur, cancel_window_hours: w } : cur)))
+    setD(draft(form))
+    void loadCancelWindow(salon.id).then((w) => setD((cur) => (cur ? draft({ ...cur.saved, cancel_window_hours: w }, { ...cur.value, cancel_window_hours: w }) : cur)))
   }, [salon])
+  useUnsavedGuard(!!d?.dirty, () => { setD((cur) => cur?.discard() ?? cur); setErr('') }, 'settings')
 
-  if (!salon || !f) return <SalonLoading error={salonErr} onRetry={() => void reload()} />
-  const set = (p: Partial<SalonSettingsForm>) => { setF({ ...f, ...p }); setSaved(false); setErr('') }
+  if (!salon || !f || !d) return <SalonLoading error={salonErr} onRetry={() => void reload()} />
+  const set = (p: Partial<SalonSettingsForm>) => { setD(d.set(p)); setSaved(false); setErr('') }
 
   async function save() {
-    if (!salon || !f) return
-    const r = salonSettingsUpdate(f)
+    if (!salon || !d) return
+    const r = salonSettingsUpdate(d.value)
     if (!r.ok) { setErr(r.error === 'name_required' ? 'Enter the salon name.' : 'This URL is already taken.'); return }
     setBusy(true); setErr('')
     try {
       const hoursChanged = r.update.work_start !== hm(salon.work_start, '09:00') || r.update.work_end !== hm(salon.work_end, '18:00')
-      await saveSalonSettings(salon.id, r.update, hoursChanged)
-      await reload(); setSaved(true)
+      setD(await d.commit(() => saveSalonSettings(salon.id, r.update, hoursChanged)))
+      setSaved(true); await reload()
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }
 
@@ -93,7 +98,7 @@ export default function Settings() {
 
         <Section title="Manager profile">
           <AvatarPicker name={f.owner_name || salon.name} url={f.owner_avatar_url} path={ownerAvatarPath(salon.id)}
-            onChange={async (url) => { await updateSalon(salon.id, { owner_avatar_url: url }); set({ owner_avatar_url: url }) }} />
+            onChange={async (url) => set({ owner_avatar_url: url })} />
           <Field id="s-owner" label="Your name" value={f.owner_name} placeholder="John Smith" maxLength={60} onChangeText={(v) => set({ owner_name: v })} />
         </Section>
 
@@ -104,8 +109,9 @@ export default function Settings() {
         </Section>
 
         {!!err && <Notice tone="danger" text={err} />}
-        {saved && <Notice tone="ok" text="Settings saved." />}
-        <Button title="Save settings" busy={busy} disabled={busy || !f.name.trim() || !f.slug.trim()} onPress={save} />
+        {saved && !d.dirty && <Notice tone="ok" text="Settings saved." />}
+        {d.dirty && <Text style={[font.small, { color: color.inkMuted, textAlign: 'center' }]}>You have unsaved changes.</Text>}
+        <Button title="Save settings" busy={busy} disabled={busy || !d.dirty || !f.name.trim() || !f.slug.trim()} onPress={save} />
 
         <Section title="Subscription">
           <Text style={[font.body, { color: color.inkSecondary }]}>Plan: <Text style={{ color: color.ink, textTransform: 'capitalize' }}>{salon.plan_id ?? '—'}</Text> · Status: <Text style={{ color: color.ink }}>{billing.text}</Text></Text>
@@ -113,9 +119,9 @@ export default function Settings() {
         </Section>
 
         <Label>In the app</Label>
-        <NavRow title="AI consultant and Our work" detail="Haircut previews for clients, your photos" onPress={() => router.push('/salon/ai')} />
-        <NavRow title="Clients" detail="Everyone who booked, with visits" onPress={() => router.push('/clients')} />
-        <NavRow title="Account" detail="Notifications, sign out, delete account" onPress={() => router.push('/account')} />
+        <NavRow title="AI consultant and Our work" detail="Haircut previews for clients, your photos" onPress={() => leaveThen(() => router.push('/salon/ai'))} />
+        <NavRow title="Clients" detail="Everyone who booked, with visits" onPress={() => leaveThen(() => router.push('/clients'))} />
+        <NavRow title="Account" detail="Notifications, sign out, delete account" onPress={() => leaveThen(() => router.push('/account'))} />
       </ScrollView>
     </KeyboardAvoidingView>
   )

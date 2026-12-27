@@ -11,6 +11,7 @@ import { Button, Card, Label, Notice } from '@/lib/ui'
 import { LoadError } from '@/components/actions'
 import { NativeSwitch, SwitchRow } from '@/components/switch-row'
 import { TimeField } from '@/components/time-field'
+import { useUnsavedGuard } from '@/lib/unsaved'
 
 const ORDER = [1, 2, 3, 4, 5, 6, 0] // Monday first, as on the web
 const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -48,6 +49,8 @@ export default function HoursScreen() {
       .catch(() => setLoadErr('Could not load the hours. Please try again.'))
   }
   useEffect(load, [staffId, salon]) // eslint-disable-line react-hooks/exhaustive-deps
+  // nothing is written until Save hours; leaving with changes asks first
+  useUnsavedGuard(dirty || !!same, () => { setDirty(false); setSame(null) })
 
   if (loadErr) return <View style={{ padding: space(4) }}><LoadError text={loadErr} onRetry={load} /></View>
   if (!salon || !staffId || !week) return <Text style={[font.small, { color: color.inkMuted, padding: space(4) }]}>Loading…</Text>
