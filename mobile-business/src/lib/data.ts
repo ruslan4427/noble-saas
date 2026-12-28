@@ -5,6 +5,7 @@ import { AppState } from 'react-native'
 import type { SalonSettingsUpdate } from '@shared/salon-settings'
 import type { DayHours } from '@shared/salon-setup'
 import { supabase } from '@/lib/supabase'
+import { API_BASE } from '@/lib/config'
 
 export interface OwnSalon {
   id: string; name: string; slug: string; timezone: string | null; sub_status: string | null; trial_ends_at: string | null
@@ -27,6 +28,16 @@ export async function loadOwnSalon(userId: string): Promise<OwnSalon | null> {
   if (error) throw new Error('Could not load your salon. Please try again.')
   return data as OwnSalon | null
 }
+/** Spec 006: whether the client app is in the stores (web /api/app-config, CLIENT_APP_STORE_LINKS). False on any
+ *  error, so the salon code stays hidden rather than pointing owners to an app that does not exist yet. */
+export async function clientAppLive(): Promise<boolean> {
+  try {
+    const r = await fetch(`${API_BASE}/api/app-config`)
+    if (!r.ok) return false
+    return ((await r.json()) as { client_app_store_links?: unknown }).client_app_store_links === true
+  } catch { return false }
+}
+
 /** Spec 006: the salon code clients type in the Noble app (e.g. CHOP-48). Null until salon_code.sql has run
  *  (the column is missing then) or when the read fails: the screens simply leave the code out. */
 export async function loadSalonCode(orgId: string): Promise<string | null> {

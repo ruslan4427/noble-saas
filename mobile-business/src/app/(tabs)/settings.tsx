@@ -120,7 +120,7 @@ export default function Settings() {
 
         <Label>In the app</Label>
         <NavRow title="AI consultant and Our work" detail="Haircut previews for clients, your photos" onPress={() => leaveThen(() => router.push('/salon/ai'))} />
-        <NavRow title="QR code and salon code" detail="For the mirror or the front desk" onPress={() => leaveThen(() => router.push('/qr'))} />
+        <NavRow title="QR code" detail="For the mirror or the front desk" onPress={() => leaveThen(() => router.push('/qr'))} />
         <NavRow title="Clients" detail="Everyone who booked, with visits" onPress={() => leaveThen(() => router.push('/clients'))} />
         <NavRow title="Account" detail="Notifications, sign out, delete account" onPress={() => leaveThen(() => router.push('/account'))} />
       </ScrollView>

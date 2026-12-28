@@ -32,3 +32,29 @@ export function storeLinks(ios = process.env.NEXT_PUBLIC_APP_STORE_URL, android 
   }
   return { ios: ok(ios, 'apps.apple.com'), android: ok(android, 'play.google.com') }
 }
+
+/** Spec 006 stage A: CLIENT_APP_STORE_LINKS=true once the client app is live in the stores. Off by default: until then
+ *  the salon page shows no "Get the app" button and owners see no salon code (it would point to an app that does
+ *  not exist yet). The QR code (a plain booking link) does not depend on it. */
+export function clientAppStoreLinksOn(env: Record<string, string | undefined> = process.env): boolean {
+  return env.CLIENT_APP_STORE_LINKS === 'true'
+}
+
+export interface AppConfig { client_app_store_links: boolean; ios: string | null; android: string | null }
+
+/** Public config for the dashboard and the business app (GET /api/app-config). Store URLs only when the flag is on. */
+export function appConfig(env: Record<string, string | undefined> = process.env): AppConfig {
+  const on = clientAppStoreLinksOn(env)
+  const s = storeLinks(env.NEXT_PUBLIC_APP_STORE_URL, env.NEXT_PUBLIC_PLAY_STORE_URL)
+  return { client_app_store_links: on, ios: on ? s.ios : null, android: on ? s.android : null }
+}
+
+/** The canonical salon link the client app accepts (shared/salon-code.ts SALON_LINK_HOSTS), whatever host served the page. */
+export const salonAppLink = (slug: string) => `https://www.noblelink.app/salon/${slug}`
+
+/** Google Play link that hands the salon to the app on first launch (Play Install Referrer API). */
+export function playUrlWithReferrer(playUrl: string, slug: string): string {
+  const u = new URL(playUrl)
+  u.searchParams.set('referrer', new URLSearchParams({ salon: slug, utm_source: 'salon_page', utm_medium: 'get_the_app' }).toString())
+  return u.toString()
+}
