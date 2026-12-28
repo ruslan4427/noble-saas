@@ -5,11 +5,13 @@ import type { ClientBookingsResponse, ClientFavorite } from '@shared/client-api'
 import { BookingCard } from '@/components/BookingCard'
 import { Label, Notice } from '@/components/ui'
 import { api, ApiError } from '@/lib/api'
+import { useLinkedSalons } from '@/lib/linked-salons'
 import { color, font, space, TOUCH } from '@/lib/theme'
 
 // My bookings: upcoming first, then the last 12 months, across every Noble salon where this number booked.
 export default function MyBookings() {
   const router = useRouter()
+  const linked = useLinkedSalons()
   const [data, setData] = useState<ClientBookingsResponse | null>(null)
   const [favs, setFavs] = useState<ClientFavorite[]>([])
   const [err, setErr] = useState<string | null>(null)
@@ -39,9 +41,9 @@ export default function MyBookings() {
             {(() => {
               // Your salons: starred first, then every salon you booked in (newest first), each once.
               const seen = new Set<string>()
-              const list = [...favs.filter((f) => !f.staff_id).map((f) => ({ ...f.salon, star: true })), ...[...data.upcoming, ...data.past].map((b) => ({ ...b.salon, star: false }))]
+              const list = [...favs.filter((f) => !f.staff_id).map((f) => ({ ...f.salon, star: true })), ...linked.salons.map((x) => ({ slug: x.slug, name: x.name, star: false })), ...[...data.upcoming, ...data.past].map((b) => ({ ...b.salon, star: false }))]
                 .filter((x) => (seen.has(x.slug) ? false : (seen.add(x.slug), true)))
-              return list.length ? (
+              return (
                 <View style={{ gap: space(2), marginBottom: space(4) }}>
                   <Label>Your salons</Label>
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space(2) }}>
@@ -51,9 +53,13 @@ export default function MyBookings() {
                         <Text style={[font.body, { color: color.ink, fontWeight: '600' }]}>{x.star ? '★ ' : ''}{x.name}</Text>
                       </Pressable>
                     ))}
+                    <Pressable accessibilityRole="button" accessibilityLabel="Add a barbershop" onPress={() => router.push('/link')}
+                      style={{ minHeight: TOUCH, paddingHorizontal: space(4), borderRadius: 999, borderWidth: 1, borderStyle: 'dashed', borderColor: color.borderControl, justifyContent: 'center' }}>
+                      <Text style={[font.body, { color: color.inkSecondary, fontWeight: '600' }]}>+ Add barbershop</Text>
+                    </Pressable>
                   </ScrollView>
                 </View>
-              ) : null
+              )
             })()}
             <Label>Upcoming</Label>
             {data.upcoming.length ? data.upcoming.map((b) => <BookingCard key={b.id} b={b} />)

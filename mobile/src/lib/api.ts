@@ -1,9 +1,12 @@
 import type { BookingAction, BookingCreate, ClientSalon, ClientBooking, ClientBookingsResponse, ClientFavorite, ClientMe, DeviceRegister, MePatch } from '@shared/client-api'
+import type { ResolvedSalon } from '@shared/salon-code'
 import { call } from '@core/http'
 
 export { ApiError } from '@core/http'
 
 export const api = {
+  /** Public (no sign-in): a salon link, salon code or slug → the salon's public card. */
+  resolve: (q: string) => call<ResolvedSalon>(`/api/client/resolve?q=${encodeURIComponent(q)}`),
   me: () => call<ClientMe>('/api/client/me'),
   updateMe: (p: MePatch) => call<ClientMe>('/api/client/me', { method: 'PATCH', body: JSON.stringify(p) }),
   deleteMe: () => call<{ deleted: true }>('/api/client/me', { method: 'DELETE' }),
