@@ -4,7 +4,10 @@ import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } fro
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BackButton, CheckRow, FavoriteButton, DateStrip, MailNote, PrimaryButton, ServiceOption, StaffOption, StepHeader, Stepper, SummaryBar, SummaryCard, TimeGrid, WebField } from '@core/booking-flow'
 import { SMS_CONSENT_TEXT, type ClientMe, type ClientSalon } from '@shared/client-api'
+import { AiLookEntry } from '@/components/ai-look-entry'
+import { salonAccent } from '@/components/salon-home'
 import { Notice } from '@/components/ui'
+import { attachAiLook, useAiLook } from '@/lib/ai-look'
 import { api, ApiError } from '@/lib/api'
 import { amPm, displayPhone, nextDays, price, todayIn } from '@/lib/format'
 import { color, space, TOUCH } from '@/lib/theme'
@@ -33,6 +36,7 @@ export default function Salon() {
   const [email, setEmail] = useState('')
   const [sms, setSms] = useState(false)
   const [busy, setBusy] = useState(false)
+  const ai = useAiLook(slug ? String(slug) : undefined)
   const scroll = useRef<{ scrollTo: (o: { y: number; animated: boolean }) => void } | null>(null)
 
   useEffect(() => {
@@ -73,6 +77,9 @@ export default function Salon() {
     try {
       if (name.trim() !== (me.name ?? '')) await api.updateMe({ name: name.trim() }).catch(() => {})
       const r = await api.book({ org_id: salon.id, master_id: barber.id, service_id: service.id, date: day, time, client_name: name.trim(), client_phone: me.phone, client_email: email.trim() || me.email, sms_consent: sms })
+      // Spec 003: the chosen AI look goes with the booking (share consent only; best effort, as on the web).
+      void attachAiLook(ai.choice, r.id)
+      ai.setChoice(null)
       router.replace({ pathname: '/booking/[id]', params: { id: r.id, booked: '1' } })
     } catch (e) {
       const taken = e instanceof ApiError && e.code === 'SLOT_OCCUPIED'
@@ -101,6 +108,7 @@ export default function Salon() {
 
           {step === 0 && <>
             <StepHeader title="Choose a service" sub="What can we do for you today?" />
+            <AiLookEntry slug={salon.slug} name={salon.name} brand={salon.brand_color} accent={salonAccent(salon.brand_color)} gapBelow={16} />
             <View style={{ gap: 8 }}>
               {salon.services.map((s) => (
                 <ServiceOption key={s.id} name={s.name} minutes={s.duration_min} priceText={price(s.price_cents) || '—'}

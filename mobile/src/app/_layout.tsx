@@ -4,6 +4,7 @@ import { useEffect } from 'react'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { salonFromPath } from '@shared/linked-salons'
 import { api } from '@/lib/api'
+import { AiLookProvider } from '@/lib/ai-look'
 import { LinkedSalonsProvider, useLinkedSalons } from '@/lib/linked-salons'
 import { afterSignIn, landed, rememberLink } from '@/lib/pending-link'
 import { SessionProvider, useSession } from '@/lib/session'
@@ -51,6 +52,10 @@ function Gate() {
         unstable_headerLeftItems: () => [{ type: 'button', label: 'Close', accessibilityLabel: 'Close', icon: { type: 'sfSymbol', name: 'xmark' }, tintColor: color.ink, onPress: () => navigation.goBack() }],
       })} />
       <Stack.Screen name="booking/[id]" options={{ title: 'Booking' }} />
+      <Stack.Screen name="ai-look" options={({ navigation }) => ({
+        title: 'AI hairstyle preview', presentation: 'modal', contentStyle: { backgroundColor: color.surface }, headerStyle: { backgroundColor: color.surface },
+        unstable_headerLeftItems: () => [{ type: 'button', label: 'Close', accessibilityLabel: 'Close', icon: { type: 'sfSymbol', name: 'xmark' }, tintColor: color.ink, onPress: () => navigation.goBack() }],
+      })} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       <Stack.Screen name="salon/[slug]" options={{ title: '' }} />
       <Stack.Screen name="b/[token]" options={{ title: 'Booking' }} />
@@ -66,8 +71,10 @@ export default function Root() {
     <SafeAreaProvider>
       <SessionProvider>
         <LinkedSalonsProvider>
-          <StatusBar style="dark" />
-          <Gate />
+          <AiLookProvider>
+            <StatusBar style="dark" />
+            <Gate />
+          </AiLookProvider>
         </LinkedSalonsProvider>
       </SessionProvider>
     </SafeAreaProvider>

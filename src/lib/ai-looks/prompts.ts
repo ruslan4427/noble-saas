@@ -1,16 +1,14 @@
 // Spec 003 · cut card → generation prompt and barber text (prompt.md §b, §b2, §c, §d).
 // Pure functions, no I/O. Mirrors specs/003-ai-hairstyle/spike/spike.mjs.
-import type { CutCard, HairAnswers, Guard, StoredCutCard, PathKind } from './types'
+import type { CutCard, HairAnswers, Guard } from './types'
 import { AI_LIMITS } from './config'
 import { bareTop, feasibility, hairLimitsText, type HairAnalysis } from './hair-analysis'
 
 /** Common figure, to confirm with a dermatology source (research.md §4). */
 export const GROWTH_IN_PER_MONTH = 0.5
 
-export const GUARD_MM: Record<Guard, string> = {
-  '#0': 'no guard', '#1': '3 mm', '#2': '6 mm', '#3': '10 mm', '#4': '13 mm',
-  '#5': '16 mm', '#6': '19 mm', '#7': '22 mm', '#8': '25 mm',
-}
+export { GUARD_MM, PATH_LABEL, cutCardText } from '@shared/ai-looks/cut-card'
+import { GUARD_MM } from '@shared/ai-looks/cut-card'
 
 export interface Achievable { ok: boolean; top_in: number; weeks: number }
 
@@ -113,26 +111,6 @@ export function buildImagePrompt(input: { card: CutCard; answers: HairAnswers; n
 }
 
 /** The text the barber reads next to the image (prompt.md §d). */
-export function cutCardText(stored: StoredCutCard): string {
-  const { card, answers } = stored
-  const s = card.sides
-  const g = (x?: Guard | 'skin' | null) => (!x ? '' : x === 'skin' ? 'skin' : `${x} (${GUARD_MM[x]})`)
-  const sides = s.type === 'fade' ? `${s.height ?? 'mid'} ${s.to === 'skin' ? 'skin ' : ''}fade · ${g(s.from_guard)} → ${g(s.to) || 'skin'}`
-    : s.type === 'taper' ? `${s.height ?? 'low'} taper · ${g(s.from_guard)} → ${g(s.to)}`
-    : s.type === 'scissor' ? 'scissor-over-comb sides' : `clipper ${g(s.from_guard)}`
-  const top = stored.achievable ? card.top_in : Math.min(card.top_in, answers.current_top_in)
-  return [
-    card.name,
-    `${sides} · ${round1(top)}" on top, ${card.finish}`,
-    `${card.back} neckline · ${card.lineup ? 'line-up' : 'no line-up'}${card.sideburns ? ` · sideburns: ${card.sideburns}` : ''} · beard: ${answers.beard ?? card.beard ?? 'keep'}`,
-    `Client says: ${answers.texture} · ${answers.density} · now ~${answers.current_top_in}" on top · ${answers.styling_min} min styling`,
-    card.notes ? `Note: "${card.notes}"` : '',
-    stored.achievable ? '' : `Not achievable today: grow about ${stored.weeks_to_grow} weeks for the full look.`,
-    `From: ${PATH_LABEL[stored.path]}. Check in person: cowlicks/crown, hairline, density. Guard sizes vary by clipper.`,
-  ].filter(Boolean).join('\n')
-}
-
-export const PATH_LABEL: Record<PathKind, string> = { reference: 'a reference photo', words: 'a description', examples: 'example cards' }
 
 /** System text for the interpreter (paths A and B, prompt.md §b2). Never sees the client's own photo. */
 export const INTERPRETER_PROMPT = `You convert a client's haircut wish into a barber's cut card (JSON, schema given).
