@@ -43,7 +43,12 @@ function Gate() {
   }, [session, ready, linked.ready, linked.salons.length, segments, path, router])
   return (
     <Stack screenOptions={{ headerTintColor: color.ink, headerStyle: { backgroundColor: color.bg }, headerShadowVisible: false, contentStyle: { backgroundColor: color.bg }, headerBackButtonDisplayMode: 'minimal' }}>
-      <Stack.Screen name="index" options={{ title: 'My bookings' }} />
+      <Stack.Screen name="index" options={{ title: '' }} />
+      <Stack.Screen name="salons" options={({ navigation }) => ({
+        title: 'Your barbershops', presentation: 'modal',
+        // Native X (iOS 26 draws the one glass circle itself), as in the business app's modals.
+        unstable_headerLeftItems: () => [{ type: 'button', label: 'Close', accessibilityLabel: 'Close', icon: { type: 'sfSymbol', name: 'xmark' }, tintColor: color.ink, onPress: () => navigation.goBack() }],
+      })} />
       <Stack.Screen name="booking/[id]" options={{ title: 'Booking' }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       <Stack.Screen name="salon/[slug]" options={{ title: '' }} />
