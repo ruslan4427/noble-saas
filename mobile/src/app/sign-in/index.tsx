@@ -4,12 +4,14 @@ import { KeyboardAvoidingView, Linking, Platform, StyleSheet, Text, TextInput, V
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Button, Notice } from '@/components/ui'
 import { PRIVACY_URL, TERMS_URL } from '@/lib/config'
+import { useLinkedSalons } from '@/lib/linked-salons'
 import { supabase, supabaseConfigured, toE164US } from '@/lib/supabase'
 import { color, font, radius, space, TOUCH } from '@/lib/theme'
 
 // Step 1: phone number. One SMS code; no password, no social login.
 export default function Phone() {
   const router = useRouter()
+  const { current } = useLinkedSalons()
   const [raw, setRaw] = useState('')
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
@@ -28,8 +30,8 @@ export default function Phone() {
     <SafeAreaView style={{ flex: 1 }} edges={['bottom']}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.wrap}>
         <View style={{ gap: space(2) }}>
-          <Text style={[font.title, { color: color.ink }]}>Your bookings, in one place</Text>
-          <Text style={[font.body, { color: color.inkSecondary }]}>Sign in with the phone number you use to book. We will text you a code.</Text>
+          <Text style={[font.title, { color: color.ink }]}>{current ? current.name : 'Your bookings, in one place'}</Text>
+          <Text style={[font.body, { color: color.inkSecondary }]}>{current ? 'Sign in with the phone number you book with. We will text you a code.' : 'Sign in with the phone number you use to book. We will text you a code.'}</Text>
         </View>
         {!supabaseConfigured && <Notice tone="danger" text="This build is not configured yet." />}
         <View style={{ gap: space(2) }}>

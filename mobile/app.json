@@ -65,6 +65,14 @@
           "imageWidth": 120,
           "backgroundColor": "#f4f5f6"
         }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Noble uses the camera to scan your barbershop’s QR code.",
+          "microphonePermission": false,
+          "recordAudioAndroid": false
+        }
       ]
     ],
     "scheme": "noble",
