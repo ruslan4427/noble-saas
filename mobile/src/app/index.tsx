@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Platform, Pressable, RefreshControl, ScrollView, Text, View } from 'react-native'
 import type { ClientBooking, ClientBookingsResponse, ClientSalon } from '@shared/client-api'
 import { BookingCard } from '@/components/BookingCard'
+import { AiLookEntry } from '@/components/ai-look-entry'
 import { ListCard, MoreRow, OVERLINE, SalonHero, ServiceRow, TeamCard, salonAccent } from '@/components/salon-home'
 import { Button, Notice } from '@/components/ui'
 import { api, ApiError } from '@/lib/api'
@@ -105,6 +106,7 @@ export default function Home() {
               {upcomingHere.map((b) => <BookingCard key={b.id} b={b} />)}
             </View>
           )}
+          {!!slug && !!salon && <AiLookEntry slug={slug} name={salon.name} brand={salon.brand_color} accent={accent} />}
           {!!salon?.services.length && (
             <ListCard title="Services">
               {salon.services.slice(0, 5).map((s, i) => (
