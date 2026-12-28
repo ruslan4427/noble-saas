@@ -34,7 +34,8 @@ function Gate() {
     if (!session) {
       // Spec 006 stage B: without a linked salon the app starts at "Find your barbershop" (no sign-in needed);
       // a salon link goes on to sign-in and returns to the salon.
-      if (inSignIn || inLink) return
+      // A manage link (/b/<token>) works signed out, as on the web: the token is the key.
+      if (inSignIn || inLink || top === 'b') return
       if (!linked.salons.length && !salonFromPath(path)) { router.replace('/link'); return }
       rememberLink(path); router.replace('/sign-in')
     }
