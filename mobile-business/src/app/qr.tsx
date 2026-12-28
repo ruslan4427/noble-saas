@@ -1,12 +1,13 @@
 import * as FileSystem from 'expo-file-system/legacy'
 import * as MediaLibrary from 'expo-media-library'
 import QRCode from 'qrcode'
-import { useMemo, useRef, useState } from 'react'
-import { Share, Text, useWindowDimensions, View } from 'react-native'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { ScrollView, Share, Text, useWindowDimensions, View } from 'react-native'
 import Svg, { Rect } from 'react-native-svg'
 import { useSalon } from '@/lib/salon-context'
 import { bookingLink } from '@/lib/salon'
-import { color, font, space } from '@/lib/theme'
+import { loadSalonCode } from '@/lib/data'
+import { color, font, radius, space } from '@/lib/theme'
 import { Button, Notice } from '@/lib/ui'
 
 type SvgWithData = { toDataURL: (cb: (base64: string) => void, opts?: { width: number; height: number }) => void }
@@ -14,16 +15,24 @@ type SvgWithData = { toDataURL: (cb: (base64: string) => void, opts?: { width: n
 // The booking link as a big QR code, for the mirror or the counter. Saved to Photos as a PNG.
 export default function Qr() {
   const { salon } = useSalon()
-  const { width } = useWindowDimensions()
+  const { width, height } = useWindowDimensions()
   const ref = useRef<SvgWithData | null>(null)
   const [msg, setMsg] = useState<{ tone: 'ok' | 'danger'; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   const link = salon ? bookingLink(salon.slug) : ''
+  const [code, setCode] = useState<string | null>(null)
+  const orgId = salon?.id
+  useEffect(() => {
+    if (!orgId) return
+    let live = true
+    void loadSalonCode(orgId).then((c) => { if (live) setCode(c) })
+    return () => { live = false }
+  }, [orgId])
   const qr = useMemo(() => (link ? QRCode.create(link, { errorCorrectionLevel: 'M' }).modules : null), [link])
   if (!salon || !qr) return null
 
   const quiet = 4, n = qr.size + quiet * 2
-  const side = Math.min(width - space(8), 360)
+  const side = Math.min(width - space(8), 360, Math.round(height * 0.34)) // the code card and both buttons fit without scrolling
   const cells: React.ReactNode[] = []
   for (let y = 0; y < qr.size; y++) for (let x = 0; x < qr.size; x++) {
     if (qr.data[y * qr.size + x]) cells.push(<Rect key={`${x}-${y}`} x={x + quiet} y={y + quiet} width={1.02} height={1.02} fill="#000" />)
@@ -45,7 +54,7 @@ export default function Qr() {
   }
 
   return (
-    <View style={{ flex: 1, alignItems: 'center', padding: space(4), gap: space(4), backgroundColor: color.bg }}>
+    <ScrollView style={{ flex: 1, backgroundColor: color.bg }} contentContainerStyle={{ alignItems: 'center', padding: space(4), paddingBottom: space(8), gap: space(4) }}>
       <Text style={[font.h2, { color: color.ink, textAlign: 'center' }]}>{salon.name}</Text>
       <View style={{ backgroundColor: '#fff', borderRadius: 16, padding: space(2) }} accessible accessibilityRole="image" accessibilityLabel={`QR code for ${link}`}>
         <Svg ref={ref as never} width={side} height={side} viewBox={`0 0 ${n} ${n}`}>
@@ -55,11 +64,19 @@ export default function Qr() {
       </View>
       <Text style={[font.body, { color: color.inkSecondary }]} selectable>{link.replace(/^https?:\/\//, '')}</Text>
       <Text style={[font.small, { color: color.inkMuted, textAlign: 'center' }]}>Clients point their camera here to book.</Text>
+      {code && (
+        <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: space(1), backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, borderRadius: radius.card, padding: space(4) }}
+          accessible accessibilityLabel={`Salon code ${code.split('').join(' ')}. Clients type it in the Noble app to find your salon.`}>
+          <Text style={[font.small, { color: color.inkSecondary, fontWeight: '600' }]}>Salon code</Text>
+          <Text style={[font.h2, { color: color.ink, letterSpacing: 2 }]} selectable>{code}</Text>
+          <Text style={[font.small, { color: color.inkMuted, textAlign: 'center' }]}>Clients type it in the Noble app to find your salon.</Text>
+        </View>
+      )}
       {msg && <Notice tone={msg.tone} text={msg.text} />}
       <View style={{ alignSelf: 'stretch', gap: space(2) }}>
         <Button title="Save to Photos" busy={busy} disabled={busy} onPress={save} />
         <Button title="Share link" tone="secondary" onPress={() => Share.share({ message: link, url: link })} />
       </View>
-    </View>
+    </ScrollView>
   )
 }

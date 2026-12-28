@@ -24,6 +24,7 @@ import Logo from '@/components/Logo'
 import LangToggle from '@/components/LangToggle'
 import NewLookBanner from '@/components/NewLookBanner'
 import AiLooksBanner from '@/components/AiLooksBanner'
+import SalonQr from '@/components/SalonQr'
 
 const APP_URL = 'https://www.noblelink.app'
 // Same project the browser client talks to (the old constant stays as the fallback).
@@ -166,6 +167,7 @@ interface Org {
   instagram?: string | null; facebook?: string | null; tiktok?: string | null
   phone?: string | null; address?: string | null
   work_start?: string | null; work_end?: string | null
+  salon_code?: string | null // spec 006; undefined until salon_code.sql has run
 }
 interface Staff { id: string; name: string; role: string; is_active: boolean; avatar_url?: string | null }
 interface Service { id: string; name: string; price_cents: number; duration_min: number; is_active: boolean }
@@ -589,6 +591,7 @@ export default function Dashboard() {
                   <a href={bookingUrl} target="_blank" rel="noopener noreferrer" className={`${BTN_SECONDARY} ${BTN_MD}`}>{t.overview.open}</a>
                 </div>
               </div>
+              {org && <SalonQr link={bookingUrl} slug={org.slug} code={org.salon_code} lang={lang} />}
             </div>
             <div className="bg-surface border border-border rounded-card p-6">
               <h3 className="font-semibold mb-4">{t.overview.quickActions}</h3>

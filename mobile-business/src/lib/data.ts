@@ -27,6 +27,14 @@ export async function loadOwnSalon(userId: string): Promise<OwnSalon | null> {
   if (error) throw new Error('Could not load your salon. Please try again.')
   return data as OwnSalon | null
 }
+/** Spec 006: the salon code clients type in the Noble app (e.g. CHOP-48). Null until salon_code.sql has run
+ *  (the column is missing then) or when the read fails: the screens simply leave the code out. */
+export async function loadSalonCode(orgId: string): Promise<string | null> {
+  const { data, error } = await supabase.from('organizations').select('salon_code').eq('id', orgId).maybeSingle()
+  if (error || !data) return null
+  const code = (data as { salon_code?: unknown }).salon_code
+  return typeof code === 'string' && code ? code : null
+}
 export async function loadStaff(orgId: string): Promise<Staff[]> {
   const { data } = await supabase.from('staff').select('id, name, role, avatar_url').eq('org_id', orgId).eq('is_active', true).order('name')
   return (data ?? []) as Staff[]
