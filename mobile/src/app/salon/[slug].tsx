@@ -1,62 +1,63 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { BackButton, CheckRow, DateStrip, MailNote, PrimaryButton, ServiceOption, StaffOption, StepHeader, Stepper, SummaryBar, SummaryCard, TimeGrid, WebField } from '@core/booking-flow'
 import { SMS_CONSENT_TEXT, type ClientMe, type ClientSalon } from '@shared/client-api'
-import { Button, Card, Label, Notice } from '@/components/ui'
+import { Notice } from '@/components/ui'
 import { api, ApiError } from '@/lib/api'
-import { amPm, displayPhone, longDate, nextDays, price, todayIn } from '@/lib/format'
-import { color, font, radius, space, TOUCH } from '@/lib/theme'
+import { amPm, displayPhone, nextDays, price, todayIn } from '@/lib/format'
+import { color, space, TOUCH } from '@/lib/theme'
 
-type Step = 'service' | 'barber' | 'time' | 'confirm'
+type Step = 0 | 1 | 2 | 3 // Service, Barber, Time, Confirm: the salon page's steps
 
-// A salon in the app: pick service → barber → time → confirm. "Book again" opens it with ?service=<name>&staff=<id>
-// so the client only picks a time. Same server rules as the web (POST /api/bookings).
+const shortDate = (d: string, month: 'short' | 'long') =>
+  new Date(`${d}T12:00:00Z`).toLocaleDateString('en-US', { ...(month === 'long' ? { weekday: 'short' as const } : {}), day: 'numeric', month, timeZone: 'UTC' })
+
+// Booking in the client app, drawn like the salon page (/salon/<slug>) with the mobile-core components the business
+// app uses: service → barber → date and time → confirm. Same server rules as the web (POST /api/bookings); the
+// account gives the phone. "Book again" opens it with ?service=<name>&staff=<id>, so the client only picks a time.
 export default function Salon() {
   const { slug, service: svcName, staff: staffParam } = useLocalSearchParams<{ slug: string; service?: string; staff?: string }>()
   const router = useRouter()
+  const insets = useSafeAreaInsets()
   const [salon, setSalon] = useState<ClientSalon | null>(null)
   const [me, setMe] = useState<ClientMe | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const [step, setStep] = useState<Step>('service')
+  const [step, setStep] = useState<Step>(0)
   const [serviceId, setServiceId] = useState<string | null>(null)
   const [staffId, setStaffId] = useState<string | null>(null)
   const [day, setDay] = useState<string | null>(null)
   const [time, setTime] = useState<string | null>(null)
-  const [slots, setSlots] = useState<string[] | null>(null)
   const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
   const [sms, setSms] = useState(false)
   const [busy, setBusy] = useState(false)
+  const scroll = useRef<{ scrollTo: (o: { y: number; animated: boolean }) => void } | null>(null)
 
   useEffect(() => {
     let alive = true
     Promise.all([api.salon(String(slug)), api.me()]).then(([s, m]) => {
       if (!alive) return
-      setSalon(s); setMe(m); setName(m.name ?? '')
+      setSalon(s); setMe(m); setName(m.name ?? ''); setEmail(m.email ?? '')
+      setDay(todayIn(s.timezone))
       const svc = svcName ? s.services.find((x) => x.name === svcName) : undefined
       const stf = staffParam ? s.staff.find((x) => x.id === staffParam) : undefined
       if (svc) setServiceId(svc.id)
       if (stf) setStaffId(stf.id)
-      if (svc && (stf || s.staff.length === 1)) { if (!stf) setStaffId(s.staff[0].id); setStep('time') }
-      else if (svc) setStep('barber')
+      if (svc && (stf || s.staff.length === 1)) { if (!stf) setStaffId(s.staff[0].id); setStep(2) }
+      else if (svc) setStep(1)
     }).catch((e) => alive && setErr((e as Error).message))
     return () => { alive = false }
   }, [slug, svcName, staffParam])
 
+  useEffect(() => { scroll.current?.scrollTo({ y: 0, animated: false }) }, [step])
+
   const service = salon?.services.find((s) => s.id === serviceId) ?? null
   const barber = salon?.staff.find((s) => s.id === staffId) ?? null
-  const days = useMemo(() => (salon ? nextDays(14, todayIn(salon.timezone)) : []), [salon])
-
-  useEffect(() => {
-    if (step !== 'time' || !salon || !service || !barber) return
-    const d = day ?? days[0]
-    if (!day) setDay(d)
-    let alive = true
-    setSlots(null); setTime(null)
-    api.availability({ date: d, staff_id: barber.id, org_id: salon.id, duration: service.duration_min })
-      .then((r) => alive && setSlots(r.slots.filter((x) => x.available).map((x) => x.time)))
-      .catch(() => alive && setSlots([]))
-    return () => { alive = false }
-  }, [step, day, salon, service, barber, days])
+  const today = salon ? todayIn(salon.timezone) : ''
+  const days = useMemo(() => (today ? nextDays(14, today) : []), [today])
+  const oneBarber = salon?.staff.length === 1
 
   const toggleFav = useCallback(async (staff: string | null) => {
     if (!salon) return
@@ -67,123 +68,100 @@ export default function Salon() {
 
   async function book() {
     if (!salon || !service || !barber || !day || !time || !me) return
+    if (name.trim().length < 2) { setErr('Please fill in all required fields'); return }
     setBusy(true); setErr(null)
     try {
-      if (name.trim() && name.trim() !== me.name) await api.updateMe({ name: name.trim() }).catch(() => {})
-      const r = await api.book({ org_id: salon.id, master_id: barber.id, service_id: service.id, date: day, time, client_name: name.trim(), client_phone: me.phone, client_email: me.email, sms_consent: sms })
+      if (name.trim() !== (me.name ?? '')) await api.updateMe({ name: name.trim() }).catch(() => {})
+      const r = await api.book({ org_id: salon.id, master_id: barber.id, service_id: service.id, date: day, time, client_name: name.trim(), client_phone: me.phone, client_email: email.trim() || me.email, sms_consent: sms })
       router.replace({ pathname: '/booking/[id]', params: { id: r.id, booked: '1' } })
     } catch (e) {
-      setErr(e instanceof ApiError && e.code === 'SLOT_OCCUPIED' ? 'That time was just taken. Please pick another.' : (e as Error).message)
-      if (e instanceof ApiError && e.code === 'SLOT_OCCUPIED') { setStep('time'); setDay(day) }
+      const taken = e instanceof ApiError && e.code === 'SLOT_OCCUPIED'
+      setErr(taken ? 'This slot was just taken. Please choose another time.' : (e as Error).message || 'Something went wrong. Please try again.')
+      if (taken) { setTime(null); setStep(2) }
     } finally { setBusy(false) }
   }
 
   if (!salon) return <View style={{ padding: space(4) }}>{err && <Notice tone="danger" text={err} />}</View>
 
+  const when = day && time ? `${shortDate(day, 'short')} at ${amPm(time)}` : undefined
+
   return (
     <>
       <Stack.Screen options={{ title: salon.name, headerRight: () => (
         <Pressable accessibilityRole="button" accessibilityLabel={salon.favorite ? 'Remove salon from favorites' : 'Add salon to favorites'} onPress={() => toggleFav(null)} hitSlop={8}
-          style={{ minHeight: TOUCH, minWidth: TOUCH, alignItems: 'flex-end', justifyContent: 'center' }}>
-          <Text style={{ fontSize: 24, color: salon.favorite ? color.olive : color.inkMuted }}>{salon.favorite ? '★' : '☆'}</Text>
+          style={{ minHeight: TOUCH, minWidth: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
+          <Text style={{ fontSize: 22, color: salon.favorite ? color.olive : color.inkMuted }}>{salon.favorite ? '★' : '☆'}</Text>
         </Pressable>
       ) }} />
-      <ScrollView contentContainerStyle={{ padding: space(4), gap: space(4) }} keyboardShouldPersistTaps="handled">
-        {err && <Notice tone="danger" text={err} />}
-        {(salon.address || salon.phone) && (
-          <Text style={[font.small, { color: color.inkSecondary }]}>{[salon.address, salon.phone && displayPhone(salon.phone)].filter(Boolean).join(' · ')}</Text>
-        )}
+      <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+        <ScrollView ref={scroll as never} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 24, paddingBottom: space(8) + insets.bottom }} keyboardShouldPersistTaps="handled">
+          <Stepper current={step} />
+          <SummaryBar service={service?.name} priceText={service ? price(service.price_cents) : undefined} barber={step >= 2 ? barber?.name : undefined} when={when} />
 
-        {step === 'service' && (
-          <View style={{ gap: space(2) }}>
-            <Label>Service</Label>
-            {salon.services.map((s) => (
-              <Choice key={s.id} title={s.name} sub={`${s.duration_min} min`} right={price(s.price_cents)} onPress={() => { setServiceId(s.id); if (salon.staff.length === 1) { setStaffId(salon.staff[0].id); setStep('time') } else setStep('barber') }} />
-            ))}
-            {!salon.services.length && <Notice text="This salon has no services online yet." />}
-          </View>
-        )}
+          {step === 0 && <>
+            <StepHeader title="Choose a service" sub="What can we do for you today?" />
+            <View style={{ gap: 8 }}>
+              {salon.services.map((s) => (
+                <ServiceOption key={s.id} name={s.name} minutes={s.duration_min} priceText={price(s.price_cents) || '—'}
+                  onPress={() => { setServiceId(s.id); setTime(null); if (oneBarber) { setStaffId(salon.staff[0].id); setStep(2) } else setStep(1) }} />
+              ))}
+              {!salon.services.length && <Notice text="No services added yet. The salon owner will add information soon." />}
+            </View>
+          </>}
 
-        {step === 'barber' && (
-          <View style={{ gap: space(2) }}>
-            <Label>Barber</Label>
-            {salon.staff.map((m) => (
-              <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: space(2) }}>
-                <View style={{ flex: 1 }}><Choice title={m.name} sub={m.role ?? undefined} onPress={() => { setStaffId(m.id); setStep('time') }} /></View>
-                <Pressable accessibilityRole="button" accessibilityLabel={salon.favorite_staff.includes(m.id) ? `Remove ${m.name} from favorites` : `Add ${m.name} to favorites`} onPress={() => toggleFav(m.id)}
-                  style={{ minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ fontSize: 22, color: salon.favorite_staff.includes(m.id) ? color.olive : color.inkMuted }}>{salon.favorite_staff.includes(m.id) ? '★' : '☆'}</Text>
-                </Pressable>
-              </View>
-            ))}
-            <Button title="Back" tone="secondary" onPress={() => setStep('service')} />
-          </View>
-        )}
-
-        {step === 'time' && service && barber && (
-          <Card style={{ gap: space(3) }}>
-            <Text style={[font.body, { color: color.ink, fontWeight: '600' }]}>{service.name} · {barber.name}</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: space(2) }}>
-              {days.map((d) => {
-                const on = d === day, dt = new Date(`${d}T12:00:00Z`)
+          {step === 1 && <>
+            <StepHeader title="Choose a specialist" sub="Pick who you'd like to work with" />
+            <View style={{ gap: 8 }}>
+              {salon.staff.map((m) => {
+                const fav = salon.favorite_staff.includes(m.id)
                 return (
-                  <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={longDate(d)} onPress={() => setDay(d)} style={[s.day, on && s.on]}>
-                    <Text style={[font.small, { color: on ? color.onInk : color.inkMuted }]}>{dt.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' })}</Text>
-                    <Text style={[font.h2, font.num, { color: on ? color.onInk : color.ink }]}>{dt.getUTCDate()}</Text>
-                  </Pressable>
+                  <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                    <View style={{ flex: 1 }}>
+                      <StaffOption name={m.name} role={m.role} avatarUrl={m.avatar_url} onPress={() => { setStaffId(m.id); setTime(null); setStep(2) }} />
+                    </View>
+                    <Pressable accessibilityRole="button" accessibilityLabel={fav ? `Remove ${m.name} from favorites` : `Add ${m.name} to favorites`} onPress={() => toggleFav(m.id)}
+                      style={{ minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
+                      <Text style={{ fontSize: 22, color: fav ? color.olive : color.inkMuted }}>{fav ? '★' : '☆'}</Text>
+                    </Pressable>
+                  </View>
                 )
               })}
-            </ScrollView>
-            {slots === null ? <Text style={[font.small, { color: color.inkMuted }]}>Loading times…</Text>
-              : !slots.length ? <Notice text="No free times this day. Try another day." />
-              : <View style={s.grid}>{slots.map((t) => (
-                  <Pressable key={t} accessibilityRole="button" accessibilityState={{ selected: t === time }} onPress={() => setTime(t)} style={[s.slot, t === time && s.on]}>
-                    <Text style={[font.body, font.num, { fontWeight: '600', color: t === time ? color.onInk : color.ink }]}>{amPm(t)}</Text>
-                  </Pressable>))}</View>}
-            <Button title="Continue" disabled={!time} onPress={() => setStep('confirm')} />
-            <Button title="Back" tone="secondary" onPress={() => setStep(salon.staff.length === 1 ? 'service' : 'barber')} />
-          </Card>
-        )}
-
-        {step === 'confirm' && service && barber && day && time && (
-          <Card style={{ gap: space(3) }}>
-            <Label>Confirm</Label>
-            <Text style={[font.h2, { color: color.ink }]}>{longDate(day)}, {amPm(time)}</Text>
-            <Text style={[font.body, { color: color.inkSecondary }]}>{service.name} with {barber.name}{service.price_cents ? ` · ${price(service.price_cents)}` : ''}</Text>
-            <Text nativeID="nameLabel" style={[font.small, { color: color.inkSecondary, fontWeight: '600' }]}>Your name</Text>
-            <TextInput accessibilityLabelledBy="nameLabel" value={name} onChangeText={setName} maxLength={80} textContentType="name" style={[font.body, s.input]} />
-            <Text style={[font.small, { color: color.inkMuted }]}>Phone: {me ? displayPhone(me.phone) : ''}</Text>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: space(3) }}>
-              <Switch value={sms} onValueChange={setSms} accessibilityLabel={SMS_CONSENT_TEXT} />
-              <Text style={[font.small, { flex: 1, color: color.inkSecondary }]}>{SMS_CONSENT_TEXT}</Text>
             </View>
-            <Button title="Confirm booking" busy={busy} disabled={name.trim().length < 2} onPress={book} />
-            <Button title="Back" tone="secondary" onPress={() => setStep('time')} />
-          </Card>
-        )}
-      </ScrollView>
+            <View style={{ marginTop: 20 }}><BackButton onPress={() => setStep(0)} /></View>
+          </>}
+
+          {step === 2 && service && barber && <>
+            <StepHeader title="Pick a date & time" sub={`with ${barber.name}`} />
+            <DateStrip days={days} value={day} today={today} onChange={(d) => { setDay(d); setTime(null) }} />
+            {day && <TimeGrid orgId={salon.id} staffId={barber.id} date={day} duration={service.duration_min} value={time} onChange={setTime} />}
+            {!!err && <View style={{ marginTop: 16 }}><Notice tone="danger" text={err} /></View>}
+            <View style={{ marginTop: 24, gap: 16 }}>
+              {day && time && <PrimaryButton title="Continue →" onPress={() => { setErr(null); setStep(3) }} />}
+              <BackButton onPress={() => setStep(oneBarber ? 0 : 1)} />
+            </View>
+          </>}
+
+          {step === 3 && service && barber && day && time && <>
+            <StepHeader title="Confirm your booking" sub="Almost done — just a few details" />
+            <SummaryCard rows={[
+              { label: 'Specialist', value: barber.name }, { label: 'Service', value: service.name }, { label: 'Price', value: price(service.price_cents) || '—' }, 'divider',
+              { label: 'Date', value: shortDate(day, 'long') }, { label: 'Time', value: amPm(time), strong: true },
+            ]} />
+            <View style={{ gap: 16, marginBottom: 20 }}>
+              <WebField id="name" label="Your name" required value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" autoComplete="name" placeholder="John Smith" maxLength={80} />
+              <WebField id="phone" label="Phone" hint="from your account" value={me ? displayPhone(me.phone) : ''} editable={false} />
+              <WebField id="email" label="Email" hint="optional — for confirmation" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" textContentType="emailAddress" autoComplete="email" placeholder="your@email.com" />
+              <CheckRow label={SMS_CONSENT_TEXT} value={sms} onChange={setSms} />
+              <MailNote text="You will receive a confirmation by email and SMS reminder before your appointment." />
+            </View>
+            {!!err && <View style={{ marginBottom: 16 }}><Notice tone="danger" text={err} /></View>}
+            <View style={{ gap: 16 }}>
+              <PrimaryButton title={busy ? 'Booking…' : 'Confirm booking →'} busy={busy} onPress={book} />
+              <BackButton onPress={() => setStep(2)} />
+            </View>
+          </>}
+        </ScrollView>
+      </KeyboardAvoidingView>
     </>
   )
 }
-
-function Choice({ title, sub, right, onPress }: { title: string; sub?: string; right?: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={[title, sub, right].filter(Boolean).join(', ')} onPress={onPress}
-      style={({ pressed }) => [s.choice, pressed && { backgroundColor: color.surfaceMuted }]}>
-      <View style={{ flex: 1 }}>
-        <Text style={[font.body, { color: color.ink, fontWeight: '600' }]}>{title}</Text>
-        {!!sub && <Text style={[font.small, { color: color.inkMuted }]}>{sub}</Text>}
-      </View>
-      {!!right && <Text style={[font.body, font.num, { color: color.ink, fontWeight: '600' }]}>{right}</Text>}
-    </Pressable>
-  )
-}
-
-const s = StyleSheet.create({
-  choice: { flexDirection: 'row', alignItems: 'center', gap: space(3), backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, borderRadius: radius.card, padding: space(4), minHeight: 64 },
-  day: { width: 60, minHeight: 64, borderRadius: radius.control, borderWidth: 1, borderColor: color.border, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
-  on: { backgroundColor: color.ink, borderColor: color.ink },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space(2) },
-  slot: { width: '31%', minHeight: TOUCH, borderRadius: radius.control, borderWidth: 1, borderColor: color.border, backgroundColor: color.surface, alignItems: 'center', justifyContent: 'center' },
-  input: { backgroundColor: color.surface, borderWidth: 1, borderColor: color.borderControl, borderRadius: radius.control, minHeight: TOUCH, paddingHorizontal: space(4), color: color.ink },
-})

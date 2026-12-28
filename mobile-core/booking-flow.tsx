@@ -219,7 +219,7 @@ export function WebField({ label, required, hint, error, id, ...input }: TextInp
     <View>
       <Text nativeID={id} style={T.label}>{label}{required && <Text style={{ color: color.danger, fontWeight: '400' }}> *</Text>}{!!hint && <Text style={{ color: color.inkMuted, fontWeight: '400' }}> {hint}</Text>}</Text>
       <TextInput accessibilityLabelledBy={id} placeholderTextColor={color.inkMuted} {...input}
-        style={{ minHeight: 52, paddingHorizontal: 16, borderRadius: radius.control, borderWidth: 1, borderColor: error ? color.danger : color.borderControl, backgroundColor: color.surface, fontSize: 16, color: color.ink }} />
+        style={{ minHeight: 52, paddingHorizontal: 16, borderRadius: radius.control, borderWidth: 1, borderColor: error ? color.danger : color.borderControl, backgroundColor: input.editable === false ? color.surfaceMuted : color.surface, fontSize: 16, color: input.editable === false ? color.inkSecondary : color.ink }} />
       {!!error && <Text accessibilityRole="alert" style={{ fontSize: 14, color: color.danger, marginTop: 6 }}>{error}</Text>}
     </View>
   )
@@ -246,3 +246,28 @@ export function BackButton({ onPress, title = '← Back' }: { onPress: () => voi
 }
 
 export const OVERLINE = T.overline
+
+/** The web's consent checkbox: a 20 pt box (radius 6) before the text, the whole row is the tap target. */
+export function CheckRow({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: value }} accessibilityLabel={label} onPress={() => onChange(!value)}
+      style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 12, minHeight: 44, paddingVertical: 2 }}>
+      <View style={{ width: 20, height: 20, marginTop: 1, borderRadius: radius.check, borderWidth: value ? 0 : 1, borderColor: color.borderControl, backgroundColor: value ? ACCENT : color.surface, alignItems: 'center', justifyContent: 'center' }}>
+        {value && <Check c={color.onInk} />}
+      </View>
+      <Text style={{ flex: 1, fontSize: 14, lineHeight: 22, color: color.inkSecondary }}>{label}</Text>
+    </Pressable>
+  )
+}
+
+/** The web's grey note with an envelope (confirm step: "You will receive a confirmation…"). */
+export function MailNote({ text }: { text: string }) {
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: color.surfaceMuted, borderRadius: radius.control, paddingHorizontal: 12, paddingVertical: 10 }}>
+      <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={color.inkMuted} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round">
+        <Path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+      </Svg>
+      <Text style={{ flex: 1, fontSize: 14, lineHeight: 20, color: color.inkSecondary }}>{text}</Text>
+    </View>
+  )
+}
