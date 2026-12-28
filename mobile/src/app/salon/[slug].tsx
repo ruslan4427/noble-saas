@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BackButton, CheckRow, DateStrip, MailNote, PrimaryButton, ServiceOption, StaffOption, StepHeader, Stepper, SummaryBar, SummaryCard, TimeGrid, WebField } from '@core/booking-flow'
+import { BackButton, CheckRow, FavoriteButton, DateStrip, MailNote, PrimaryButton, ServiceOption, StaffOption, StepHeader, Stepper, SummaryBar, SummaryCard, TimeGrid, WebField } from '@core/booking-flow'
 import { SMS_CONSENT_TEXT, type ClientMe, type ClientSalon } from '@shared/client-api'
 import { Notice } from '@/components/ui'
 import { api, ApiError } from '@/lib/api'
@@ -87,12 +87,13 @@ export default function Salon() {
 
   return (
     <>
-      <Stack.Screen options={{ title: salon.name, headerRight: () => (
-        <Pressable accessibilityRole="button" accessibilityLabel={salon.favorite ? 'Remove salon from favorites' : 'Add salon to favorites'} onPress={() => toggleFav(null)} hitSlop={8}
-          style={{ minHeight: TOUCH, minWidth: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
-          <Text style={{ fontSize: 22, color: salon.favorite ? color.olive : color.inkMuted }}>{salon.favorite ? '★' : '☆'}</Text>
-        </Pressable>
-      ) }} />
+      <Stack.Screen options={{ title: salon.name,
+        // The salon as a favourite: a native star bar button on iOS (as the gear and ✕), FavoriteButton on Android.
+        ...(Platform.OS === 'ios'
+          ? { unstable_headerRightItems: () => [{ type: 'button' as const, label: salon.favorite ? 'Remove salon from favorites' : 'Add salon to favorites', accessibilityLabel: salon.favorite ? 'Remove salon from favorites' : 'Add salon to favorites',
+              icon: { type: 'sfSymbol' as const, name: (salon.favorite ? 'star.fill' : 'star') as never }, tintColor: salon.favorite ? color.olive : color.ink, onPress: () => void toggleFav(null) }] }
+          : { headerRight: () => <FavoriteButton on={salon.favorite} name="salon" onPress={() => void toggleFav(null)} /> }),
+      }} />
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.bg }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView ref={scroll as never} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 24, paddingBottom: space(8) + insets.bottom }} keyboardShouldPersistTaps="handled">
           <Stepper current={step} />
@@ -103,7 +104,7 @@ export default function Salon() {
             <View style={{ gap: 8 }}>
               {salon.services.map((s) => (
                 <ServiceOption key={s.id} name={s.name} minutes={s.duration_min} priceText={price(s.price_cents) || '—'}
-                  onPress={() => { setServiceId(s.id); setTime(null); if (oneBarber) { setStaffId(salon.staff[0].id); setStep(2) } else setStep(1) }} />
+                  onPress={() => { setServiceId(s.id); setTime(null); if (oneBarber) { setStaffId(salon.staff[0].id); setStep(2) } else if (barber) setStep(2); else setStep(1) }} />
               ))}
               {!salon.services.length && <Notice text="No services added yet. The salon owner will add information soon." />}
             </View>
@@ -112,20 +113,10 @@ export default function Salon() {
           {step === 1 && <>
             <StepHeader title="Choose a specialist" sub="Pick who you'd like to work with" />
             <View style={{ gap: 8 }}>
-              {salon.staff.map((m) => {
-                const fav = salon.favorite_staff.includes(m.id)
-                return (
-                  <View key={m.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-                    <View style={{ flex: 1 }}>
-                      <StaffOption name={m.name} role={m.role} avatarUrl={m.avatar_url} onPress={() => { setStaffId(m.id); setTime(null); setStep(2) }} />
-                    </View>
-                    <Pressable accessibilityRole="button" accessibilityLabel={fav ? `Remove ${m.name} from favorites` : `Add ${m.name} to favorites`} onPress={() => toggleFav(m.id)}
-                      style={{ minWidth: TOUCH, minHeight: TOUCH, alignItems: 'center', justifyContent: 'center' }}>
-                      <Text style={{ fontSize: 22, color: fav ? color.olive : color.inkMuted }}>{fav ? '★' : '☆'}</Text>
-                    </Pressable>
-                  </View>
-                )
-              })}
+              {salon.staff.map((m) => (
+                <StaffOption key={m.id} name={m.name} role={m.role} avatarUrl={m.avatar_url} onPress={() => { setStaffId(m.id); setTime(null); setStep(2) }}
+                  accessory={<FavoriteButton on={salon.favorite_staff.includes(m.id)} name={m.name} onPress={() => toggleFav(m.id)} />} />
+              ))}
             </View>
             <View style={{ marginTop: 20 }}><BackButton onPress={() => setStep(0)} /></View>
           </>}

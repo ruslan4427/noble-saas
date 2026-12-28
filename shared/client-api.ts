@@ -93,6 +93,8 @@ export interface ClientSalon {
   staff: { id: string; name: string; role: string | null; avatar_url: string | null }[]
   favorite: boolean
   favorite_staff: string[]
+  /** The salon's colour (#rrggbb) as on the salon page; null = the Noble default. Older servers leave it out. */
+  brand_color?: string | null
 }
 
 /** Exactly the consent the salon page shows (spec: the SMS consent text is never changed). */

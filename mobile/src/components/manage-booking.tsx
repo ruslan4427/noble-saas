@@ -5,7 +5,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Linking, Text, View } from 'react-native'
 import { BackButton, DangerButton, DateStrip, OVERLINE, PrimaryButton, TimeGrid } from '@core/booking-flow'
 import { closedLines, manageOverline, serviceLine, type ManageView } from '@shared/manage-view'
-import { amPm, displayPhone, longDate, nextDays, todayIn } from '@/lib/format'
+import { amPm, displayPhone, longDate, nextDays, telHref, todayIn } from '@/lib/format'
 import { color, radius } from '@/lib/theme'
 
 type Mode = 'view' | 'confirm-cancel' | 'pick' | 'confirm-move'
@@ -70,7 +70,7 @@ export function ManageBooking({ view, busy, onCancel, onMove, banner, footer, on
           <Text style={{ fontSize: 14, lineHeight: 20, fontWeight: '500', color: color.ink }}>{closed.title}</Text>
           {!!closed.sub && <Text style={{ fontSize: 14, lineHeight: 20, color: color.inkMuted, marginTop: 4 }}>{closed.sub}</Text>}
           <Text style={{ fontSize: 14, lineHeight: 20, color: color.inkMuted, marginTop: 4 }}>{closed.contact}</Text>
-          {!!phone && <View style={{ marginTop: 16 }}><BackButton title={`Call ${displayPhone(phone)}`} onPress={() => void Linking.openURL(`tel:${phone}`)} /></View>}
+          {!!phone && <View style={{ marginTop: 16 }}><BackButton title={`Call ${displayPhone(phone)}`} onPress={() => void Linking.openURL(telHref(phone))} /></View>}
         </View>
       )}
 
