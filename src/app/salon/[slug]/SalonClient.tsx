@@ -8,6 +8,7 @@ import { planRestore, stateToQuery } from '@/lib/salon-url'
 import { AiLookEntry, showsAiEntry, type AiLookChoice } from './AiLook'
 import { attachAiLook } from '@/lib/ai-looks/attach-client'
 import GetTheApp from '@/components/GetTheApp'
+import { displayPhone, telHref } from '@/lib/phone-display'
 
 function avatarUrl(url: string): string {
   return url
@@ -384,9 +385,9 @@ function SalonFooter({ org }: { org: Org }) {
               </a>
             )}
             {phone && (
-              <a href={`tel:${phone}`} className={`text-ink-muted hover:text-ink text-sm flex items-center gap-1.5 transition-colors rounded-check ${S_FOCUS}`}>
+              <a href={telHref(phone)} className={`text-ink-muted hover:text-ink text-sm flex items-center gap-1.5 tabular-nums transition-colors rounded-check ${S_FOCUS}`}>
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07A19.5 19.5 0 0 1 4.69 13a19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 3.6 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L7.91 9.91a16 16 0 0 0 6.1 6.1l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
-                {phone}
+                {displayPhone(phone)}
               </a>
             )}
           </div>
@@ -841,7 +842,7 @@ export default function SalonClient({ org, staff, services, initialBookings }: P
         </div>
         <div className="flex items-center gap-5 flex-none text-sm">
           {org.phone?.trim() && (
-            <a href={`tel:${org.phone.trim()}`} className={`text-ink-secondary hover:text-ink tabular-nums rounded-check ${S_FOCUS}`}>{org.phone.trim()}</a>
+            <a href={telHref(org.phone)} className={`text-ink-secondary hover:text-ink tabular-nums rounded-check ${S_FOCUS}`}>{displayPhone(org.phone)}</a>
           )}
           {org.instagram?.trim() && (
             <a href={org.instagram.trim()} target="_blank" rel="noopener noreferrer" aria-label="Instagram" title="Instagram"
