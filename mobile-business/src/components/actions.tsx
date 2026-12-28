@@ -25,7 +25,8 @@ export function FloatingNewBooking(p: { date?: string; staff?: string }) {
   )
 }
 
-/** X in the header of a modal screen (iOS asks for an explicit way out; Android gets it too). 44 pt target. */
+/** X in the header of a modal screen (iOS asks for an explicit way out; Android gets it too). 44 pt target.
+ *  Android only: on iOS the X is a native bar button item (see `modalClose`). */
 export function HeaderClose() {
   const router = useRouter()
   return (
@@ -35,6 +36,28 @@ export function HeaderClose() {
       <CloseIcon color={color.ink} size={24} />
     </Pressable>
   )
+}
+
+type CloseNav = { canGoBack: () => boolean; goBack: () => void; navigate: (name: '(tabs)') => void }
+
+/** Options for a modal screen with an X on the left.
+ *  iOS: a native bar button (SF Symbol xmark). UIKit places it on the title's line, gives it the 44 pt target,
+ *  and on iOS 26 draws the one Liquid Glass circle itself, so we add no background, size or padding of our own.
+ *  Android: the drawn HeaderClose. */
+export function modalClose(title: string) {
+  return ({ navigation }: { navigation: CloseNav }) => ({
+    title,
+    presentation: 'modal' as const,
+    headerLeft: () => <HeaderClose />,
+    unstable_headerLeftItems: () => [{
+      type: 'button' as const,
+      label: 'Close',
+      accessibilityLabel: 'Close',
+      icon: { type: 'sfSymbol' as const, name: 'xmark' as const },
+      tintColor: color.ink,
+      onPress: () => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('(tabs)')),
+    }],
+  })
 }
 
 /** A load that failed: what happened and "Try again", instead of an endless "Loading…". */
