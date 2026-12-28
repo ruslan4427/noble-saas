@@ -6,7 +6,7 @@ import { ScrollView, Share, Text, useWindowDimensions, View } from 'react-native
 import Svg, { Rect } from 'react-native-svg'
 import { useSalon } from '@/lib/salon-context'
 import { bookingLink } from '@/lib/salon'
-import { loadSalonCode } from '@/lib/data'
+import { clientAppLive, loadSalonCode } from '@/lib/data'
 import { color, font, radius, space } from '@/lib/theme'
 import { Button, Notice } from '@/lib/ui'
 
@@ -25,7 +25,8 @@ export default function Qr() {
   useEffect(() => {
     if (!orgId) return
     let live = true
-    void loadSalonCode(orgId).then((c) => { if (live) setCode(c) })
+    // The code only once the client app is in the stores (CLIENT_APP_STORE_LINKS); the QR is always shown.
+    void Promise.all([clientAppLive(), loadSalonCode(orgId)]).then(([on, c]) => { if (live) setCode(on ? c : null) })
     return () => { live = false }
   }, [orgId])
   const qr = useMemo(() => (link ? QRCode.create(link, { errorCorrectionLevel: 'M' }).modules : null), [link])

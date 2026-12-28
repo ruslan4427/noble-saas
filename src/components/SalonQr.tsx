@@ -1,9 +1,11 @@
 'use client'
 // Spec 006 stage A · the salon's QR code (its booking link) and salon code, under "Your booking page".
 // The QR is the same link as the copy button, so it works today for the web page and later opens the app.
-// The salon code shows only once the SQL has run (specs/006-client-app/sql/salon_code.sql); until then it is hidden.
+// The salon code shows only once the SQL has run (specs/006-client-app/sql/salon_code.sql) AND the client app is in
+// the stores (CLIENT_APP_STORE_LINKS, read from /api/app-config): until then owners see no code for an app that
+// does not exist yet. The QR is always shown.
 import QRCode from 'qrcode'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { BTN_SECONDARY, BTN_SM } from '@/components/ui'
 
 type Lang = 'en' | 'es'
@@ -49,6 +51,14 @@ export default function SalonQr({ link, slug, code, lang }: { link: string; slug
   const t = T[lang]
   const { d, n } = useMemo(() => qrPath(link), [link])
   const [copied, setCopied] = useState(false)
+  const [appLive, setAppLive] = useState(false)
+  useEffect(() => {
+    let live = true
+    fetch('/api/app-config').then((r) => (r.ok ? r.json() : null))
+      .then((c: { client_app_store_links?: boolean } | null) => { if (live) setAppLive(c?.client_app_store_links === true) })
+      .catch(() => {})
+    return () => { live = false }
+  }, [])
   const copy = async () => {
     if (!code) return
     try { await navigator.clipboard.writeText(code); setCopied(true); setTimeout(() => setCopied(false), 2000) } catch { /* the code is visible and selectable */ }
@@ -66,7 +76,7 @@ export default function SalonQr({ link, slug, code, lang }: { link: string; slug
           <p className="text-ink-muted text-xs mt-0.5 mb-2">{t.qrSub}</p>
           <button onClick={() => downloadPng(link, slug)} className={`${BTN_SECONDARY} ${BTN_SM}`}>{t.download}</button>
         </div>
-        {code && (
+        {code && appLive && (
           <div>
             <p className="font-semibold text-sm text-ink">{t.code}</p>
             <p className="text-ink-muted text-xs mt-0.5 mb-2">{t.codeSub}</p>

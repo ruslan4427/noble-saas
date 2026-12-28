@@ -2,6 +2,8 @@ import type { CSSProperties } from 'react'
 import { notFound } from 'next/navigation'
 import { supabaseAdmin } from '@/lib/supabase-server'
 import SalonClient from './SalonClient'
+import GetTheAppButton from '@/components/GetTheAppButton'
+import { appConfig, salonAppLink } from '@/lib/app-links'
 import { deriveSalonAccent } from '@/lib/salon-accent'
 
 export const dynamic = 'force-dynamic'
@@ -66,6 +68,10 @@ export default async function SalonPage({ params }: { params: Promise<{ slug: st
       .in('status', ['confirmed', 'pending']),
   ])
 
+  // Spec 006 stage A: "Get the app" next to SalonClient (not inside it), only with CLIENT_APP_STORE_LINKS on and a store URL.
+  const cfg = appConfig()
+  const getApp = cfg.ios || cfg.android ? cfg : null
+
   return (
     <div className="nb-salon" style={(accentVars ?? undefined) as CSSProperties | undefined}>
       <SalonClient
@@ -74,6 +80,7 @@ export default async function SalonPage({ params }: { params: Promise<{ slug: st
         services={servicesRes.data || []}
         initialBookings={bookingsRes.data || []}
       />
+      {getApp && <GetTheAppButton slug={org.slug} link={salonAppLink(org.slug)} ios={getApp.ios} android={getApp.android} />}
     </div>
   )
 }
