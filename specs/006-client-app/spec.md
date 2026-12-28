@@ -1,10 +1,22 @@
 # Spec 006 · Noble client app ("My salons")
 
-Status: **PARKED 2026-12-27** (Ruslan, via the Office). Stage 1 is built (#62–#66) and build 0.1.0 (1) is in
-TestFlight (App Store Connect "Noble Booking", `app.noblelink.client`, internal group). No new work on it.
-`CLIENT_APP_ENABLED` stays on in Production. Why: clients do not need an app. They find the salon on Instagram or
-Google Maps and book through the link; the app is only for the few who book often. Owners and barbers do need an
-app: see spec 007 (`specs/007-business-app/`).
+Status: **ACTIVE again 2026-12-27, model changed to "my barbershop"** (Ruslan, via the Office). Waiting for
+"yes" on this updated spec before any code. Full decision: `decision-2026-12-27.md`.
+- One app, many salons. The client sees only the salons they linked by link, QR or salon code (e.g. `CHOP-48`).
+  No catalog, no search, no per-salon apps (Apple 4.2.6 / 4.3). Two or more salons: a switcher at the top.
+- Linking: Universal/App Links `/salon/<slug>` when installed; Play Install Referrer on Android; on iOS the salon
+  page copies the link before the App Store, and the first launch offers "Scan QR / Paste link / Enter code".
+- UI: the app reuses the web booking components (SalonClient, `/b/<token>`), else builds on the design tokens.
+  SalonClient logic is not touched.
+- Kept from stage 1 (#61–#68): phone OTP (Twilio Verify), push instead of SMS with SMS fallback, my bookings,
+  cancel/reschedule, favorites, looks, account deletion.
+- Stage 2: iOS App Clip (QR/NFC on the mirror), assessed in the decision note.
+- Sections below that conflict with the decision note (catalog as stage 2, "only salons where they already booked",
+  the native slot picker) are replaced by it.
+
+Parked 2026-12-27 (morning) and un-parked the same day. Stage 1 is built (#62–#66) and build 0.1.0 (1) is in
+TestFlight (App Store Connect "Noble Booking", `app.noblelink.client`, internal group). `CLIENT_APP_ENABLED` stays
+on in Production. Owners and barbers: spec 007 (`specs/007-business-app/`).
 
 Earlier status: **approved by Ruslan 2026-12-26** (via the Office). Expo/React Native; push replaces SMS and SMS is the fallback;
 the same Apple Developer account as Lexora. Other defaults: open-questions.md. Class L.
@@ -85,7 +97,7 @@ from the Instagram bio again, and every reminder is an SMS we pay for.
 - Loyalty programmes.
 - Booking for another person (later).
 
-## Stage 2 (outline): catalog
+## Stage 2 (outline): catalog (dropped from the plan 2026-12-27, see decision note)
 - A salon opts in under Settings → "Show my salon in the Noble app" (default off).
 - Listing fields: name, photo, address, city, services and prices, "Our work" photos (#56).
 - Search by city or near me (location permission only when asked).
