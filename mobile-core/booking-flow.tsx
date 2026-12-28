@@ -2,7 +2,7 @@
 // summary bar, option cards, date strip, time grid, summary card, fields and buttons, with the web's sizes, radii
 // and colours (Noble graphite, the salon page default). Only the look is shared; the web logic stays where it is.
 // In mobile-core (spec 006 stage C): the business app (walk-in booking, move) and the client app (booking) use it.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { Avatar } from './avatar'
@@ -108,16 +108,31 @@ export function ServiceOption({ name, minutes, priceText, onPress }: { name: str
 }
 
 /** A barber row: 56 pt photo (initials without one), name, role, chevron. */
-export function StaffOption({ name, role, avatarUrl, onPress, selected }: { name: string; role?: string | null; avatarUrl?: string | null; onPress: () => void; selected?: boolean }) {
+export function StaffOption({ name, role, avatarUrl, onPress, selected, accessory }: { name: string; role?: string | null; avatarUrl?: string | null; onPress: () => void; selected?: boolean; accessory?: ReactNode }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={selected === undefined ? undefined : { selected }} accessibilityLabel={[name, role].filter(Boolean).join(', ')} onPress={onPress}
       style={({ pressed }) => [opt, { paddingVertical: 12, gap: 16 }, (pressed || selected) && optPressed, selected && { borderWidth: 1.5 }]}>
-      <View style={{ borderWidth: 1, borderColor: color.border, borderRadius: 29 }}><Avatar name={name} url={avatarUrl} size={56} /></View>
+      <View style={{ borderWidth: 1, borderColor: color.border, borderRadius: 29 }}><Avatar name={name} url={avatarUrl} size={56} placeholder="person" /></View>
       <View style={{ flex: 1 }}>
         <Text style={T.name}>{name}</Text>
         {!!role && <Text style={T.meta}>{role}</Text>}
       </View>
+      {accessory}
       {selected === undefined ? <Chevron /> : selected ? <Check c={ACCENT} /> : null}
+    </Pressable>
+  )
+}
+
+/** A barber or salon kept as a favourite: a 44 pt round button inside the card (star outline / olive fill), its own
+ * tap target, labelled for VoiceOver. Olive, not lime, on light (Noble rule). */
+export function FavoriteButton({ on, name, onPress }: { on: boolean; name: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={on ? `Remove ${name} from favorites` : `Add ${name} to favorites`}
+      onPress={onPress} hitSlop={4}
+      style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginRight: 4, backgroundColor: on ? color.signalSoft : pressed ? color.surfaceMuted : 'transparent' })}>
+      <Svg width={20} height={20} viewBox="0 0 24 24" fill={on ? color.olive : 'none'} stroke={on ? color.olive : color.inkMuted} strokeWidth={1.75} strokeLinejoin="round">
+        <Path d="M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9L12 3.5z" />
+      </Svg>
     </Pressable>
   )
 }
@@ -230,13 +245,13 @@ export function WebField({ label, required, hint, error, id, ...input }: TextInp
 }
 
 /** Primary 52 pt button and the phone "← Back" button (48 pt, outlined, full width). */
-export function PrimaryButton({ title, onPress, disabled, busy }: { title: string; onPress: () => void; disabled?: boolean; busy?: boolean }) {
+export function PrimaryButton({ title, onPress, disabled, busy, accent }: { title: string; onPress: () => void; disabled?: boolean; busy?: boolean; accent?: { bg: string; fg: string } }) {
   return (
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }} disabled={disabled || busy} onPress={onPress}
-      style={({ pressed }) => [{ minHeight: 52, borderRadius: radius.control, backgroundColor: ACCENT, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+      style={({ pressed }) => [{ minHeight: 52, borderRadius: radius.control, backgroundColor: accent?.bg ?? ACCENT, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
         pressed && { transform: [{ scale: 0.98 }] }, (disabled || busy) && { opacity: 0.5 }]}>
-      {busy && <ActivityIndicator color={color.onInk} />}
-      <Text style={{ fontSize: 15, fontWeight: '600', color: color.onInk }}>{title}</Text>
+      {busy && <ActivityIndicator color={accent?.fg ?? color.onInk} />}
+      <Text style={{ fontSize: 15, fontWeight: '600', color: accent?.fg ?? color.onInk }}>{title}</Text>
     </Pressable>
   )
 }

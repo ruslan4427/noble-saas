@@ -12,7 +12,5 @@ export function nextDays(n: number, from: string): string[] {
   const [y, m, d] = from.split('-').map(Number)
   return Array.from({ length: n }, (_, i) => new Date(Date.UTC(y, m - 1, d + i)).toISOString().slice(0, 10))
 }
-export function displayPhone(p: string): string {
-  const m = /^\+1(\d{3})(\d{3})(\d{4})$/.exec(p)
-  return m ? `+1 (${m[1]}) ${m[2]}-${m[3]}` : p
-}
+// The web's formatter (#57): "+1 (303) 210-1850" also for numbers stored without + or the 1.
+export { displayPhone, telHref } from '@shared/phone-display'
