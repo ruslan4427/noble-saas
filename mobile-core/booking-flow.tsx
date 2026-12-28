@@ -2,7 +2,7 @@
 // summary bar, option cards, date strip, time grid, summary card, fields and buttons, with the web's sizes, radii
 // and colours (Noble graphite, the salon page default). Only the look is shared; the web logic stays where it is.
 // In mobile-core (spec 006 stage C): the business app (walk-in booking, move) and the client app (booking) use it.
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View, type TextInputProps } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 import { Avatar } from './avatar'
@@ -126,8 +126,11 @@ const optPressed = { borderColor: ACCENT, backgroundColor: color.surfaceHover }
 
 /** 14 days from the salon's today: weekday, date, TODAY; days off struck through. Runs edge to edge. */
 export function DateStrip({ days, value, onChange, today, unavailable }: { days: string[]; value: string | null; onChange: (d: string) => void; today: string; unavailable?: (d: string) => boolean }) {
+  // A day chosen further on (moving a booking starts on its day) is scrolled into view once, one day before it showing.
+  const strip = useRef<{ scrollTo: (o: { x: number; animated: boolean }) => void } | null>(null)
+  const revealed = useRef(false)
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 20 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
+    <ScrollView ref={strip as never} horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginBottom: 20 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16, paddingBottom: 8 }}>
       {days.map((d) => {
         const dt = new Date(`${d}T12:00:00Z`), on = d === value, off = !!unavailable?.(d)
         const wd = dt.toLocaleDateString('en-US', { weekday: 'short', timeZone: 'UTC' }).toUpperCase()
@@ -135,6 +138,7 @@ export function DateStrip({ days, value, onChange, today, unavailable }: { days:
           <Pressable key={d} accessibilityRole="button" accessibilityState={{ selected: on, disabled: off }} disabled={off}
             accessibilityLabel={dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' })}
             onPress={() => onChange(d)}
+            onLayout={on ? (e) => { if (revealed.current) return; revealed.current = true; const x = e.nativeEvent.layout.x; if (x > 200) strip.current?.scrollTo({ x: x - 16 - 72, animated: false }) } : undefined}
             style={{ minWidth: 56, minHeight: 64, paddingHorizontal: 12, paddingVertical: 8, borderRadius: radius.control, borderWidth: 1, alignItems: 'center', justifyContent: 'center',
               backgroundColor: off ? color.surfaceMuted : on ? ACCENT : color.surface, borderColor: off ? 'transparent' : on ? ACCENT : color.border }}>
             <Text style={{ fontSize: 11, fontWeight: '500', letterSpacing: 0.44, color: on ? color.onInk : color.inkMuted }}>{wd}</Text>
@@ -231,6 +235,17 @@ export function PrimaryButton({ title, onPress, disabled, busy }: { title: strin
     <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!(disabled || busy), busy: !!busy }} disabled={disabled || busy} onPress={onPress}
       style={({ pressed }) => [{ minHeight: 52, borderRadius: radius.control, backgroundColor: ACCENT, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
         pressed && { transform: [{ scale: 0.98 }] }, (disabled || busy) && { opacity: 0.5 }]}>
+      {busy && <ActivityIndicator color={color.onInk} />}
+      <Text style={{ fontSize: 15, fontWeight: '600', color: color.onInk }}>{title}</Text>
+    </Pressable>
+  )
+}
+/** The web's danger button (bg-danger-fill, white text): "Yes, cancel". */
+export function DangerButton({ title, onPress, busy }: { title: string; onPress: () => void; busy?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityState={{ disabled: !!busy, busy: !!busy }} disabled={busy} onPress={onPress}
+      style={({ pressed }) => [{ minHeight: 48, borderRadius: radius.control, backgroundColor: color.danger, alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 8 },
+        pressed && { transform: [{ scale: 0.98 }] }, busy && { opacity: 0.5 }]}>
       {busy && <ActivityIndicator color={color.onInk} />}
       <Text style={{ fontSize: 15, fontWeight: '600', color: color.onInk }}>{title}</Text>
     </Pressable>
