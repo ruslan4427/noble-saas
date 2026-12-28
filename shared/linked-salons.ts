@@ -17,6 +17,27 @@ export function linkSalon(s: LinkedState, salon: ResolvedSalon | LinkedSalon, no
   return { salons: [entry, ...rest].slice(0, MAX_LINKED), current: salon.slug }
 }
 
+/** Salons the client already booked in (web or app, verified phone, 12 months) are linked too, without changing
+ *  the current salon. Returns the same object when nothing is new. */
+export function mergeBookedSalons(s: LinkedState, booked: { slug: string; name: string; address: string | null }[], now = new Date()): LinkedState {
+  const have = new Set(s.salons.map((x) => x.slug))
+  const add: LinkedSalon[] = []
+  for (const b of booked) {
+    if (have.has(b.slug) || !SLUG_RE.test(b.slug)) continue
+    have.add(b.slug)
+    add.push({ slug: b.slug, name: b.name, address: b.address ?? null, linked_at: now.toISOString() })
+  }
+  if (!add.length) return s
+  const salons = [...s.salons, ...add].slice(0, MAX_LINKED)
+  return { salons, current: s.current ?? salons[0]?.slug ?? null }
+}
+
+/** Two-letter badge, the same rule as the web salon page's SalonMark: "Demo Barber Co" → "DB", "Chop" → "CH". */
+export function salonInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return (parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] ?? '').slice(0, 2)).toUpperCase() || 'N'
+}
+
 export function selectSalon(s: LinkedState, slug: string): LinkedState {
   return s.salons.some((x) => x.slug === slug) ? { ...s, current: slug } : s
 }

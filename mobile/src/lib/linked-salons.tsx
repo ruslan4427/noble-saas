@@ -4,7 +4,7 @@ import * as Application from 'expo-application'
 import * as SecureStore from 'expo-secure-store'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 import { Platform } from 'react-native'
-import { currentSalon, EMPTY, linkSalon, parseLinked, salonFromReferrer, selectSalon, unlinkSalon, type LinkedSalon, type LinkedState } from '@shared/linked-salons'
+import { currentSalon, EMPTY, linkSalon, mergeBookedSalons, parseLinked, salonFromReferrer, selectSalon, unlinkSalon, type LinkedSalon, type LinkedState } from '@shared/linked-salons'
 import type { ResolvedSalon } from '@shared/salon-code'
 import { api } from '@/lib/api'
 
@@ -18,8 +18,10 @@ interface Ctx {
   link: (s: ResolvedSalon) => void
   select: (slug: string) => void
   unlink: (slug: string) => void
+  /** Salons from the client's bookings (verified phone) join the list; the current salon stays. */
+  mergeBooked: (booked: { slug: string; name: string; address: string | null }[]) => void
 }
-const LinkedCtx = createContext<Ctx>({ ready: false, salons: [], current: null, link: () => {}, select: () => {}, unlink: () => {} })
+const LinkedCtx = createContext<Ctx>({ ready: false, salons: [], current: null, link: () => {}, select: () => {}, unlink: () => {}, mergeBooked: () => {} })
 
 async function save(s: LinkedState) {
   try { await SecureStore.setItemAsync(KEY, JSON.stringify(s)) } catch { /* the list still works for this session */ }
@@ -64,6 +66,7 @@ export function LinkedSalonsProvider({ children }: { children: React.ReactNode }
     link: (s) => update((x) => linkSalon(x, s)),
     select: (slug) => update((x) => selectSalon(x, slug)),
     unlink: (slug) => update((x) => unlinkSalon(x, slug)),
+    mergeBooked: (b) => update((x) => mergeBookedSalons(x, b)),
   }), [ready, state, update])
 
   return <LinkedCtx.Provider value={value}>{children}</LinkedCtx.Provider>

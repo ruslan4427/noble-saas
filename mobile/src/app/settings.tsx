@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Alert, Linking, ScrollView, Text, View } from 'react-native'
 import type { ClientMe } from '@shared/client-api'
@@ -12,6 +13,7 @@ import { color, font, space } from '@/lib/theme'
 // Settings: notifications (our explainer, then the system prompt), legal links, sign out, delete account
 // (Apple 5.1.1(v) / Google Play: deletion inside the app).
 export default function Settings() {
+  const router = useRouter()
   const [me, setMe] = useState<ClientMe | null>(null)
   const [push, setPush] = useState<string>('…')
   const [msg, setMsg] = useState<string | null>(null)
@@ -48,6 +50,7 @@ export default function Settings() {
         {push === 'granted' ? <Text style={[font.body, { color: color.olive, fontWeight: '600' }]}>Notifications are on</Text> : <Button title="Turn on notifications" onPress={turnOnPush} />}
       </Card>
       <View style={{ gap: space(3) }}>
+        <Button title="Your barbershops" tone="secondary" onPress={() => router.push('/salons')} />
         <Button title="Privacy Policy" tone="secondary" onPress={() => Linking.openURL(PRIVACY_URL)} />
         <Button title="Terms" tone="secondary" onPress={() => Linking.openURL(TERMS_URL)} />
         <Button title="Sign out" tone="secondary" onPress={signOut} />

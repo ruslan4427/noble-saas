@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { currentSalon, EMPTY, linkSalon, MAX_LINKED, parseLinked, salonFromPath, salonFromReferrer, selectSalon, unlinkSalon } from './linked-salons'
+import { currentSalon, EMPTY, linkSalon, mergeBookedSalons, salonInitials, MAX_LINKED, parseLinked, salonFromPath, salonFromReferrer, selectSalon, unlinkSalon } from './linked-salons'
 
 const A = { slug: 'demo-barber-co', name: 'Demo Barber Co', address: '1 Main St', salon_code: 'DEMO-48' }
 const B = { slug: 'fade-lab', name: 'Fade Lab', address: null, salon_code: null }
@@ -47,5 +47,18 @@ describe('linked salons', () => {
     expect(salonFromPath('/salon/demo-barber-co/')).toBe('demo-barber-co')
     expect(salonFromPath('/b/abc')).toBeNull()
     expect(salonFromPath('/salon/a/b')).toBeNull()
+  })
+  it('booked salons are merged without changing the current one', () => {
+    const s = linkSalon(EMPTY, A, T0)
+    const m = mergeBookedSalons(s, [{ slug: 'fade-lab', name: 'Fade Lab', address: null }, { slug: 'demo-barber-co', name: 'X', address: null }, { slug: 'fade-lab', name: 'Fade Lab', address: null }], T1)
+    expect(m.salons.map((x) => x.slug)).toEqual(['demo-barber-co', 'fade-lab'])
+    expect(m.current).toBe('demo-barber-co')
+    expect(mergeBookedSalons(m, [{ slug: 'fade-lab', name: 'Fade Lab', address: null }])).toBe(m)
+    expect(mergeBookedSalons(EMPTY, [{ slug: 'fade-lab', name: 'Fade Lab', address: null }]).current).toBe('fade-lab')
+  })
+  it('initials like the web top bar', () => {
+    expect(salonInitials('Demo Barber Co')).toBe('DB')
+    expect(salonInitials('Chop')).toBe('CH')
+    expect(salonInitials('  ')).toBe('N')
   })
 })
