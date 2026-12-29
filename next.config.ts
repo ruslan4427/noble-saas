@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { apkRedirects } from "./src/lib/apk-downloads";
 
 // Baseline headers. No X-Frame-Options/frame-ancestors yet: salon pages may be embedded
 // on salon websites; decide before adding.
@@ -18,6 +19,10 @@ const nextConfig: NextConfig = {
         pathname: '/storage/v1/**',
       },
     ],
+  },
+  // APKs live in GitHub Releases (src/lib/apk-downloads.ts), not in public/downloads.
+  async redirects() {
+    return apkRedirects()
   },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
