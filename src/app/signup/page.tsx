@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import LangToggle, { type Lang } from '@/components/LangToggle'
 import Logo from '@/components/Logo'
+import { readAttribution } from '@/lib/attribution'
 
 const T = {
   en: {
@@ -118,7 +119,7 @@ export default function Signup() {
     // Use server-side signup to avoid Supabase sending its own confirmation emails.
     const signupRes = await fetch('/api/auth/signup', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, name }),
+      body: JSON.stringify({ email, password, name, attribution: readAttribution() }),
     })
     const signupJson = await signupRes.json()
     if (signupRes.status === 409) { router.push('/login?notice=already_registered'); return }
