@@ -36,7 +36,7 @@ export default function FieldmarkPage() {
           </div>
 
           <a
-            href="https://jvwzhgohvbdtyuekcxpu.supabase.co/storage/v1/object/public/apk/app-release.apk"
+            href="/downloads/fieldmark.apk"
             download="fieldmark.apk"
             className="flex items-center justify-center gap-3 w-full bg-[#C9A84C] hover:bg-[#e8d08a] text-[#0F0A00] font-bold py-4 px-6 rounded-2xl transition-colors active:scale-[0.97] text-lg"
           >
