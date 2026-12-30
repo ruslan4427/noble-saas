@@ -8,7 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "releases:check": "node scripts/releases.mjs",
+    "brand:tokens": "node scripts/brand-tokens.mjs",
+    "brand:check": "node scripts/brand-tokens.mjs --check"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",
@@ -34,6 +37,7 @@
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "^16.5.3",
+    "js-yaml": "^4.3.3",
     "tailwindcss": "^4",
     "twilio": "^5.13.1",
     "typescript": "^5",
