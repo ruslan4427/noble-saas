@@ -17,6 +17,10 @@ forbidden_claims:
 screenshots:
   - releases/media/live-dashboard/new-booking-desktop.jpg
   - releases/media/live-dashboard/new-booking-phone.jpg
+screenshots_shows:
+  - "Owner dashboard on desktop: the bookings list right after a new booking arrived; the new 5:00 PM row is highlighted and a notice says New booking with the client's name and time."
+  - "Same moment on a phone: the new 5:00 PM booking is highlighted in the list and the New booking notice is at the bottom."
+marketing_hook: "New bookings show up on your dashboard. No refresh."
 demo_url: null
 cta_url: "https://www.noblelink.app/?utm_source=instagram&utm_medium=social&utm_campaign=live-dashboard"
 ---
