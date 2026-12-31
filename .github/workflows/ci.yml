@@ -33,6 +33,9 @@ jobs:
         run: npm run lint
       - name: Unit tests
         run: npm test
+      # Spec 008: the release feed and brand tokens read by the marketing factory (noble-growth).
+      - name: Release cards + brand tokens
+        run: npm run releases:check && npm run brand:check
       # No secrets on purpose: the build must not depend on server keys.
       # Client pages are prerendered, so they need *public* Supabase values; placeholders suffice.
       - name: Build
