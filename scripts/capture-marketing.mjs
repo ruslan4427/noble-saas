@@ -2,13 +2,14 @@
 // Spec 008 (d) · clean screenshots (and optional videos) of public Noble pages for the marketing factory.
 // PUBLIC pages only, GET only: landing, pricing, the demo salon page and its booking steps up to the time step.
 // It never submits a form, never signs in, never uploads a photo, so it creates no bookings and no data.
-// Everything shown is demo data of the test salon (default chop-chop): no client names, phones or emails.
+// Default salon: noble-demo ("Oakline Barbers · DEMO SHOP", production demo salon created 2026-12-30): invented name,
+// phone (555-01xx), address, demo barbers and services, no clients. No client names, phones or emails anywhere.
 //
 // Playwright is not an app dependency. One-off setup (outside the repo, no lockfile change):
 //   mkdir -p /tmp/pw && npm i --prefix /tmp/pw playwright && npx --prefix /tmp/pw playwright install chromium
 // Run:
 //   PLAYWRIGHT_PATH=/tmp/pw/node_modules/playwright node scripts/capture-marketing.mjs \
-//     [--base http://localhost:3000] [--salon chop-chop] [--out releases/media/_capture] [--video]
+//     [--base http://localhost:3000] [--salon noble-demo] [--out releases/media/_capture] [--video]
 // Then pick the good frames, move them to releases/media/<release-id>/ and list them in the card's screenshots[].
 import fs from 'node:fs'
 import path from 'node:path'
@@ -18,7 +19,8 @@ import { fileURLToPath } from 'node:url'
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const arg = (name, def) => { const i = process.argv.indexOf(`--${name}`); return i > 0 && process.argv[i + 1] && !process.argv[i + 1].startsWith('--') ? process.argv[i + 1] : def }
 const BASE = arg('base', 'http://localhost:3000').replace(/\/$/, '')
-const SALON = arg('salon', 'chop-chop')
+const SALON = arg('salon', 'noble-demo')
+const FAKE_CONTACTS = SALON === 'noble-demo' // its phone and address are invented, so nothing to mask
 const OUT = path.resolve(ROOT, arg('out', 'releases/media/_capture'))
 const VIDEO = process.argv.includes('--video')
 if (!/^[a-z0-9-]+$/.test(SALON)) throw new Error('bad --salon')
@@ -59,8 +61,8 @@ async function run() {
       }
       if (shot.scrollTo) await page.getByText(shot.scrollTo).first().scrollIntoViewIfNeeded({ timeout: 5_000 }).catch(() => {})
       await page.waitForTimeout(500)
-      // The test salon's contact line (phone, street address) is real data: always masked.
-      const mask = [page.locator('a[href^="tel:"]'), page.getByText(/\d+\s.*\b(ave|avenue|st|street|rd|road|blvd|apt|suite)\b/i)]
+      // Any other salon (e.g. the test salon chop-chop) may show real contacts: phone and street address are masked.
+      const mask = FAKE_CONTACTS ? [] : [page.locator('a[href^="tel:"]'), page.getByText(/\d+\s.*\b(ave|avenue|st|street|rd|road|blvd|apt|suite)\b/i)]
       await page.screenshot({ path: file, fullPage: false, mask, maskColor: '#e3e5e8' })
       report.push(`✓ ${path.relative(ROOT, file)}`)
     } catch (e) {

@@ -15,7 +15,7 @@ one_liner: "…"                 # English, ≤ 120 characters
 facts: ["…"]                   # exact claims checked against the code, English
 forbidden_claims: ["…"]        # what must not be said or implied
 screenshots: [specs/…/x.jpg]   # repo paths, must exist (may be [] until captured)
-demo_url: /salon/chop-chop     # path on www.noblelink.app or null
+demo_url: /salon/noble-demo     # path on www.noblelink.app or null
 cta_url: "https://www.noblelink.app/?utm_source=instagram&utm_medium=social&utm_campaign=<id>"
 ---
 Short description: what shipped, PRs, where the facts were checked.
