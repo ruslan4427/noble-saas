@@ -17,6 +17,10 @@ forbidden_claims: ["…"]        # what must not be said or implied
 screenshots: [specs/…/x.jpg]   # repo paths, must exist (may be [] until captured)
 demo_url: /salon/noble-demo     # path on www.noblelink.app or null
 cta_url: "https://www.noblelink.app/?utm_source=instagram&utm_medium=social&utm_campaign=<id>"
+# optional (agreed with noble-growth 2026-12-31, their spec 007 §B3); cards without them stay valid
+screenshots_shows: ["…"]       # one caption per screenshot, same order and count (English, ≤ 200)
+marketing_hook: "…"            # suggested first line of a post (English, ≤ 80), never beyond facts
+not_before: "2027-01-13"       # do not post before this date (US Eastern)
 ---
 Short description: what shipped, PRs, where the facts were checked.
 ```
@@ -27,4 +31,6 @@ Short description: what shipped, PRs, where the facts were checked.
   utm_source=instagram, utm_medium=social, utm_campaign=<id>, screenshots exist, body is not empty.
 - Who writes cards: the noble-saas agent, when a feature is merged (live) or goes to testers (beta). Facts are
   checked against the code at that moment; when behaviour changes, the card is updated in the same PR.
+- Screens: `releases/media/<id>/` (committed). Captions in `screenshots_shows` say what each image shows and whether the
+  data is demo (all screens are from the demo salon or synthetic data; never real clients).
 - Brand: `brand/tokens.json` + `brand/logo/*.svg` (generated, `npm run brand:tokens`). Screens: `scripts/capture-marketing.mjs`.

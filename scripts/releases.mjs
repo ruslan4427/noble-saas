@@ -31,6 +31,10 @@ export const RELEASE = z.object({
   screenshots: z.array(z.string().regex(/^[\w./-]+\.(png|jpe?g|webp)$/)).describe('Repo-relative image paths; each must exist'),
   demo_url: z.string().regex(/^\/[\w\-./]*$/).nullable().describe('Path on www.noblelink.app to show in a video, or null'),
   cta_url: z.string().url().describe('Full URL with utm_source=instagram&utm_medium=social&utm_campaign=<id>'),
+  // Optional (agreed with noble-growth 2026-12-31, their spec 007 §B3). Old cards without them stay valid.
+  screenshots_shows: z.array(english(200)).optional().describe('Optional. One caption per screenshot, same order and length as screenshots: what the image shows'),
+  marketing_hook: english(80).optional().describe('Optional. Suggested opening line for a post, English, <= 80 characters; must not go beyond facts'),
+  not_before: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('Optional. Do not post about this release before this date (YYYY-MM-DD, US Eastern)'),
 }).strict()
 
 function parseCard(file) {
@@ -57,6 +61,8 @@ export function checkCard(file) {
   const want = { utm_source: 'instagram', utm_medium: 'social', utm_campaign: c.id }
   for (const [k, v] of Object.entries(want)) if (u.searchParams.get(k) !== v) errors.push(`cta_url ${k} must be "${v}"`)
   for (const s of c.screenshots) if (!fs.existsSync(path.join(ROOT, s))) errors.push(`screenshot missing: ${s}`)
+  if (c.screenshots_shows && c.screenshots_shows.length !== c.screenshots.length) errors.push(`screenshots_shows has ${c.screenshots_shows.length} item(s), screenshots has ${c.screenshots.length}: same length and order`)
+  if (c.not_before && Number.isNaN(Date.parse(c.not_before))) errors.push(`not_before ${c.not_before} is not a real date`)
   if (!parsed.body) errors.push('body (short description) is empty')
   const warnings = c.status === 'live' && c.screenshots.length === 0 ? ['live card without screenshots (run scripts/capture-marketing.mjs)'] : []
   return { errors, warnings, card: { ...c, body: parsed.body, file: `releases/${file}` } }

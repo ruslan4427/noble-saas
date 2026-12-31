@@ -13,11 +13,15 @@ forbidden_claims:
   - "Phone push notifications for owners (that is the business app, still in beta)."
   - "Sound alerts."
   - "Barbers have their own logins (only the owner account signs in today)."
-screenshots: []
+  - "The clients, phone numbers or bookings in the screenshots are real (they are invented demo data)."
+screenshots:
+  - releases/media/live-dashboard/new-booking-desktop.jpg
+  - releases/media/live-dashboard/new-booking-phone.jpg
 demo_url: null
 cta_url: "https://www.noblelink.app/?utm_source=instagram&utm_medium=social&utm_campaign=live-dashboard"
 ---
 PR #50 (2026-12-25). Realtime for bookings (specs/004-live-dashboard/sql/bookings_realtime.sql) appears applied:
 a read-only Realtime subscription to public.bookings on 2026-12-30 answered "Subscribed to PostgreSQL" (ok).
-Screenshot: needs a demo owner session, see spec 008 §D. Verified in: src/lib/bookings-live.ts,
+Screenshots (2026-12-31): local run against synthetic data for
+the demo salon "Oakline Barbers - DEMO SHOP" (invented clients, 555-010x numbers), no production data. Verified in: src/lib/bookings-live.ts,
 src/app/dashboard/page.tsx.

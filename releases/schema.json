@@ -92,6 +92,28 @@
       "type": "string",
       "format": "uri",
       "description": "Full URL with utm_source=instagram&utm_medium=social&utm_campaign=<id>"
+    },
+    "screenshots_shows": {
+      "description": "Optional. One caption per screenshot, same order and length as screenshots: what the image shows",
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 3,
+        "maxLength": 200,
+        "pattern": "^[\\x20-\\x7E\\u2013\\u2014\\u2019\\u201C\\u201D\\u2026]+$"
+      }
+    },
+    "marketing_hook": {
+      "description": "Optional. Suggested opening line for a post, English, <= 80 characters; must not go beyond facts",
+      "type": "string",
+      "minLength": 3,
+      "maxLength": 80,
+      "pattern": "^[\\x20-\\x7E\\u2013\\u2014\\u2019\\u201C\\u201D\\u2026]+$"
+    },
+    "not_before": {
+      "description": "Optional. Do not post about this release before this date (YYYY-MM-DD, US Eastern)",
+      "type": "string",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
     }
   },
   "required": [
