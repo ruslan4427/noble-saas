@@ -3,6 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase-server'
 import { findUserIdByEmail } from '@/lib/auth-users'
 import { allow, clientIp, tooMany } from '@/lib/rate-limit'
 import { sanitizeAttribution } from '@/lib/attribution'
+import { recordEvent } from '@/lib/marketing-events'
 
 // Owner sign-up (web and the business app). The account is created UNCONFIRMED: the email counts as verified only
 // after the 6-digit code from /api/auth/send-otp is accepted by /api/auth/verify-otp. Until then Supabase refuses
@@ -45,5 +46,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: error?.message || 'Signup failed' }, { status: 500 })
   }
 
+  // Spec 008 A2: funnel event, best effort (never fails the sign-up). New accounts only.
+  await recordEvent('signup_finish', '/signup', attribution, clientIp(req), req.headers.get('user-agent') ?? '')
   return NextResponse.json({ userId: data.user.id })
 }
