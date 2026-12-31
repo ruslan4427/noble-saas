@@ -10,6 +10,7 @@
 // Run:
 //   PLAYWRIGHT_PATH=/tmp/pw/node_modules/playwright node scripts/capture-marketing.mjs \
 //     [--base http://localhost:3000] [--salon noble-demo] [--out releases/media/_capture] [--video]
+// Stills use prefers-reduced-motion, so the landing phone is always on its "Booked" frame; --video keeps the motion.
 // Then pick the good frames, move them to releases/media/<release-id>/ and list them in the card's screenshots[].
 import fs from 'node:fs'
 import path from 'node:path'
@@ -45,7 +46,7 @@ async function run() {
   const browser = await chromium.launch()
   const report = []
   for (const shot of SHOTS) for (const vp of shot.vp) {
-    const ctx = await browser.newContext({ ...VIEWPORTS[vp], colorScheme: 'light', locale: 'en-US', ...(VIDEO ? { recordVideo: { dir: OUT, size: VIEWPORTS[vp].viewport } } : {}) })
+    const ctx = await browser.newContext({ ...VIEWPORTS[vp], colorScheme: 'light', locale: 'en-US', reducedMotion: VIDEO ? 'no-preference' : 'reduce', ...(VIDEO ? { recordVideo: { dir: OUT, size: VIEWPORTS[vp].viewport } } : {}) })
     // Block analytics/tracking so screenshots never send events (and never count as visits).
     await ctx.route(/(_vercel\/insights|_vercel\/speed-insights|sentry|google-analytics|googletagmanager)/, (r) => r.abort())
     const page = await ctx.newPage()

@@ -318,3 +318,18 @@ body {
   outline: 2px solid var(--nb-focus-ring);
   outline-offset: 2px;
 }
+
+/* Landing scroll reveal (src/components/landing/motion.tsx). JS adds .reveal-wait only to elements that are
+   below the fold after hydration, then .reveal-in when they scroll in, then removes both. transform (not the
+   translate property), so Tailwind hover translate utilities on the same element are untouched. */
+.reveal-wait { opacity: 0; transform: translateY(16px); }
+.reveal-wait.reveal-line { opacity: 1; transform: scaleX(0); transform-origin: left center; }
+.reveal-wait.reveal-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.reveal-wait.reveal-line.reveal-in { transition-duration: 0.9s; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal-wait { opacity: 1; transform: none; }
+}
