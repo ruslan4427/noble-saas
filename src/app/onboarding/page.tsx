@@ -30,7 +30,7 @@ const T = {
   en: {
     stepOf: (s: number, total: number) => `Set up your salon — step ${s} of ${total}`,
     steps: ['Salon name', 'Category', 'Timezone', 'Your profile', 'Working hours', 'Preview'],
-    salonName: 'Salon name', salonPh: 'Noble Barbershop',
+    salonName: 'Salon name', salonPh: 'Your Barbershop',
     bookingUrl: 'Your booking URL',
     category: 'Category',
     timezone: 'Timezone',

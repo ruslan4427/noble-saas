@@ -50,7 +50,7 @@ export default function Setup() {
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={{ padding: layout.screen, gap: layout.section, paddingBottom: space(10) }} keyboardShouldPersistTaps="handled">
-        <Field id="name" label="Salon name" placeholder="Noble Barbershop" value={name} onChangeText={setName} autoCapitalize="words" maxLength={60} />
+        <Field id="name" label="Salon name" placeholder="Your Barbershop" value={name} onChangeText={setName} autoCapitalize="words" maxLength={60} />
         <Field id="slug" label="Your booking link" value={link} autoCapitalize="none" autoCorrect={false} maxLength={32}
           onChangeText={(v) => { setSlugTouched(true); setSlug(v.toLowerCase().replace(/[^a-z0-9-]/g, '')) }}
           error={link && linkErr ? linkErr : undefined} />
