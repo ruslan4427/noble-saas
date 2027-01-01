@@ -7,7 +7,7 @@ import LangToggle, { type Lang } from '@/components/LangToggle'
 import { BTN_PRIMARY, BTN_SECONDARY, FOCUS, NAV_LINK, H2 as H2_BASE } from '@/components/ui'
 import PhoneFlow from '@/components/landing/PhoneFlow'
 import Stardust from '@/components/landing/Stardust'
-import { CountUp, RiseWords, headerCls, useReveal, useScrolled } from '@/components/landing/motion'
+import { CountUp, HeaderVeil, RiseWords, headerCls, useReveal, useScrolled } from '@/components/landing/motion'
 
 const H2 = `text-center ${H2_BASE}`
 /** Landing buttons lift 1px on hover (the shared button already animates translate and scale). */
@@ -130,6 +130,7 @@ export default function HomeClient() {
       </a>
 
       <nav aria-label="Main navigation" className={`sticky top-0 z-50 border-b ${headerCls(scrolled || menuOpen)}`}>
+        <HeaderVeil solid={scrolled || menuOpen} />
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-5 sm:px-6">
           <Link href="/" className={`inline-flex items-center rounded-control ${FOCUS}`} aria-label="Noble — home"><Logo height={26} title="" /></Link>
 
