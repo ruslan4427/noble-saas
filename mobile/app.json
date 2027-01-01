@@ -14,7 +14,7 @@
       ],
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "CFBundleDisplayName": "Noble"
+        "CFBundleDisplayName": "noblelink"
       }
     },
     "android": {
