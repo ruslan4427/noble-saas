@@ -167,8 +167,8 @@ export default function HomeClient() {
       </nav>
 
       <div id="main-content" ref={contentRef}>
-        <section className="px-6 py-16 md:py-24">
-          <div className="mx-auto grid max-w-[1200px] items-center gap-12 md:grid-cols-[1.1fr_0.9fr]">
+        <section className="px-6 py-16 md:py-12">
+          <div className="mx-auto grid max-w-[1200px] items-center gap-16 md:gap-12 md:grid-cols-[1.1fr_0.9fr]">
             <div className="text-center md:text-left">
               <h1 className="mb-4 text-[40px] font-semibold leading-[44px] tracking-[-0.035em] md:text-[56px] md:leading-[60px]">
                 {t.hero.h1a}<br />
