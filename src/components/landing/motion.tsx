@@ -2,7 +2,7 @@
 // Quiet scroll motion for the landing. The server HTML is always the final, visible state:
 // only elements that are still below the fold after hydration are hidden and then revealed,
 // so nothing on the first screen blinks and nothing moves for prefers-reduced-motion.
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { Fragment, useEffect, useId, useRef, useState, type RefObject } from 'react'
 
 const STEP_MS = 80
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -32,30 +32,80 @@ export function useReveal(root: RefObject<HTMLElement | null>) {
   }, [root])
 }
 
-/** A number that counts up once when it scrolls in. Renders the final value on the server; the box
- *  keeps the final width while counting, so nothing next to it shifts. */
-export function CountUp({ value, prefix = '', className }: { value: number; prefix?: string; className?: string }) {
+/** A number that counts up. Renders the final value on the server; the box keeps its first width while
+ *  counting, so nothing next to it shifts. Below the fold it counts from 0 when it scrolls in; with
+ *  `onMount` it counts from 0 right after hydration; later changes of `value` count from the old value. */
+export function CountUp({ value, prefix = '', className, onMount = false }: { value: number; prefix?: string; className?: string; onMount?: boolean }) {
   const ref = useRef<HTMLElement>(null)
   const [shown, setShown] = useState(value)
+  const from = useRef<number | null>(null)
+  const raf = useRef(0)
+  const run = (a: number, b: number) => {
+    cancelAnimationFrame(raf.current)
+    const start = performance.now()
+    const frame = (now: number) => {
+      const p = Math.min(1, (now - start) / 700)
+      setShown(Math.round(a + (b - a) * (1 - (1 - p) ** 3)))
+      if (p < 1) raf.current = requestAnimationFrame(frame)
+    }
+    raf.current = requestAnimationFrame(frame)
+  }
+  // first appearance
   useEffect(() => {
     const el = ref.current
-    if (!el || reduced() || !belowFold(el) || !('IntersectionObserver' in window)) return
-    el.style.width = `${el.offsetWidth}px`
+    from.current = value
+    if (!el || reduced() || !('IntersectionObserver' in window)) return
+    if (!onMount && !belowFold(el)) return
+    el.style.minWidth = `${el.offsetWidth}px`
     setShown(0)
-    let raf = 0
-    const io = new IntersectionObserver(([e]) => {
-      if (!e.isIntersecting) return
-      io.disconnect()
-      const start = performance.now()
-      const frame = (now: number) => {
-        const p = Math.min(1, (now - start) / 700)
-        setShown(Math.round(value * (1 - (1 - p) ** 3)))
-        if (p < 1) raf = requestAnimationFrame(frame)
-      }
-      raf = requestAnimationFrame(frame)
-    }, { rootMargin: '0px 0px -10% 0px' })
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); run(0, value) } }, { rootMargin: '0px 0px -10% 0px' })
     io.observe(el)
-    return () => { io.disconnect(); cancelAnimationFrame(raf) }
+    return () => { io.disconnect(); cancelAnimationFrame(raf.current) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  // later value changes (e.g. monthly ↔ yearly)
+  useEffect(() => {
+    const prev = from.current
+    from.current = value
+    if (prev === null || prev === value) return
+    if (reduced()) raf.current = requestAnimationFrame(() => setShown(value))
+    else run(prev, value)
   }, [value])
   return <b ref={ref} className={`inline-block ${className ?? ''}`}>{prefix}{shown}</b>
+}
+
+/** Hero headline: words rise out of a mask one after another (CSS only, so it also plays without JS and
+ *  ends visible). The text is in the HTML from the start; reduced motion shows it still. */
+export function RiseWords({ text, start = 0, step = 70, className }: { text: string; start?: number; step?: number; className?: string }) {
+  const words = text.split(' ')
+  return (
+    <span className={className}>
+      {words.map((w, i) => (
+        <Fragment key={`${w}-${i}`}>
+          <span className="nb-rise-mask"><span className="nb-rise" style={{ animationDelay: `${start + i * step}ms` }}>{w}</span></span>
+          {i < words.length - 1 ? ' ' : null}
+        </Fragment>
+      ))}
+    </span>
+  )
+}
+
+/** Accordion item: height animates with the grid 0fr → 1fr trick, text fades in. */
+export function Accordion({ q, a, className }: { q: string; a: string; className?: string }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  return (
+    <div className={className}>
+      <button type="button" aria-expanded={open} aria-controls={id} onClick={() => setOpen(o => !o)}
+        className="flex w-full items-center justify-between gap-4 text-left text-sm font-semibold text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring">
+        <span>{q}</span>
+        <span aria-hidden="true" className={`grid h-6 w-6 flex-none place-items-center rounded-full border border-border text-ink-muted transition-transform duration-300 ease-[cubic-bezier(0.45,0,0.55,1)] ${open ? 'rotate-45' : ''}`}>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
+        </span>
+      </button>
+      <div id={id} role="region" className={`grid transition-[grid-template-rows,opacity] duration-300 ease-[cubic-bezier(0.45,0,0.55,1)] ${open ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'}`}>
+        <div className="overflow-hidden"><p className="pt-2 text-sm leading-5 text-ink-secondary">{a}</p></div>
+      </div>
+    </div>
+  )
 }
