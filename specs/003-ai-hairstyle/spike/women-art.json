@@ -1,0 +1,23 @@
+{
+ "_note": "Women's catalogue illustrations (addendum-women §2.7). Every person is fictional (does not exist). Textures and skin tones spread across the set.",
+ "items": [
+  { "id": "w-fresh-ends", "who": "woman in her 30s, light skin, straight chestnut-brown hair", "hair": "shoulder-length one-length hair, freshly trimmed neat healthy ends, natural finish" },
+  { "id": "w-pixie-textured", "who": "woman in her 20s, medium brown skin, straight dark hair", "hair": "short textured pixie cut with choppy layers and a soft side-swept fringe, tapered nape" },
+  { "id": "w-bixie", "who": "woman in her 30s, fair skin, wavy light-brown hair", "hair": "bixie: ear-length soft shaggy layers between a bob and a pixie, airy wispy fringe, volume at the crown" },
+  { "id": "w-french-bob", "who": "woman in her 20s, fair skin, straight black hair", "hair": "French bob at the jaw and chin with straight-across blunt bangs at the eyebrows, slightly undone texture" },
+  { "id": "w-blunt-bob", "who": "woman in her 40s, deep brown skin, silk-pressed natural hair", "hair": "sleek one-length blunt chin bob, crisp line, middle part, smooth and glossy" },
+  { "id": "w-lob", "who": "woman in her 30s, light olive skin, straight brown hair", "hair": "collarbone-length long bob, slightly longer at the front, light long layers, soft bend" },
+  { "id": "w-shag", "who": "woman in her 20s, light skin, wavy dark-blonde hair", "hair": "shoulder-length shag / wolf cut with lots of choppy layers, volume at the crown and curtain bangs" },
+  { "id": "w-butterfly", "who": "woman in her 20s, East Asian, straight black hair", "hair": "butterfly cut below the shoulders: short face-framing layers from the cheekbones, long layers below, bouncy blow-dry" },
+  { "id": "w-long-layers-curtain", "who": "woman in her 30s, tan skin, wavy dark-brown hair", "hair": "long soft layers below the shoulders and curtain bangs parted in the middle swept to both sides" },
+  { "id": "w-one-length-long", "who": "woman in her 20s, South Asian, straight black hair", "hair": "long mid-back one-length hair cut to a clean blunt line, no layers, smooth and glossy" },
+  { "id": "w-curly-round", "who": "woman in her 30s, medium brown skin, curly dark hair", "hair": "rounded curly cut to the shoulders, cut curl by curl, defined curls with volume on the sides and top" },
+  { "id": "w-tapered-natural", "who": "woman in her 20s, deep brown skin, coily natural hair", "hair": "short tapered natural cut: soft natural coils on top, tapered close at the sides and nape" },
+  { "id": "w-vibe-soft", "who": "woman in her 40s, light skin, wavy light-brown hair", "hair": "soft natural long layers, most of the length kept, air-dried texture" },
+  { "id": "w-vibe-sleek", "who": "woman in her 30s, East Asian, straight black hair", "hair": "sleek straight shoulder-length hair, one clean line, no layers, glossy" },
+  { "id": "w-vibe-90s", "who": "woman in her 30s, medium brown skin, straight dark-brown hair", "hair": "90s blowout: big bouncy volume, face-framing layers flipped away from the face" },
+  { "id": "w-vibe-waves", "who": "woman in her 20s, fair skin, wavy blonde hair", "hair": "effortless beachy waves, long layers below the shoulders" },
+  { "id": "w-vibe-bold", "who": "woman in her 20s, tan skin, straight dark hair", "hair": "bold short cut: chin-length sharp bob with a deep side part" },
+  { "id": "w-vibe-curls", "who": "woman in her 20s, deep brown skin, curly hair", "hair": "defined curls in a rounded shape with lots of volume, shoulder length" }
+ ]
+}

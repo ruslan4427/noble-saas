@@ -2,12 +2,13 @@ import { aiFeatureOn } from '@/lib/ai-looks/config'
 import { NextRequest, NextResponse } from 'next/server'
 import { GenerateFields, CutCardSchema } from '@/lib/ai-looks/schema'
 import { availability, getSession, triesToday, reserveTry, refundTry, recordUsage, saveDraft, IP_TRIES_PER_DAY } from '@/lib/ai-looks/service'
-import { AI_LIMITS, UNLIMITED_TRIES } from '@/lib/ai-looks/config'
+import { AI_LIMITS, AI_TEST_LIMITS, UNLIMITED_TRIES } from '@/lib/ai-looks/config'
 import { cardById } from '@/lib/ai-looks/cards'
 import { buildImagePrompt, cleanNote, cutCardText, stripNames } from '@/lib/ai-looks/prompts'
 import { getProvider, ProviderError } from '@/lib/ai-looks/provider'
+import { fullCheck } from '@/lib/ai-looks/check'
 import type { CutCard, StoredCutCard } from '@/lib/ai-looks/types'
-import { dropReference, postCheckFails, publicAnalysis, type HairAnalysis } from '@/lib/ai-looks/hair-analysis'
+import { dropReference, postCheckFails, publicAnalysis, type HairAnalysis, type HairCompare } from '@/lib/ai-looks/hair-analysis'
 import { allow, clientIp, tooMany } from '@/lib/rate-limit'
 import { fail, knownDevice, unavailable } from '@/lib/ai-looks/http'
 import { logger } from '@/lib/logger'
@@ -52,12 +53,18 @@ export async function POST(req: NextRequest) {
 
   // Test salons (AI_UNLIMITED_SLUGS): no per-client or per-device/IP limits; the global budget still applies.
   const unlimited = !!avail.org.unlimited
+  // Friends test (addendum-women §5): 5 per device, 15 per IP a day instead of 3 / 9.
+  const test = !!avail.org.test
   if (!unlimited) {
     const today = await triesToday(session)
-    if (today.device >= AI_LIMITS.triesPerDevicePerDay || today.ip >= IP_TRIES_PER_DAY) return fail(429, 'DAILY_LIMIT', { tries_left: 0 })
+    const devMax = test ? AI_TEST_LIMITS.triesPerDevice : AI_LIMITS.triesPerDevicePerDay
+    const ipMax = test ? AI_TEST_LIMITS.triesPerIpPerDay : IP_TRIES_PER_DAY
+    if (today.device >= devMax || today.ip >= ipMax) return fail(429, 'DAILY_LIMIT', { tries_left: 0 })
   }
-  if (f.path === 'examples' && avail.org.cards && !avail.org.cards.includes(f.card_id)) return fail(400, 'INVALID_DATA')
-  const reserved = await reserveTry(session, avail.org.tries, unlimited)
+  // The salon's chosen gallery (A3) lists men's styles; women's cards (w-…) are not filtered by it.
+  if (f.path === 'examples' && avail.org.cards && !f.card_id.startsWith('w-') && !avail.org.cards.includes(f.card_id)) return fail(400, 'INVALID_DATA')
+  const women = f.answers.catalog === 'women'
+  const reserved = await reserveTry(session, avail.org.tries, unlimited, test ? AI_TEST_LIMITS.triesPerDevice : AI_LIMITS.triesPerClient)
   if (reserved === null) return fail(429, 'TRIES_USED', { tries_left: 0 })
   const triesLeft = unlimited ? UNLIMITED_TRIES : avail.org.tries - reserved
 
@@ -77,9 +84,10 @@ export async function POST(req: NextRequest) {
     let note = ''
     if (f.path === 'examples') {
       const c = cardById(f.card_id)
-      if (!c) { await refundTry(session.id, reserved); return fail(400, 'INVALID_DATA') }
+      if (!c || (c.catalog === 'women') !== women) { await refundTry(session.id, reserved); return fail(400, 'INVALID_DATA') }
       card = c; trustedName = true; note = cleanNote(f.note)
     } else if (f.path === 'words') {
+      if ((f.card.catalog === 'women') !== women) { await refundTry(session.id, reserved); return fail(400, 'INVALID_DATA') }
       card = { ...f.card, notes: f.card.notes ? cleanNote(f.card.notes) : undefined }
     } else {
       const raw = CutCardSchema.safeParse(await provider.interpret({ text: cleanNote(f.note), references: refBufs, hair: f.answers }))
@@ -89,10 +97,13 @@ export async function POST(req: NextRequest) {
         return fail(422, 'REFERENCE_UNCLEAR', { tries_left: triesLeft + 1 })
       }
       card = { ...raw.data, notes: raw.data.notes ? stripNames(raw.data.notes) : undefined }
+      if (women) card.catalog = 'women'
     }
 
     const analysis: HairAnalysis = await analysisP
     if (!analysis.usable) { await refundTry(session.id, reserved); return fail(422, 'PHOTO_NOT_USABLE', { tries_left: triesLeft + 1 }) }
+    // Tied-up hair hides its length: the preview could only guess it (addendum-women §3).
+    if (women && analysis.tied_up) { await refundTry(session.id, reserved); return fail(422, 'HAIR_TIED', { tries_left: triesLeft + 1 }) }
 
     // 2) Honest limits: a haircut can't add hair. Not feasible → no generation, the try is not spent.
     const base = { card, answers: f.answers, note, withReference: f.path === 'reference', trustedName, analysis }
@@ -107,6 +118,7 @@ export async function POST(req: NextRequest) {
     // 3) Generate, 4) check the result the same way; one stricter retry if it added hair.
     let out = null as Awaited<ReturnType<typeof provider.generate>> | null
     let rejected = 0
+    let lastCheck: HairCompare | null = null
     const useRefs = f.path === 'reference' && !dropReference(feas)
     for (const strict of [false, true]) {
       if (left() < MIN_IMAGE_MS + CHECK_RESERVE_MS) break
@@ -114,22 +126,24 @@ export async function POST(req: NextRequest) {
       const img = await provider.generate({ photo: photoBuf, references: useRefs ? refBufs : [], prompt, timeoutMs: left() - CHECK_RESERVE_MS })
       if (!img.mock) cost += AI_LIMITS.estCostPerImageUsd
       const t = Math.min(10_000, left())
-      const [check, after] = await Promise.all([provider.compareHair(photoBuf, img.image, t), provider.analyzeHair(img.image, t)])
+      const [check, after] = await Promise.all([fullCheck(provider, photoBuf, img.image, t), provider.analyzeHair(img.image, t)])
       if (!postCheckFails(analysis, after, check)) { out = img; break }
       rejected++
-      logger.warn({ event: 'ai_look_rejected', orgId: session.org_id, path: f.path, attempt: strict ? 2 : 1, zones: check.zones.length, hairline: check.hairline_lowered, beard: check.beard_added })
+      lastCheck = check
+      logger.warn({ event: 'ai_look_rejected', orgId: session.org_id, path: f.path, attempt: strict ? 2 : 1, zones: check.zones.length, hairline: check.hairline_lowered, beard: check.beard_added, longer: !!check.longer, colour: !!check.colour_changed })
     }
     if (!out) {
       await refundTry(session.id, reserved)
       if (cost) await recordUsage(session.org_id, cost)
-      return fail(422, rejected ? 'LOOK_ADDED_HAIR' : 'TRY_AGAIN', { tries_left: triesLeft + 1, reasons: feas.reasons })
+      const changed = !!lastCheck && (!!lastCheck.longer || !!lastCheck.colour_changed) && !lastCheck.added_hair && !lastCheck.zones.length && !lastCheck.hairline_lowered && !lastCheck.beard_added
+      return fail(422, rejected ? (changed ? 'LOOK_CHANGED' : 'LOOK_ADDED_HAIR') : 'TRY_AGAIN', { tries_left: triesLeft + 1, reasons: feas.reasons })
     }
 
     const achievable = first.achievable
     const stored: StoredCutCard = { card, answers: f.answers, path: f.path, achievable: achievable.ok, weeks_to_grow: achievable.weeks }
     const draftId = await saveDraft(session.id, out.image, stored)
     await recordUsage(session.org_id, cost)
-    logger.info({ event: 'ai_generated', orgId: session.org_id, path: f.path, ms: out.ms, mock: out.mock, achievable: achievable.ok, verdict: feas.verdict, rejected })
+    logger.info({ event: 'ai_generated', orgId: session.org_id, path: f.path, ms: out.ms, mock: out.mock, achievable: achievable.ok, verdict: feas.verdict, rejected, catalog: women ? 'women' : 'men' })
 
     return NextResponse.json({
       draft_id: draftId,

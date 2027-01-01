@@ -1,6 +1,7 @@
 // Spec 003 · example cards for path C ("I don't know what I want"), research.md §3, P10.
 // Illustrations live in /public/ai-looks/cards/<image>.webp: fictional people made with gemini-nano-banana-3
 // (spec 003 P10, prompts in specs/003-ai-hairstyle/spike/card-art.json), reviewed by a person. Never real clients.
+import { WOMEN_CARDS } from './women'
 import type { ExampleCard, HairAnswers, HairTexture } from './types'
 import { bareTop, cardSuits, fullyBald, type HairAnalysis } from './hair-analysis'
 
@@ -87,4 +88,5 @@ export function cardsFor(answers: Pick<HairAnswers, 'texture' | 'current_top_in'
     .map((c) => { const { score, ...card } = c; void score; return card })
 }
 
-export const cardById = (id: string) => EXAMPLE_CARDS.find((c) => c.id === id)
+/** Any card, men's or women's (addendum-women): the ids never overlap (women's start with "w-"). */
+export const cardById = (id: string) => EXAMPLE_CARDS.find((c) => c.id === id) ?? WOMEN_CARDS.find((c) => c.id === id)

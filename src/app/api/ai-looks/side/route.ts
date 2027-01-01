@@ -4,6 +4,7 @@ import { AI_LIMITS, aiFeatureOn } from '@/lib/ai-looks/config'
 import { availability, draftImage, getSession, recordUsage, saveSideDraft, sideDraftState } from '@/lib/ai-looks/service'
 import { SIDE_PROMPT } from '@/lib/ai-looks/prompts'
 import { getProvider, ProviderError } from '@/lib/ai-looks/provider'
+import { fullCheck } from '@/lib/ai-looks/check'
 import { postCheckFails } from '@/lib/ai-looks/hair-analysis'
 import { allow, clientIp, tooMany } from '@/lib/rate-limit'
 import { fail, knownDevice, unavailable } from '@/lib/ai-looks/http'
@@ -46,8 +47,9 @@ export async function POST(req: NextRequest) {
     const out = await provider.generate({ photo: photoBuf, references: [front], prompt: SIDE_PROMPT, timeoutMs: 36_000 })
     if (!out.mock) {
       // Same rule as the front view: the side view must not add hair where the client has none.
-      const [check, before, after] = await Promise.all([provider.compareHair(photoBuf, out.image), beforeP, provider.analyzeHair(out.image)])
-      if (postCheckFails(before, after, check)) {
+      const [check, before, after] = await Promise.all([fullCheck(provider, photoBuf, out.image), beforeP, provider.analyzeHair(out.image)])
+      // The side shows the back of the hair that a front photo hides, so "longer" is not judged here; colour is.
+      if (postCheckFails(before, after, { ...check, longer: false })) {
         await recordUsage(session.org_id, AI_LIMITS.estCostPerImageUsd)
         logger.warn({ event: 'ai_side_rejected', orgId: session.org_id, zones: check.zones.length, hairline: check.hairline_lowered })
         return fail(422, 'LOOK_ADDED_HAIR')

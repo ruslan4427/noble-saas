@@ -40,6 +40,26 @@ export function unlimitedSalon(slug: string | null | undefined, env: Env = proce
   if (!slug) return false
   return (env.AI_UNLIMITED_SLUGS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).includes(slug.toLowerCase())
 }
+/** Friends test (addendum-women §5): AI_TEST_SLUGS="noble-demo" and AI_TEST_UNTIL="2027-01-10" (inclusive, UTC).
+ *  Both must be set; after the date the salon is a normal salon again. Limits below replace the normal ones. */
+export const AI_TEST_LIMITS = {
+  /** Front tries per device per 24 h (sessions are cleaned up after 24 h) + 1 side view per session as usual. */
+  triesPerDevice: 5,
+  /** Friends may share one Wi-Fi. */
+  triesPerIpPerDay: 15,
+  /** All images of the test salon this month (cost / estCostPerImageUsd), then "test limit reached". */
+  images: 100,
+} as const
+
+export function testSalon(slug: string | null | undefined, env: Env = process.env, now = new Date()): boolean {
+  if (!slug) return false
+  const until = (env.AI_TEST_UNTIL ?? '').trim()
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(until)) return false
+  const end = Date.parse(`${until}T23:59:59Z`)
+  if (!Number.isFinite(end) || now.getTime() > end) return false
+  return (env.AI_TEST_SLUGS ?? '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean).includes(slug.toLowerCase())
+}
+
 /** What the UI and the session report as tries left in test mode. */
 export const UNLIMITED_TRIES = 99
 

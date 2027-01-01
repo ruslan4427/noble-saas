@@ -11,12 +11,18 @@ export const HairAnswersSchema = z.object({
   styling_min: z.union([z.literal(1), z.literal(5), z.literal(10)]),
   constraints: z.array(z.enum(['dress_code', 'sport', 'thinning'])).max(3).optional(),
   beard: z.enum(['none', 'keep', 'trim', 'lineup']).optional(),
-})
+  // Women's catalogue (addendum-women §2.3). length_level is required there (checked below).
+  catalog: z.enum(['men', 'women']).optional(),
+  length_level: z.number().int().min(0).max(7).optional(),
+  cut_tolerance: z.enum(['ends', 'some', 'big']).optional(),
+  bangs_now: z.enum(['none', 'have', 'growing']).optional(),
+}).refine((a) => a.catalog !== 'women' || a.length_level !== undefined, { message: 'length_level required' })
 
 export const CutCardSchema = z.object({
   name: z.string().min(1).max(60),
-  top_in: z.number().min(0).max(12),
-  min_top_in: z.number().min(0).max(12),
+  // Women's cards keep the overall length here (up to waist length ≈ 26").
+  top_in: z.number().min(0).max(30),
+  min_top_in: z.number().min(0).max(30),
   sides: z.object({
     type: z.enum(['taper', 'fade', 'scissor', 'clipper']),
     height: z.enum(['low', 'mid', 'high']).nullable().optional(),
@@ -32,6 +38,14 @@ export const CutCardSchema = z.object({
   beard: z.enum(['none', 'keep', 'trim', 'lineup']).optional(),
   notes: z.string().max(200).optional(),
   confidence: z.number().min(0).max(1).optional(),
+  catalog: z.enum(['men', 'women']).optional(),
+  length_level: z.number().int().min(0).max(7).optional(),
+  min_length_level: z.number().int().min(0).max(7).optional(),
+  keep_length: z.boolean().optional(),
+  layers: z.enum(['none', 'long', 'face-framing', 'heavy', 'shag']).optional(),
+  bangs: z.enum(['none', 'curtain', 'blunt', 'side', 'wispy']).optional(),
+  shape: z.enum(['blunt', 'rounded', 'a-line', 'graduated']).optional(),
+  styling: z.enum(['natural', 'blowout', 'soft-waves', 'sleek', 'defined-curls']).optional(),
 })
 
 export const SessionRequest = z.object({

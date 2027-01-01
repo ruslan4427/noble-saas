@@ -3,7 +3,8 @@
 // interpret(): a small keyword mapping, so path B can be tried end to end.
 import type { ImageProvider, GenerateInput, GenerateOutput, InterpretInput } from '../provider'
 import type { CutCard } from '../types'
-import type { HairAnalysis, HairCompare } from '../hair-analysis'
+import { womenCardFromInterp } from '../prompts'
+import type { HairAnalysis, HairCompare, LengthColour } from '../hair-analysis'
 
 export class MockProvider implements ImageProvider {
   readonly name = 'mock' as const
@@ -16,6 +17,7 @@ export class MockProvider implements ImageProvider {
   }
 
   async interpret(input: InterpretInput): Promise<CutCard> {
+    if (input.hair?.catalog === 'women') return mockInterpretWomen(input.text, input.references.length > 0)
     return mockInterpret(input.text, input.references.length > 0)
   }
 
@@ -27,6 +29,11 @@ export class MockProvider implements ImageProvider {
   /** The mock returns the photo unchanged, so nothing is ever added. */
   async compareHair(): Promise<HairCompare> {
     return { added_hair: false, zones: [], hairline_lowered: false, beard_added: false }
+  }
+
+  /** The mock returns the photo unchanged: same length, same colour. */
+  async compareLengthColour(): Promise<LengthColour> {
+    return { longer: false, colour_changed: false }
   }
 }
 
@@ -48,6 +55,21 @@ export function mockInterpret(text: string, hasReference: boolean): CutCard {
   if (/shorter|más corto|mas corto/.test(t)) card.top_in = Math.max(0.5, card.top_in - 0.5)
   if (!t.trim() && !hasReference) { card.confidence = 0.2; card.notes = 'What would you like to change: the top, the sides, or both?' }
   return card
+}
+
+/** Women's catalogue: a few keywords → a stylist's card (same shape as the Gemini interpreter's output). */
+export function mockInterpretWomen(text: string, hasReference: boolean): CutCard {
+  const t = text.toLowerCase()
+  const level = /pixie|very short|muy corto/.test(t) ? 0 : /\bbob\b|chin|barbilla/.test(t) ? 2 : /lob|collarbone|clavícula/.test(t) ? 3
+    : /shoulder|hombro/.test(t) ? 4 : /long|largo/.test(t) ? 5 : 4
+  return womenCardFromInterp({
+    name: /trim|ends|puntas/.test(t) ? 'Fresh ends' : level <= 2 ? 'Short cut' : 'Layered cut',
+    length_level: level, min_length_level: level, keep_length: /trim|ends|keep my length|puntas/.test(t),
+    layers: /layer|capas/.test(t) ? 'long' : 'none', bangs: /curtain|cortina/.test(t) ? 'curtain' : /bang|flequillo/.test(t) ? 'blunt' : 'none',
+    shape: 'rounded', styling: /curl|rizo/.test(t) ? 'defined-curls' : /wave|onda/.test(t) ? 'soft-waves' : 'natural',
+    finish: 'soft natural finish', confidence: !t.trim() && !hasReference ? 0.2 : 0.7,
+    notes: !t.trim() && !hasReference ? 'What would you like: length, layers or bangs?' : undefined,
+  })
 }
 
 export function mockAnalysis(kind: string): HairAnalysis {

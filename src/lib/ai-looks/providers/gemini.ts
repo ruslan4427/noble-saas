@@ -5,8 +5,8 @@
 import type { ImageProvider, GenerateInput, GenerateOutput, InterpretInput } from '../provider'
 import { ProviderError } from '../provider'
 import type { CutCard } from '../types'
-import { INTERPRETER_PROMPT, hairNowLine, stripNames } from '../prompts'
-import { HAIR_ANALYSIS_PROMPT, HAIR_COMPARE_JSON_SCHEMA, HAIR_COMPARE_PROMPT, HAIR_JSON_SCHEMA, HairAnalysisSchema, HairCompareSchema, type HairAnalysis, type HairCompare } from '../hair-analysis'
+import { INTERPRETER_PROMPT, INTERPRETER_PROMPT_WOMEN, WOMEN_CARD_JSON_SCHEMA, hairNowLine, stripNames, womenCardFromInterp } from '../prompts'
+import { HAIR_ANALYSIS_PROMPT, HAIR_COMPARE_JSON_SCHEMA, HAIR_COMPARE_PROMPT, HAIR_JSON_SCHEMA, HairAnalysisSchema, HairCompareSchema, LENGTH_COLOUR_JSON_SCHEMA, LENGTH_COLOUR_PROMPT, LengthColourSchema, type HairAnalysis, type HairCompare, type LengthColour } from '../hair-analysis'
 
 const API = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 const API_REVISION = '2026-05-20'
@@ -104,14 +104,20 @@ export class GeminiProvider implements ImageProvider {
     return this.structured(HAIR_COMPARE_PROMPT, [original, result], HAIR_COMPARE_JSON_SCHEMA, HairCompareSchema, timeoutMs)
   }
 
+  compareLengthColour(original: Buffer, result: Buffer, timeoutMs = ANALYSIS_TIMEOUT_MS): Promise<LengthColour> {
+    return this.structured(LENGTH_COLOUR_PROMPT, [original, result], LENGTH_COLOUR_JSON_SCHEMA, LengthColourSchema, timeoutMs)
+  }
+
   async interpret(input: InterpretInput): Promise<CutCard> {
+    const women = input.hair?.catalog === 'women'
     const json = await this.call({
       model: TEXT_MODEL,
-      input: [{ type: 'text', text: `${INTERPRETER_PROMPT}\n\n${hairNowLine(input.hair)}Client wish: "${input.text || '(see reference image)'}"` }, ...input.references.map(img)],
-      response_format: { type: 'text', mime_type: 'application/json', schema: CARD_JSON_SCHEMA },
+      input: [{ type: 'text', text: `${women ? INTERPRETER_PROMPT_WOMEN : INTERPRETER_PROMPT}\n\n${hairNowLine(input.hair)}Client wish: "${input.text || '(see reference image)'}"` }, ...input.references.map(img)],
+      response_format: { type: 'text', mime_type: 'application/json', schema: women ? WOMEN_CARD_JSON_SCHEMA : CARD_JSON_SCHEMA },
     }, TEXT_TIMEOUT_MS)
     const raw = json.output_text ?? GeminiProvider.outputs(json, 'text').map((c) => c.text ?? '').join('')
     try {
+      if (women) return womenCardFromInterp(JSON.parse(raw) as Record<string, unknown>)
       const card = JSON.parse(raw) as CutCard
       if (card.notes) card.notes = stripNames(card.notes)
       return card
