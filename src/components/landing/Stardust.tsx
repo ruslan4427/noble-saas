@@ -24,7 +24,7 @@ type Star = {
   cx: number; cy: number // base position this frame (orbit + current, no push, no parallax)
 }
 
-const COUNT: Record<Variant, number> = { hero: 1024, cta: 1229 } // desktop; mobile gets 40%
+const COUNT: Record<Variant, number> = { hero: 512, cta: 768 } // desktop; mobile gets 40%
 const PARALLAX = 10 // px, for the nearest points
 export const RADIUS = 140 // cursor reach, px
 const CELL = RADIUS
@@ -74,7 +74,8 @@ export function springStep(s: { dx: number; dy: number; vx: number; vy: number }
   s.dy += s.vy * dt
 }
 
-export default function Stardust({ variant }: { variant: Variant }) {
+/** avoidTop: px at the top of the section that sit under the sticky header (thinned like text). */
+export default function Stardust({ variant, avoidTop = 0 }: { variant: Variant; avoidTop?: number }) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -107,9 +108,11 @@ export default function Stardust({ variant }: { variant: Variant }) {
       }
       const f = rel(host.querySelector('[data-stardust-focus]'))
       const focus = f ? { x: (f.l + f.r) / 2, y: (f.t + f.b) / 2 } : { x: w / 2, y: h / 2 }
-      // data-stardust-avoid="0.45" keeps 45% of the points over that text (default 0.45), and they are
+      // data-stardust-avoid="0.5" keeps 50% of the points over that text (default 0.25), and they are
       // dimmer; both ease back to full over EDGE px outside it, so there is no visible border.
-      const avoid = [...host.querySelectorAll<HTMLElement>('[data-stardust-avoid]')].map(el => ({ ...rel(el)!, k: parseFloat(el.dataset.stardustAvoid || '') || 0.45 }))
+      const avoid = [...host.querySelectorAll<HTMLElement>('[data-stardust-avoid]')].map(el => ({ ...rel(el)!, k: parseFloat(el.dataset.stardustAvoid || '') || 0.25 }))
+      // a band at the top that sits under the see-through header (logo, menu, button)
+      if (avoidTop) avoid.push({ l: -1e4, t: -1e4, r: 1e4, b: avoidTop, k: 0.25 })
       const avoidT = (x: number, y: number) => {
         let k = 1, t = 1
         for (const a of avoid) {
@@ -273,7 +276,7 @@ export default function Stardust({ variant }: { variant: Variant }) {
       window.removeEventListener('load', onLoad)
       document.removeEventListener('visibilitychange', sync)
     }
-  }, [variant])
+  }, [variant, avoidTop])
 
   return (
     <canvas ref={ref} aria-hidden="true"
