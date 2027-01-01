@@ -186,7 +186,7 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
     `w-full rounded-card border bg-surface transition-[border-color,background-color,scale] duration-[240ms] ${EASE} ${k && pressed(k) ? 'scale-[0.97] border-salon-accent bg-surface-hover' : 'border-border'}`
 
   return (
-    <figure ref={figRef} aria-hidden="true" className="nb-phone3d pointer-events-none relative mx-auto select-none [perspective:1800px] md:mx-0 md:justify-self-center">
+    <figure ref={figRef} aria-hidden="true" data-stardust-focus className="nb-phone3d pointer-events-none relative mx-auto select-none [perspective:1800px] md:mx-0 md:justify-self-center">
       <HeroGlow booked={cue.screen === 'done'} />
 
       {/* tilt (cursor) → enter (first paint) → sway (loop) → face (turns to viewer on Booked) → body */}
