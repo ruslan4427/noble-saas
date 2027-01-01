@@ -34,12 +34,12 @@ describe('Noble emails', () => {
     expect(without.html).not.toContain('Manage booking')
     expect(without.text).toContain('Contact the salon')
   })
-  it('client mail leads with the salon and ends with Powered by Noble; owner mail leads with Noble', () => {
+  it('client mail leads with the salon and ends with Powered by noblelink; owner mail leads with noblelink', () => {
     const c = T.clientReminder({ ...visit, clientName: 'R' })
     expect(c.text.split('\n')[0]).toBe('Chop <Chop>')
-    expect(c.text).toContain('Powered by Noble')
+    expect(c.text).toContain('Powered by noblelink')
     const o = T.ownerCancelled({ ...visit, clientName: 'R', clientPhone: '+1' })
-    expect(o.text.split('\n')[0]).toBe('Noble')
+    expect(o.text.split('\n')[0]).toBe('noblelink')
     expect(o.subject).toBe('Client cancelled: R, Sat, Dec 27 at 4:00 PM')
   })
   it('reschedule shows the old time struck through', () => {
@@ -56,16 +56,16 @@ describe('Noble emails', () => {
   })
 })
 
-describe('Get the Noble app (spec 006)', () => {
+describe('Get the noblelink app (spec 006)', () => {
   const v = { ...visit, clientName: 'R' }
   it('hidden while store URLs are unset, shown in the confirmation when set', () => {
-    expect(T.clientConfirmed(v).text).not.toContain('Get the Noble app')
+    expect(T.clientConfirmed(v).text).not.toContain('Get the noblelink app')
     process.env.NEXT_PUBLIC_APP_STORE_URL = 'https://apps.apple.com/app/id1'
     try {
       const e = T.clientConfirmed(v)
-      expect(e.text).toContain('Get the Noble app: App Store https://apps.apple.com/app/id1')
+      expect(e.text).toContain('Get the noblelink app: App Store https://apps.apple.com/app/id1')
       expect(e.html).toContain('href="https://apps.apple.com/app/id1"')
-      expect(T.clientReminder(v).text).not.toContain('Get the Noble app')
+      expect(T.clientReminder(v).text).not.toContain('Get the noblelink app')
     } finally { delete process.env.NEXT_PUBLIC_APP_STORE_URL }
   })
 })

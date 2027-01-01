@@ -43,7 +43,7 @@ export default function Qr() {
     setBusy(true); setMsg(null)
     try {
       const perm = await MediaLibrary.requestPermissionsAsync(true, ['photo'])
-      if (!perm.granted) { setMsg({ tone: 'danger', text: 'Photos are off for Noble. Turn access on in your phone’s Settings.' }); return }
+      if (!perm.granted) { setMsg({ tone: 'danger', text: 'Photos are off for noblelink. Turn access on in your phone’s Settings.' }); return }
       const base64 = await new Promise<string>((resolve) => ref.current!.toDataURL(resolve, { width: 1200, height: 1200 }))
       const file = `${FileSystem.cacheDirectory}noble-qr-${salon!.slug}.png`
       await FileSystem.writeAsStringAsync(file, base64, { encoding: FileSystem.EncodingType.Base64 })
@@ -67,10 +67,10 @@ export default function Qr() {
       <Text style={[font.small, { color: color.inkMuted, textAlign: 'center' }]}>Clients point their camera here to book.</Text>
       {code && (
         <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: space(1), backgroundColor: color.surface, borderWidth: 1, borderColor: color.border, borderRadius: radius.card, padding: space(4) }}
-          accessible accessibilityLabel={`Salon code ${code.split('').join(' ')}. Clients type it in the Noble app to find your salon.`}>
+          accessible accessibilityLabel={`Salon code ${code.split('').join(' ')}. Clients type it in the noblelink app to find your salon.`}>
           <Text style={[font.small, { color: color.inkSecondary, fontWeight: '600' }]}>Salon code</Text>
           <Text style={[font.h2, { color: color.ink, letterSpacing: 2 }]} selectable>{code}</Text>
-          <Text style={[font.small, { color: color.inkMuted, textAlign: 'center' }]}>Clients type it in the Noble app to find your salon.</Text>
+          <Text style={[font.small, { color: color.inkMuted, textAlign: 'center' }]}>Clients type it in the noblelink app to find your salon.</Text>
         </View>
       )}
       {msg && <Notice tone={msg.tone} text={msg.text} />}

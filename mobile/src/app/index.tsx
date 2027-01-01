@@ -14,7 +14,7 @@ import { useLinkedSalons } from '@/lib/linked-salons'
 import { color, font, space, TOUCH } from '@/lib/theme'
 
 const errText = (e: unknown) =>
-  e instanceof ApiError && e.code === 'UNAVAILABLE' ? 'The Noble app is not available yet. You can still book on the salon’s page.' : (e as Error).message
+  e instanceof ApiError && e.code === 'UNAVAILABLE' ? 'The noblelink app is not available yet. You can still book on the salon’s page.' : (e as Error).message
 
 /** Salon name + chevron in the header: opens the switcher. Only with two or more salons. */
 function SwitcherTitle({ name }: { name: string }) {

@@ -115,7 +115,7 @@ export default function Settings() {
 
         <Section title="Subscription">
           <Text style={[font.body, { color: color.inkSecondary }]}>Plan: <Text style={{ color: color.ink, textTransform: 'capitalize' }}>{salon.plan_id ?? '—'}</Text> · Status: <Text style={{ color: color.ink }}>{billing.text}</Text></Text>
-          <Text style={[font.small, { color: color.inkMuted }]}>Your subscription is managed on the Noble website.</Text>
+          <Text style={[font.small, { color: color.inkMuted }]}>Your subscription is managed on the noblelink website.</Text>
         </Section>
 
         <Label>In the app</Label>

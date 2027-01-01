@@ -188,7 +188,7 @@ export default function Billing() {
   return (
     <main className="min-h-screen bg-bg text-ink">
       <nav className="flex items-center justify-between px-6 py-4 border-b border-border sticky top-0 bg-surface/95 backdrop-blur z-50">
-        <Link href="/dashboard" className="inline-flex items-center" aria-label="Noble — dashboard"><Logo height={22} title="" tone="light" /></Link>
+        <Link href="/dashboard" className="inline-flex items-center" aria-label="noblelink — dashboard"><Logo height={22} title="" tone="light" /></Link>
         <div className="flex items-center gap-4">
           <LangToggle lang={lang} onChange={setLang} tone="light" />
           <Link href="/dashboard" className="text-sm text-ink-secondary hover:text-ink transition">{t.back}</Link>

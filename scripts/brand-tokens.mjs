@@ -57,6 +57,9 @@ const grab = (name) => { const m = new RegExp(`const ${name}(?:: \\w+)? = ([^\\n
 const geo = (name) => Function(`return (${grab(name)})`)()
 const str = (name) => JSON.parse(grab(name).replace(/^'/, '"').replace(/'$/, '"'))
 const P = resolved(prim)
+// lockup viewBox from Logo.tsx, so a new wordmark width flows into brand/ without a second edit
+const LOCKUP_VB = (/const viewBox = isLockup \? '([^']+)'/.exec(LOGO) || [])[1]
+if (!LOCKUP_VB) throw new Error('Logo.tsx: lockup viewBox')
 const TONES = {
   dark: { line: P['paper'], slot: P['signal-400'], sub: P['fog-400'], bg: P['night-950'] },
   light: { line: P['slate-950'], slot: P['olive-700'], sub: P['slate-600'], bg: P['cloud-100'] },
@@ -65,10 +68,10 @@ const sign = (g, line, slot) => `<defs><mask id="m" maskUnits="userSpaceOnUse" x
 function logos() {
   const out = {}
   for (const [tone, c] of Object.entries(TONES)) {
-    out[`noble-mark-${tone}.svg`] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Noble">${sign(geo('MARK'), c.line, c.slot)}</svg>\n`
-    out[`noble-mark-small-${tone}.svg`] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="Noble">${sign(geo('SMALL'), c.line, c.slot)}</svg>\n`
-    out[`noble-lockup-${tone}.svg`] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="7 20 229.5 56" role="img" aria-label="Noble">${sign(geo('LOCKUP'), c.line, c.slot)}<path d="${str('WORD')}" fill="${c.line}"/></svg>\n`
-    out[`noble-lockup-booking-${tone}.svg`] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="7 20 229.5 56" role="img" aria-label="Noble Booking">${sign(geo('LOCKUP'), c.line, c.slot)}<path d="${str('WORD_ABOVE_BOOKING')}" fill="${c.line}"/><path d="${str('BOOKING')}" fill="${c.sub}"/></svg>\n`
+    out[`noble-mark-${tone}.svg`] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="noblelink">${sign(geo('MARK'), c.line, c.slot)}</svg>\n`
+    out[`noble-mark-small-${tone}.svg`] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-label="noblelink">${sign(geo('SMALL'), c.line, c.slot)}</svg>\n`
+    out[`noble-lockup-${tone}.svg`] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${LOCKUP_VB}" role="img" aria-label="noblelink">${sign(geo('LOCKUP'), c.line, c.slot)}<path d="${str('WORD')}" fill="${c.line}"/></svg>\n`
+    out[`noble-lockup-booking-${tone}.svg`] = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${LOCKUP_VB}" role="img" aria-label="noblelink Booking">${sign(geo('LOCKUP'), c.line, c.slot)}<path d="${str('WORD_ABOVE_BOOKING')}" fill="${c.line}"/><path d="${str('BOOKING')}" fill="${c.sub}"/></svg>\n`
   }
   return out
 }

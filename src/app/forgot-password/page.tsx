@@ -51,7 +51,7 @@ export default function ForgotPassword() {
       <LangToggle lang={lang} onChange={setLang} fixed tone="light" />
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={30} title="" tone="light" /></Link>
+          <Link href="/" className="inline-flex items-center" aria-label="noblelink — home"><Logo height={30} title="" tone="light" /></Link>
           <p className="text-ink-secondary text-sm mt-2">{t.sub}</p>
         </div>
         {sent ? (

@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Noble Booking',
-    short_name: 'Noble',
+    name: 'noblelink',
+    short_name: 'noblelink',
     description: 'Online booking for barbers. Your chair stays booked. You stay cutting.',
     start_url: '/dashboard',
     display: 'standalone',

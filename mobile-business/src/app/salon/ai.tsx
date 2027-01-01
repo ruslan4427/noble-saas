@@ -60,7 +60,7 @@ export default function AiSettings() {
     setBusy('work'); setErr('')
     try {
       const p = await pickWorkPhoto(source)
-      if (p === 'denied') { setErr('Camera or photo access is off for Noble. Turn it on in your phone’s Settings.'); return }
+      if (p === 'denied') { setErr('Camera or photo access is off for noblelink. Turn it on in your phone’s Settings.'); return }
       if (!p) return
       const fd = new FormData()
       fd.append('fields', JSON.stringify({ org_id: salon!.id, caption: caption.trim() || undefined, rights_confirmed: true, rights_version: works.rights_version }))

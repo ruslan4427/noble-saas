@@ -26,7 +26,7 @@ export default function SignIn() {
       <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: space(5), gap: space(5) }} keyboardShouldPersistTaps="handled">
         <View style={{ gap: space(2) }}>
           <Text style={[font.title, { color: color.ink }]}>Your salon, in your pocket</Text>
-          <Text style={[font.body, { color: color.inkSecondary }]}>Sign in with your Noble account, the same one you use on noblelink.app.</Text>
+          <Text style={[font.body, { color: color.inkSecondary }]}>Sign in with your noblelink account, the same one you use on noblelink.app.</Text>
         </View>
         {!supabaseConfigured && <Notice tone="danger" text="This build is not configured yet." />}
         <Field id="email" label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="username" returnKeyType="next" />
@@ -35,7 +35,7 @@ export default function SignIn() {
         <Button title="Sign in" onPress={go} busy={busy} disabled={!ok || !supabaseConfigured} />
         <Link href="/reset" asChild><Button title="Forgot password?" tone="quiet" /></Link>
         <View style={{ height: 1, backgroundColor: color.border }} />
-        <Text style={[font.body, { color: color.inkSecondary, textAlign: 'center' }]}>New to Noble?</Text>
+        <Text style={[font.body, { color: color.inkSecondary, textAlign: 'center' }]}>New to noblelink?</Text>
         <Link href="/sign-up" asChild><Button title="Create an account" tone="secondary" /></Link>
       </ScrollView>
     </KeyboardAvoidingView>

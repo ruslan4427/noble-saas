@@ -4,8 +4,8 @@ import * as T from '@/lib/email-templates'
 // Lazy: constructing Resend without a key throws, and `next build` imports every route.
 let _resend: Resend | null = null
 const resend = { emails: { send: (...a: Parameters<Resend['emails']['send']>) => (_resend ??= new Resend(process.env.RESEND_API_KEY)).emails.send(...a) } }
-const FROM = 'Noble <notifications@noblelink.app>'
-const NOREPLY = 'Noble <noreply@noblelink.app>'
+const FROM = 'noblelink <notifications@noblelink.app>'
+const NOREPLY = 'noblelink <noreply@noblelink.app>'
 
 // Templates live in email-templates.ts (spec 005: Noble style, text part included).
 const send = (from: string, to: string, e: T.Email) => resend.emails.send({ from, to, subject: e.subject, html: e.html, text: e.text })

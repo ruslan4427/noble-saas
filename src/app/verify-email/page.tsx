@@ -89,7 +89,7 @@ export default function VerifyEmail() {
       <LangToggle lang={lang} onChange={setLang} fixed tone="light" />
       <div className="w-full max-w-sm">
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={30} title="" tone="light" /></Link>
+          <Link href="/" className="inline-flex items-center" aria-label="noblelink — home"><Logo height={30} title="" tone="light" /></Link>
         </div>
         <div className="text-center mb-6">
           <div className="w-16 h-16 rounded-full bg-accent-soft border border-border flex items-center justify-center mx-auto mb-4">

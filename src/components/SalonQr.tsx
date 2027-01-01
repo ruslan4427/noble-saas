@@ -10,8 +10,8 @@ import { BTN_SECONDARY, BTN_SM } from '@/components/ui'
 
 type Lang = 'en' | 'es'
 const T = {
-  en: { qr: 'QR code', qrSub: 'Print it for the mirror or the front desk. Clients point their camera at it to book.', download: 'Download PNG', code: 'Salon code', codeSub: 'Clients type it in the Noble app to find your salon.', copy: 'Copy code', copied: 'Copied' },
-  es: { qr: 'Código QR', qrSub: 'Imprímelo para el espejo o la recepción. Los clientes lo escanean con la cámara para reservar.', download: 'Descargar PNG', code: 'Código del salón', codeSub: 'Los clientes lo escriben en la app Noble para encontrar tu salón.', copy: 'Copiar código', copied: 'Copiado' },
+  en: { qr: 'QR code', qrSub: 'Print it for the mirror or the front desk. Clients point their camera at it to book.', download: 'Download PNG', code: 'Salon code', codeSub: 'Clients type it in the noblelink app to find your salon.', copy: 'Copy code', copied: 'Copied' },
+  es: { qr: 'Código QR', qrSub: 'Imprímelo para el espejo o la recepción. Los clientes lo escanean con la cámara para reservar.', download: 'Descargar PNG', code: 'Código del salón', codeSub: 'Los clientes lo escriben en la app noblelink para encontrar tu salón.', copy: 'Copiar código', copied: 'Copiado' },
 } as const
 
 const QUIET = 4
