@@ -414,7 +414,7 @@ function SalonFooter({ org }: { org: Org }) {
             )}
           </div>
         )}
-        <p className="text-ink-muted text-xs">Powered by <span className="font-semibold">Noble</span></p>
+        <p className="text-ink-muted text-xs">Powered by <span className="font-semibold">noblelink</span></p>
       </div>
     </footer>
   )
@@ -429,7 +429,7 @@ function SalonFooterBar({ org }: { org: Org }) {
         © {new Date().getFullYear()} <span className="font-semibold text-ink-secondary">{org.name}</span>
         {address && <> · <a href={`https://maps.apple.com/?q=${encodeURIComponent(address)}`} target="_blank" rel="noopener noreferrer" className={`hover:text-ink underline-offset-2 hover:underline rounded-check ${S_FOCUS}`}>{address}</a></>}
       </p>
-      <p className="flex-none">Powered by <span className="font-semibold text-ink-secondary">Noble</span></p>
+      <p className="flex-none">Powered by <span className="font-semibold text-ink-secondary">noblelink</span></p>
     </footer>
   )
 }

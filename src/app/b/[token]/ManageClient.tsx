@@ -204,7 +204,7 @@ function Shell({ children, salon }: { children: React.ReactNode; salon?: string 
       <p className="text-base font-semibold text-ink mb-4 min-h-6">{salon ?? ''}</p>
       {children}
       <GetTheApp className="mt-6 text-center" />
-      <p className="mt-8 text-center text-xs text-ink-muted">Powered by <Link href="/" className="font-semibold text-ink-secondary">Noble</Link></p>
+      <p className="mt-8 text-center text-xs text-ink-muted">Powered by <Link href="/" className="font-semibold text-ink-secondary">noblelink</Link></p>
     </main>
   )
 }
