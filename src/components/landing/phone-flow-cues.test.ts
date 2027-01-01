@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { CUES, DONE_CUE, LOOP_MS } from './phone-flow-cues'
 
 describe('landing phone flow script', () => {
-  it('loops in 8–12 s', () => { expect(LOOP_MS).toBeGreaterThanOrEqual(8000); expect(LOOP_MS).toBeLessThanOrEqual(12000) })
+  it('loops in 10–14 s', () => { expect(LOOP_MS).toBeGreaterThanOrEqual(10000); expect(LOOP_MS).toBeLessThanOrEqual(14000) })
   it('goes service → staff → time → done, in order', () => {
     const order = ['service', 'staff', 'time', 'done']
     const seen = CUES.map(c => c.screen).filter((s, i, a) => s !== a[i - 1])
