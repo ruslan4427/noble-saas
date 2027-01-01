@@ -352,19 +352,18 @@ body {
 .nb-float-a { animation: nb-float 4s ease-in-out infinite; }
 .nb-float-b { animation: nb-float 4.8s ease-in-out -2s infinite; }
 @keyframes nb-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-/* Lit scene around the phone (src/components/landing/HeroGlow.tsx). Transform/opacity only, no filters.
-   Ambient glow breathes 0.12 <-> 0.15; the platform pulses in 7 s. Base values are the still scene (reduced motion ends here). */
-.nb-glow-a { opacity: 0.12; animation: nb-glow-a 8s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+/* Lime glow behind the phone (src/components/landing/HeroGlow.tsx). Transform/opacity only, no filters.
+   Inside a x0.893 wrapper (x1 on Booked), so it breathes 0.18 <-> 0.25 and peaks at 0.28 on Booked.
+   The base 0.2 is the still value: reduced motion ends the loop here and drops the wrapper scaling. */
+.nb-glow-a { opacity: 0.2; animation: nb-glow-a 8s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
 @keyframes nb-glow-a {
-  0%, 100% { opacity: 0.12; transform: none; }
-  50% { opacity: 0.15; transform: translate(14px, -10px) scale(1.04); }
+  0%, 100% { opacity: 0.2016; transform: none; }
+  50% { opacity: 0.28; transform: translate(14px, -10px) scale(1.04); }
 }
-.nb-platform { animation: nb-platform 7s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
-@keyframes nb-platform {
-  0%, 100% { transform: none; }
-  50% { transform: scale(1.06); opacity: 0.7; }
+@media (prefers-reduced-motion: reduce) {
+  .nb-glow-boost { opacity: 1 !important; }
 }
-.nb-phone3d[data-run="0"] :is(.nb-phone-sway, .nb-float-a, .nb-float-b, .nb-glow-a, .nb-platform) { animation-play-state: paused; }
+.nb-phone3d[data-run="0"] :is(.nb-phone-sway, .nb-float-a, .nb-float-b, .nb-glow-a) { animation-play-state: paused; }
 /* Reduced motion (and marketing stills): the phone faces the viewer flat, so its small type stays crisp. */
 @media (prefers-reduced-motion: reduce) {
   .nb-phone-pose { transform: none !important; }
