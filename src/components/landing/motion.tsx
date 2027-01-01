@@ -21,18 +21,18 @@ export function useScrolled(threshold = 16) {
 }
 
 /** Classes for the marketing header: at the top no flat fill and no line, only <HeaderVeil> (a vertical
- *  gradient of the header colour, 1.0 at the top edge -> 0.30 at the bottom edge) under a 12px blur; after
+ *  gradient of the header colour, 0.70 at the top edge -> 0 at the bottom edge) under a 12px blur; after
  *  ~16px of scroll the usual solid header. 250 ms, colours only (no size change, no layout shift); reduced
  *  motion drops the transition through the global rule. */
 export const headerCls = (solid: boolean) =>
   `transition-[background-color,border-color] duration-[250ms] ease-out ${solid ? 'border-border bg-bg/95 backdrop-blur' : 'border-transparent bg-transparent backdrop-blur-[12px]'}`
 
-/** The see-through header's fill: the header colour at 1.0 on the top edge fading to 0.30 on the bottom edge
- *  (0% -> 70% see-through). Put it first inside the (positioned) header; it fades out when the header turns solid. */
+/** The see-through header's fill: the header colour at 0.70 on the top edge fading to fully
+ *  transparent on the bottom edge. Put it first inside the (positioned) header; it fades out when the header turns solid. */
 export function HeaderVeil({ solid }: { solid: boolean }) {
   return (
     <span aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-bg to-bg/30 transition-opacity duration-[250ms] ease-out ${solid ? 'opacity-0' : 'opacity-100'}`} />
+      className={`pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-bg/70 to-transparent transition-opacity duration-[250ms] ease-out ${solid ? 'opacity-0' : 'opacity-100'}`} />
   )
 }
 
