@@ -96,7 +96,7 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
     const tick = () => { timer = undefined; if (running()) next() }
     const sync = () => {
       if (figRef.current) figRef.current.dataset.run = running() ? '1' : '0'
-      if (running() && !timer) timer = setTimeout(tick, i < 0 ? 900 : CUES[i].hold)
+      if (running() && !timer) timer = setTimeout(tick, i < 0 ? 720 : CUES[i].hold)
       if (!running() && timer) { clearTimeout(timer); timer = undefined }
     }
     const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; sync() }, { threshold: 0.25 })
@@ -147,7 +147,7 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
   const screenCls = (s: Cue['screen']) => {
     const order = ['service', 'staff', 'time', 'done'] as const
     const d = order.indexOf(s) - order.indexOf(cue.screen)
-    return `absolute inset-0 transition-[translate,opacity] duration-700 ${EASE} ${
+    return `absolute inset-0 transition-[translate,opacity] duration-[560ms] ${EASE} ${
       d === 0 ? 'translate-x-0 opacity-100'
         : d < 0 ? '-translate-x-4 opacity-0'
           // back to the start of the loop: "Booked" fades out in place instead of sliding away
@@ -178,24 +178,35 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
       <span className="font-semibold text-ink">{svcName}</span>
       <span className="font-semibold text-salon-accent-ink">$35</span>
       {staff && <span className="text-ink-muted">· Jordan</span>}
-      <span className={`text-ink-muted transition-opacity duration-500 ${time ? 'opacity-100' : 'opacity-0'}`}>· <strong className="font-semibold text-ink">{dateTime}</strong></span>
+      <span className={`text-ink-muted transition-opacity duration-[400ms] ${time ? 'opacity-100' : 'opacity-0'}`}>· <strong className="font-semibold text-ink">{dateTime}</strong></span>
     </div>
   )
   const option = (k: Target | null) =>
-    `w-full rounded-card border bg-surface transition-[border-color,background-color,scale] duration-300 ${EASE} ${k && pressed(k) ? 'scale-[0.97] border-salon-accent bg-surface-hover' : 'border-border'}`
+    `w-full rounded-card border bg-surface transition-[border-color,background-color,scale] duration-[240ms] ${EASE} ${k && pressed(k) ? 'scale-[0.97] border-salon-accent bg-surface-hover' : 'border-border'}`
 
   return (
     <figure ref={figRef} aria-hidden="true" className="nb-phone3d pointer-events-none relative mx-auto select-none [perspective:1800px] md:mx-0 md:justify-self-center">
+      {/* Lime glow behind the phone: radial gradients (no blur filter), moved only by transform and opacity.
+          Outer layer: weaker on mobile; middle: a touch brighter on Booked (peak 0.18 vs 0.15). */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-[0.67] md:opacity-100">
+        <div className={`absolute inset-0 transition-opacity duration-[1120ms] ${EASE} ${cue.screen === 'done' ? 'opacity-100' : 'opacity-[0.833]'}`}>
+          <div className="nb-glow-a absolute left-1/2 top-1/2 -ml-[210px] -mt-[340px] h-[680px] w-[420px] rounded-full md:-ml-[290px] md:-mt-[460px] md:h-[920px] md:w-[580px]"
+            style={{ background: 'radial-gradient(closest-side, var(--nb-signal-400), transparent)' }} />
+          <div className="nb-glow-b absolute left-1/2 top-1/2 -ml-[60px] -mt-[120px] h-[300px] w-[300px] rounded-full md:-ml-[40px] md:-mt-[80px] md:h-[420px] md:w-[420px]"
+            style={{ background: 'radial-gradient(closest-side, var(--nb-signal-400), transparent)' }} />
+        </div>
+      </div>
+
       {/* tilt (cursor) → enter (first paint) → sway (loop) → face (turns to viewer on Booked) → body */}
-      <div ref={tiltRef} className="[transform-style:preserve-3d]">
+      <div ref={tiltRef} className="relative z-[1] [transform-style:preserve-3d]">
       <div className="nb-phone-enter [transform-style:preserve-3d]">
       <div className="nb-phone-sway [transform-style:preserve-3d]">
-      <div className={`nb-phone-pose [transform-style:preserve-3d] transition-transform duration-[1400ms] ${EASE}`}
+      <div className={`nb-phone-pose [transform-style:preserve-3d] transition-transform duration-[1120ms] ${EASE}`}
         style={{ transform: cue.screen === 'done' ? 'rotateY(13deg) rotateX(-2deg)' : 'rotateY(0deg) rotateX(0deg)' }}>
       <div className="nb-phone-pose relative [transform-style:preserve-3d]" style={{ transform: 'rotateY(-17deg) rotateX(4deg)' }}>
         {/* thickness: graphite layers behind the screen, the back one carries the cast shadow */}
         {BODY.map(z => (
-          <div key={z} className="absolute inset-0 rounded-[44px]"
+          <div key={z} className="absolute inset-0 rounded-[48px] md:rounded-[52px]"
             style={{
               transform: `translateZ(${z}px)`,
               background: LIT.has(z)
@@ -208,10 +219,10 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
         <span className="absolute right-0 top-[26%] h-[16%] w-[10px] rounded-full" style={{ transform: 'translateX(6px) translateZ(-10px) rotateY(90deg)', background: 'linear-gradient(90deg, var(--nb-night-850), var(--nb-fog-400) 50%, var(--nb-night-850))' }} />
         <span className="absolute left-0 top-[22%] h-[9%] w-[10px] rounded-full" style={{ transform: 'translateX(-6px) translateZ(-10px) rotateY(-90deg)', background: 'linear-gradient(90deg, var(--nb-night-850), var(--nb-fog-400) 50%, var(--nb-night-850))' }} />
         <span className="absolute left-0 top-[33%] h-[9%] w-[10px] rounded-full" style={{ transform: 'translateX(-6px) translateZ(-10px) rotateY(-90deg)', background: 'linear-gradient(90deg, var(--nb-night-850), var(--nb-fog-400) 50%, var(--nb-night-850))' }} />
-      <div className="relative w-[240px] rounded-[44px] border border-night-700 bg-night-850 p-[9px] md:w-[290px]">
-        <div className="relative h-[476px] w-[220px] overflow-hidden rounded-[36px] bg-white md:h-[584px] md:w-[270px]">
+      <div className="relative w-[288px] rounded-[48px] border border-night-700 bg-night-850 p-[10px] md:w-[348px] md:rounded-[52px]">
+        <div className="relative h-[576px] w-[266px] overflow-hidden rounded-[38px] bg-white md:h-[706px] md:w-[326px] md:rounded-[42px]">
           {/* Drawn at a real phone size (390×844) and scaled down, so type and spacing match the salon page. */}
-          <div ref={rootRef} data-theme="light" className="nb-salon relative h-[844px] w-[390px] origin-top-left scale-[0.5641] bg-bg text-ink md:scale-[0.6923]">
+          <div ref={rootRef} data-theme="light" className="nb-salon relative h-[844px] w-[390px] origin-top-left scale-[0.6821] bg-bg text-ink md:scale-[0.8359]">
             <div className="relative flex h-[54px] items-center bg-surface px-9 text-[17px] font-semibold text-night-950">
               <span>9:41</span>
               <span className="absolute left-1/2 top-[11px] h-[32px] w-[124px] -translate-x-1/2 rounded-full bg-night-950" />
@@ -279,7 +290,7 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
                     const sel = cue.date && day.d === 9
                     return (
                       <div key={day.d} data-target={day.d === 9 ? 'sat' : undefined}
-                        className={`flex min-h-[64px] min-w-[56px] flex-none flex-col items-center justify-center rounded-control border px-3 py-2 transition-[background-color,border-color,color,scale] duration-300 ${EASE} ${
+                        className={`flex min-h-[64px] min-w-[56px] flex-none flex-col items-center justify-center rounded-control border px-3 py-2 transition-[background-color,border-color,color,scale] duration-[240ms] ${EASE} ${
                           pressed('sat') && day.d === 9 ? 'scale-[0.97]' : ''} ${
                           day.off ? 'border-transparent bg-surface-muted text-ink-muted' : sel ? 'border-salon-accent bg-salon-accent text-salon-on-accent' : 'border-border bg-surface text-ink'}`}>
                         <span className={`text-[11px] font-medium uppercase tracking-[0.04em] ${sel ? 'text-salon-on-accent' : 'text-ink-muted'}`}>{t.days[i]}</span>
@@ -289,7 +300,7 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
                     )
                   })}
                 </div>
-                <div className={`transition-[opacity,translate] duration-500 ${EASE} ${cue.date ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}>
+                <div className={`transition-[opacity,translate] duration-[400ms] ${EASE} ${cue.date ? 'translate-y-0 opacity-100' : 'translate-y-2 opacity-0'}`}>
                   <p className="mb-3 text-sm text-ink-muted">{t.openings}</p>
                   <div className="grid grid-cols-3 gap-2">
                     {SLOTS.map(s => s === TAKEN ? (
@@ -298,7 +309,7 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
                       </div>
                     ) : (
                       <div key={s} data-target={s === '10:30 AM' ? 'slot' : undefined}
-                        className={`flex min-h-[52px] items-center justify-center rounded-slot border py-2 text-sm font-medium transition-[background-color,border-color,color,scale] duration-300 ${EASE} ${
+                        className={`flex min-h-[52px] items-center justify-center rounded-slot border py-2 text-sm font-medium transition-[background-color,border-color,color,scale] duration-[240ms] ${EASE} ${
                           s === '10:30 AM' && pressed('slot') ? 'scale-[0.97]' : ''} ${
                           s === '10:30 AM' && cue.time ? 'border-salon-accent bg-salon-accent font-semibold text-salon-on-accent' : 'border-border bg-surface text-ink'}`}>
                         {s}
@@ -308,7 +319,7 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
                   <div className="mt-6 flex items-center justify-between">
                     <span className="px-1 py-2 text-sm font-medium text-ink-muted">{t.back}</span>
                     <span data-target="continue"
-                      className={`inline-flex h-12 items-center rounded-control bg-salon-accent px-7 text-[15px] font-semibold text-salon-on-accent transition-[opacity,scale] duration-500 ${EASE} ${
+                      className={`inline-flex h-12 items-center rounded-control bg-salon-accent px-7 text-[15px] font-semibold text-salon-on-accent transition-[opacity,scale] duration-[400ms] ${EASE} ${
                         cue.time ? 'opacity-100' : 'opacity-0'} ${pressed('continue') ? 'scale-[0.97]' : ''}`}>{t.cont}</span>
                   </div>
                 </div>
@@ -317,7 +328,7 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
               {/* Booked */}
               <section className={`${screenCls('done')} flex items-start justify-center px-4 pt-10`}>
                 <div className="w-full max-w-sm rounded-card border border-border bg-surface p-6 text-center">
-                  <div className={`mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft text-success transition-[scale,opacity] delay-200 duration-700 ease-[cubic-bezier(0.34,1.3,0.64,1)] ${cue.screen === 'done' ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}>
+                  <div className={`mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full bg-success-soft text-success transition-[scale,opacity] delay-[160ms] duration-[560ms] ease-[cubic-bezier(0.34,1.3,0.64,1)] ${cue.screen === 'done' ? 'scale-100 opacity-100' : 'scale-75 opacity-0'}`}>
                     <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12" /></svg>
                   </div>
                   <h2 className="mb-1 text-2xl font-semibold tracking-[-0.01em]">{t.booked}</h2>
@@ -340,14 +351,14 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
 
             {/* Finger: a soft dot that moves to each target and presses it. */}
             {/* x and y move on separate layers with different easing, so the path is a soft curve */}
-            <span className={`absolute left-0 top-0 transition-transform duration-[800ms] ${EASE}`} style={{ transform: `translateX(${finger.x - 22}px)` }}>
-              <span className="block transition-transform duration-[800ms] ease-[cubic-bezier(0.25,0.1,0.25,1)]" style={{ transform: `translateY(${finger.y - 22}px)` }}>
-                <span className={`block h-11 w-11 rounded-full border-2 border-white/80 bg-night-950/25 transition-[scale,opacity] duration-300 ${EASE} ${cue.tap ? 'opacity-100' : 'opacity-0'} ${cue.press ? 'scale-[0.82]' : 'scale-100'}`} />
+            <span className={`absolute left-0 top-0 transition-transform duration-[640ms] ${EASE}`} style={{ transform: `translateX(${finger.x - 22}px)` }}>
+              <span className="block transition-transform duration-[640ms] ease-[cubic-bezier(0.25,0.1,0.25,1)]" style={{ transform: `translateY(${finger.y - 22}px)` }}>
+                <span className={`block h-11 w-11 rounded-full border-2 border-white/80 bg-night-950/25 transition-[scale,opacity] duration-[240ms] ${EASE} ${cue.tap ? 'opacity-100' : 'opacity-0'} ${cue.press ? 'scale-[0.82]' : 'scale-100'}`} />
               </span>
             </span>
           </div>
           {/* gloss over the glass */}
-          <div className="pointer-events-none absolute inset-0 rounded-[36px]" style={{ background: 'linear-gradient(114deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.05) 22%, rgba(255,255,255,0) 34%), linear-gradient(114deg, rgba(255,255,255,0) 58%, rgba(255,255,255,.08) 63%, rgba(255,255,255,0) 70%)' }} />
+          <div className="pointer-events-none absolute inset-0 rounded-[38px] md:rounded-[42px]" style={{ background: 'linear-gradient(114deg, rgba(255,255,255,.22) 0%, rgba(255,255,255,.05) 22%, rgba(255,255,255,0) 34%), linear-gradient(114deg, rgba(255,255,255,0) 58%, rgba(255,255,255,.08) 63%, rgba(255,255,255,0) 70%)' }} />
         </div>
       </div>
       </div>
@@ -357,14 +368,14 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
       </div>
 
       {/* floating Noble cards, each on its own float phase */}
-      <div className="nb-float-a absolute -left-12 -top-10 md:-left-32 md:top-[14%]">
-        <FloatCard icon={<CalendarCheck size={16} strokeWidth={1.75} />} title={t.newBooking} sub={t.newBookingSub} />
+      <div className="nb-float-a absolute z-[2] -left-10 -top-12 md:-left-36 md:top-[14%]">
+        <FloatCard icon={<CalendarCheck size={19} strokeWidth={1.75} />} title={t.newBooking} sub={t.newBookingSub} />
       </div>
-      <div className="nb-float-b absolute -right-8 bottom-[1%] md:-right-20 md:bottom-auto md:top-[68%]">
-        <FloatCard icon={<UserPlus size={16} strokeWidth={1.75} />} title={t.newClient} sub={t.newClientSub} />
+      <div className="nb-float-b absolute z-[2] -right-8 bottom-[1%] md:-right-24 md:bottom-auto md:top-[68%]">
+        <FloatCard icon={<UserPlus size={19} strokeWidth={1.75} />} title={t.newClient} sub={t.newClientSub} />
       </div>
 
-      <div className={`absolute bottom-[13%] left-1/2 -translate-x-1/2 transition-[opacity,translate] duration-700 ${EASE} ${cue.screen === 'done' ? 'translate-y-0 opacity-100 delay-500' : 'translate-y-4 opacity-0'}`}>
+      <div className={`absolute z-[2] bottom-[13%] left-1/2 -translate-x-1/2 transition-[opacity,translate] duration-[560ms] ${EASE} ${cue.screen === 'done' ? 'translate-y-0 opacity-100 delay-[400ms]' : 'translate-y-4 opacity-0'}`}>
         {bookedChip}
       </div>
     </figure>
@@ -373,11 +384,11 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
 
 function FloatCard({ icon, title, sub }: { icon: ReactNode; title: string; sub: string }) {
   return (
-    <div className="flex items-center gap-2.5 whitespace-nowrap rounded-card border border-border bg-surface-raised py-2.5 pl-2.5 pr-4 shadow-overlay">
-      <span className="grid h-8 w-8 place-items-center rounded-full bg-accent-soft text-accent-ink">{icon}</span>
+    <div className="flex items-center gap-3 whitespace-nowrap rounded-card border border-border bg-surface-raised py-3 pl-3 pr-[19px] shadow-overlay">
+      <span className="grid h-[38px] w-[38px] place-items-center rounded-full bg-accent-soft text-accent-ink">{icon}</span>
       <span className="flex flex-col">
-        <span className="text-[13px] font-semibold leading-4 text-ink">{title}</span>
-        <span className="text-xs leading-4 text-ink-muted">{sub}</span>
+        <span className="text-[15.5px] font-semibold leading-[19px] text-ink">{title}</span>
+        <span className="text-[14.5px] leading-[19px] text-ink-muted">{sub}</span>
       </span>
     </div>
   )

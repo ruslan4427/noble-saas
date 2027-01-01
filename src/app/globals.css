@@ -337,22 +337,34 @@ body {
 /* Landing hero phone in 3D (src/components/landing/PhoneFlow.tsx). Transform only. Enter runs once on first
    paint (the phone is visible from frame one, just further away); sway and floats loop and pause while the
    phone is off screen (data-run="0"). Reduced motion: the global rule above ends every animation at once. */
-.nb-phone-enter { animation: nb-phone-enter 1.6s cubic-bezier(0.2, 0.75, 0.3, 1) both; }
+.nb-phone-enter { animation: nb-phone-enter 1.28s cubic-bezier(0.2, 0.75, 0.3, 1) both; }
 @keyframes nb-phone-enter {
   from { transform: translate3d(70px, 40px, -240px) rotateY(-38deg) rotateX(12deg); }
   to   { transform: none; }
 }
-.nb-phone-sway { animation: nb-phone-sway 14s cubic-bezier(0.45, 0, 0.55, 1) 1.6s infinite; }
+.nb-phone-sway { animation: nb-phone-sway 11.2s cubic-bezier(0.45, 0, 0.55, 1) 1.28s infinite; }
 @keyframes nb-phone-sway {
   0%, 100% { transform: none; }
   25% { transform: translateY(-4px) rotateY(-7deg) rotateX(1.5deg); }
   50% { transform: translateY(2px) rotateY(5deg) rotateX(-1deg); }
   75% { transform: translateY(-3px) rotateY(-5deg) rotateX(2deg); }
 }
-.nb-float-a { animation: nb-float 5s ease-in-out infinite; }
-.nb-float-b { animation: nb-float 6s ease-in-out -2.5s infinite; }
+.nb-float-a { animation: nb-float 4s ease-in-out infinite; }
+.nb-float-b { animation: nb-float 4.8s ease-in-out -2s infinite; }
 @keyframes nb-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-.nb-phone3d[data-run="0"] :is(.nb-phone-sway, .nb-float-a, .nb-float-b) { animation-play-state: paused; }
+/* Lime glow behind the phone. Opacities are scaled by the wrapper (x0.833 outside Booked, x0.67 on mobile),
+   so the main spot breathes 0.10 <-> 0.15 (0.18 on Booked) and rests at 0.12 (reduced motion ends on 100%). */
+.nb-glow-a { opacity: 0.12; animation: nb-glow-a 8s cubic-bezier(0.45, 0, 0.55, 1) infinite; }
+@keyframes nb-glow-a {
+  0%, 100% { opacity: 0.12; transform: none; }
+  50% { opacity: 0.18; transform: translate(20px, -16px) scale(1.06); }
+}
+.nb-glow-b { opacity: 0.06; animation: nb-glow-b 10s cubic-bezier(0.45, 0, 0.55, 1) -4s infinite; }
+@keyframes nb-glow-b {
+  0%, 100% { opacity: 0.06; transform: none; }
+  50% { opacity: 0.096; transform: translate(-20px, 18px) scale(0.94); }
+}
+.nb-phone3d[data-run="0"] :is(.nb-phone-sway, .nb-float-a, .nb-float-b, .nb-glow-a, .nb-glow-b) { animation-play-state: paused; }
 /* Reduced motion (and marketing stills): the phone faces the viewer flat, so its small type stays crisp. */
 @media (prefers-reduced-motion: reduce) {
   .nb-phone-pose { transform: none !important; }
