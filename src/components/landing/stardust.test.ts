@@ -1,18 +1,25 @@
 import { describe, expect, it } from 'vitest'
-import { RADIUS, push, springStep, weightFn } from './Stardust'
+import { RADIUS, density, edgeDistance, push, radialSpread, springStep } from './Stardust'
 
-describe('stardust density', () => {
-  it('hero: even, no empty patches — anywhere ≥70% of the density at the phone', () => {
-    const w = weightFn('hero', 1440, 900, { x: 1060, y: 450 })
-    const top = w(1060, 450)
-    for (const [x, y] of [[120, 450], [700, 450], [800, 200], [700, 800], [1400, 100]]) expect(w(x, y) / top).toBeGreaterThanOrEqual(0.7)
+describe('stardust radial spread', () => {
+  let seed = 7
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647)
+  it('density: 1 at the centre, ~5% at the edge, falling smoothly', () => {
+    expect(density(0)).toBeCloseTo(1)
+    expect(density(1)).toBeCloseTo(0.05)
+    for (let u = 0; u < 1; u += 0.05) expect(density(u + 0.05)).toBeLessThanOrEqual(density(u))
   })
-  it('cta: a diagonal band from bottom-left to top-right', () => {
-    const w = weightFn('cta', 1440, 400, { x: 720, y: 200 })
-    expect(w(720, 200)).toBeGreaterThan(0.9)
-    expect(w(100, 40)).toBeLessThan(0.25)
-    expect(w(1340, 360)).toBeLessThan(0.25)
-    expect(w(100, 40)).toBeGreaterThan(0.15) // thinner at the sides, never empty
+  it('edge distance reaches 1 at every edge, also with the centre off to one side', () => {
+    expect(edgeDistance(1440, 450, 1440, 900, 1060, 450)).toBeCloseTo(1)
+    expect(edgeDistance(0, 450, 1440, 900, 1060, 450)).toBeCloseTo(1)
+    expect(edgeDistance(1060, 0, 1440, 900, 1060, 450)).toBeCloseTo(1)
+  })
+  it('exactly n points; many more near the phone than at the edges', () => {
+    const w = 1440, h = 900, cx = 1060, cy = 450
+    const pts = radialSpread(w, h, 1600, cx, cy, rnd)
+    expect(pts.length).toBe(1600)
+    const inner = pts.filter(p => p.u < 0.3).length / 0.09, outer = pts.filter(p => p.u > 0.85).length / (1 - 0.85 ** 2)
+    expect(inner / outer).toBeGreaterThan(6)
   })
 })
 
