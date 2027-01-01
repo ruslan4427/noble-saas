@@ -8,6 +8,24 @@ const STEP_MS = 80
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 const belowFold = (el: Element) => el.getBoundingClientRect().top > window.innerHeight
 
+/** True once the page is scrolled past `threshold` px (marketing header: see-through at the top). */
+export function useScrolled(threshold = 16) {
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > threshold)
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [threshold])
+  return scrolled
+}
+
+/** Classes for the marketing header: at the top a 0.3 background with a faint line and a very light blur (1.5px: menu text stays crisp, the 1–2px stars survive), so the
+ *  glow and the star dust show through; after ~16px of scroll the usual solid header. 250 ms, colours only
+ *  (no size change, no layout shift); reduced motion drops the transition through the global rule. */
+export const headerCls = (solid: boolean) =>
+  `transition-[background-color,border-color] duration-[250ms] ease-out ${solid ? 'border-border bg-bg/95 backdrop-blur' : 'border-border/30 bg-bg/30 backdrop-blur-[1.5px]'}`
+
 /** Reveals every [data-reveal] inside `root` as it scrolls in. data-reveal="2" adds a 2-step stagger.
  *  The classes are removed after the reveal, so hover transitions on the element work as usual. */
 export function useReveal(root: RefObject<HTMLElement | null>) {

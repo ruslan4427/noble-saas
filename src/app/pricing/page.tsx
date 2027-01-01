@@ -6,7 +6,7 @@ import LangToggle, { type Lang } from '@/components/LangToggle'
 import { Check } from 'lucide-react'
 import Logo from '@/components/Logo'
 import { BTN_PRIMARY, BTN_LG, CARD, FOCUS, NAV_LINK, SEG_TRACK, seg } from '@/components/ui'
-import { Accordion, CountUp, RiseWords, useReveal } from '@/components/landing/motion'
+import { Accordion, CountUp, RiseWords, headerCls, useReveal, useScrolled } from '@/components/landing/motion'
 
 const T = {
   en: {
@@ -49,12 +49,13 @@ export default function Pricing() {
   const [lang, setLang] = useState<Lang>('en')
   const t = T[lang]
   const [yearly, setYearly] = useState(false)
+  const scrolled = useScrolled()
   const rootRef = useRef<HTMLElement>(null)
   useReveal(rootRef)
 
   return (
     <main ref={rootRef} data-theme="dark" className="min-h-screen bg-bg text-ink">
-      <nav className="border-b border-border">
+      <nav className={`relative z-50 border-b ${headerCls(scrolled)}`}>
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-5 sm:px-6">
           <Link href="/" className={`inline-flex shrink-0 items-center rounded-control ${FOCUS}`} aria-label="Noble — home">
             <Logo variant="mark" height={32} title="" className="sm:hidden" />
