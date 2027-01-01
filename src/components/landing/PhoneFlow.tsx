@@ -338,7 +338,7 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
             </div>
 
             <div className="absolute inset-x-0 bottom-0 flex h-[46px] items-center justify-center border-t border-border bg-surface text-xs text-ink-muted">
-              {t.powered}&nbsp;<span className="font-semibold">Noble</span>
+              {t.powered}&nbsp;<span className="font-semibold">noblelink</span>
             </div>
 
             {/* Finger: a soft dot that moves to each target and presses it. */}

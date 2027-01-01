@@ -11,7 +11,7 @@ export default function ManageLinkNotFound() {
             It may have expired: booking links work until the end of the visit day. To change your booking, contact the salon.
           </p>
         </section>
-        <p className="mt-8 text-center text-xs text-ink-muted">Powered by <Link href="/" className="font-semibold text-ink-secondary">Noble</Link></p>
+        <p className="mt-8 text-center text-xs text-ink-muted">Powered by <Link href="/" className="font-semibold text-ink-secondary">noblelink</Link></p>
       </main>
     </div>
   )
