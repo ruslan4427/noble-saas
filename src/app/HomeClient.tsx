@@ -6,7 +6,7 @@ import Logo from '@/components/Logo'
 import LangToggle, { type Lang } from '@/components/LangToggle'
 import { BTN_PRIMARY, BTN_SECONDARY, FOCUS, NAV_LINK, H2 as H2_BASE } from '@/components/ui'
 import PhoneFlow from '@/components/landing/PhoneFlow'
-import { CountUp, useReveal } from '@/components/landing/motion'
+import { CountUp, RiseWords, useReveal } from '@/components/landing/motion'
 
 const H2 = `text-center ${H2_BASE}`
 /** Landing buttons lift 1px on hover (the shared button already animates translate and scale). */
@@ -117,6 +117,8 @@ export default function HomeClient() {
   const t = T[lang]
   const contentRef = useRef<HTMLDivElement>(null)
   useReveal(contentRef)
+  const footerRef = useRef<HTMLElement>(null)
+  useReveal(footerRef)
 
   return (
     <main id="main" data-theme="dark" className="min-h-screen bg-bg text-ink">
@@ -131,7 +133,7 @@ export default function HomeClient() {
 
           {/* Desktop nav */}
           <div className="hidden md:flex items-center gap-1">
-            <LangToggle lang={lang} onChange={setLang} />
+            <LangToggle lang={lang} onChange={setLang} animated />
             <Link href="/pricing" className={NAV_LINK}>{t.nav.pricing}</Link>
             <Link href="/login" className={NAV_LINK}>{t.nav.login}</Link>
             <Link href="/signup" className={`${BTN_PRIMARY} ml-2 h-11 px-4 text-sm`}>{t.nav.trial}</Link>
@@ -139,7 +141,7 @@ export default function HomeClient() {
 
           {/* Mobile: lang toggle + burger */}
           <div className="flex md:hidden items-center gap-3">
-            <LangToggle lang={lang} onChange={setLang} />
+            <LangToggle lang={lang} onChange={setLang} animated />
             <button
               onClick={() => setMenuOpen(o => !o)}
               aria-label={menuOpen ? 'Close menu' : 'Open menu'}
@@ -155,7 +157,7 @@ export default function HomeClient() {
 
         {/* Mobile dropdown menu */}
         {menuOpen && (
-          <div className="md:hidden flex flex-col gap-1 border-t border-border bg-bg px-6 py-4">
+          <div className="nb-drop md:hidden flex flex-col gap-1 border-t border-border bg-bg px-6 py-4">
             <Link href="/pricing" onClick={() => setMenuOpen(false)}
               className="border-b border-border py-3 text-base text-ink-secondary hover:text-ink transition-colors">{t.nav.pricing}</Link>
             <Link href="/login" onClick={() => setMenuOpen(false)}
@@ -171,12 +173,12 @@ export default function HomeClient() {
           <div className="mx-auto grid max-w-[1200px] items-center gap-16 md:gap-12 md:grid-cols-[1.1fr_0.9fr]">
             <div className="text-center md:text-left">
               <h1 className="mb-4 text-[40px] font-semibold leading-[44px] tracking-[-0.035em] md:text-[56px] md:leading-[60px]">
-                {t.hero.h1a}<br />
-                <span className="text-accent-ink">{t.hero.h1b}</span>
+                <RiseWords key={`a-${lang}`} text={t.hero.h1a} /><br />
+                <span className="nb-underline text-accent-ink"><RiseWords key={`b-${lang}`} text={t.hero.h1b} start={t.hero.h1a.split(' ').length * 70} /></span>
               </h1>
-              <p className="mx-auto mb-8 max-w-[480px] text-[17px] leading-[26px] text-ink-secondary md:mx-0">{t.hero.sub}</p>
-              <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center md:justify-start">
-                <Link href="/signup" className={`${BTN_PRIMARY} ${LIFT} h-[52px] w-full px-6 text-[15px] sm:w-auto`}>{t.hero.cta}</Link>
+              <p className="nb-follow mx-auto mb-8 max-w-[480px] text-[17px] leading-[26px] text-ink-secondary md:mx-0" style={{ animationDelay: '550ms' }}>{t.hero.sub}</p>
+              <div className="nb-follow flex flex-col items-center gap-3 sm:flex-row sm:justify-center md:justify-start" style={{ animationDelay: '680ms' }}>
+                <Link href="/signup" className={`${BTN_PRIMARY} ${LIFT} nb-shimmer h-[52px] w-full px-6 text-[15px] sm:w-auto`}>{t.hero.cta}</Link>
                 <Link href="/pricing" className={`${BTN_SECONDARY} ${LIFT} h-[52px] w-full px-6 text-[15px] sm:w-auto`}>{t.hero.pricing}</Link>
               </div>
             </div>
@@ -217,8 +219,10 @@ export default function HomeClient() {
                 return (
                   <div key={f.title} data-reveal={i % 3}
                     className="group rounded-card border border-border bg-bg p-5 transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-border-control">
-                    <div className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-accent-soft text-accent-ink transition-transform duration-200 group-hover:scale-105" aria-hidden="true">
+                    <div className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-accent-soft text-accent-ink" aria-hidden="true">
+                      <span className="nb-pop grid place-items-center"><span className="grid place-items-center transition-transform duration-200 group-hover:scale-110">
                       <Icon size={20} strokeWidth={1.75} />
+                      </span></span>
                     </div>
                     <h3 className="text-[17px] font-semibold leading-6 text-ink">{f.title}</h3>
                     <p className="mt-1 text-sm leading-5 text-ink-secondary">{f.desc}</p>
@@ -241,7 +245,7 @@ export default function HomeClient() {
                     <CountUp value={Number(p.price.replace(/\D/g, ''))} prefix="$" className="text-[44px] font-semibold leading-[48px] tracking-[-0.03em] text-ink" />
                     <span className="text-sm text-ink-muted">{t.pricing.mo}</span>
                   </div>
-                  <div className="flex items-start gap-2 text-sm text-ink-secondary"><Check size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden="true" />{p.desc}</div>
+                  <div className="flex items-start gap-2 text-sm text-ink-secondary"><span className="nb-pop mt-0.5 shrink-0"><Check size={16} strokeWidth={1.75} className="text-accent-ink" aria-hidden="true" /></span>{p.desc}</div>
                 </div>
               ))}
             </div>
@@ -254,22 +258,22 @@ export default function HomeClient() {
         <section className="px-6 py-20 text-center">
           <h2 data-reveal className="mb-4 text-[36px] font-semibold leading-[42px] tracking-[-0.03em] text-ink">{t.cta.title}</h2>
           <p data-reveal="1" className="mb-8 text-ink-secondary">{t.cta.sub}</p>
-          <Link href="/signup" data-reveal="2" className={`${BTN_PRIMARY} ${LIFT} h-[52px] px-8 text-[15px]`}>
+          <Link href="/signup" data-reveal="2" className={`${BTN_PRIMARY} ${LIFT} nb-shimmer h-[52px] px-8 text-[15px]`}>
             {t.cta.btn}
           </Link>
         </section>
       </div>
 
-      <footer className="border-t border-border px-6 py-8 text-center">
-        <div className="flex justify-center pb-4"><Logo booking height={36} /></div>
-        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-          <Link href="/legal/privacy" className="text-xs text-ink-muted hover:text-ink transition-colors">{t.footer.privacy}</Link>
+      <footer ref={footerRef} className="border-t border-border px-6 py-8 text-center">
+        <div data-reveal className="flex justify-center pb-4"><Logo booking height={36} /></div>
+        <div data-reveal="1" className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
+          <Link href="/legal/privacy" className="text-xs text-ink-muted underline-offset-4 decoration-border transition-colors hover:text-ink hover:underline">{t.footer.privacy}</Link>
           <span className="text-xs text-ink-muted" aria-hidden="true">·</span>
-          <Link href="/legal/terms" className="text-xs text-ink-muted hover:text-ink transition-colors">{t.footer.terms}</Link>
+          <Link href="/legal/terms" className="text-xs text-ink-muted underline-offset-4 decoration-border transition-colors hover:text-ink hover:underline">{t.footer.terms}</Link>
           <span className="text-xs text-ink-muted" aria-hidden="true">·</span>
-          <Link href="/legal" className="text-xs text-ink-muted hover:text-ink transition-colors">{t.footer.legal}</Link>
+          <Link href="/legal" className="text-xs text-ink-muted underline-offset-4 decoration-border transition-colors hover:text-ink hover:underline">{t.footer.legal}</Link>
         </div>
-        <p className="mt-3 text-xs text-ink-muted">{t.footer.copy}</p>
+        <p data-reveal="2" className="mt-3 text-xs text-ink-muted">{t.footer.copy}</p>
       </footer>
     </main>
   )

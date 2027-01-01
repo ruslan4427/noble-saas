@@ -1,11 +1,12 @@
 'use client'
 export const dynamic = 'force-dynamic'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import Link from 'next/link'
 import LangToggle, { type Lang } from '@/components/LangToggle'
 import { Check } from 'lucide-react'
 import Logo from '@/components/Logo'
 import { BTN_PRIMARY, BTN_LG, CARD, FOCUS, NAV_LINK, SEG_TRACK, seg } from '@/components/ui'
+import { Accordion, CountUp, RiseWords, useReveal } from '@/components/landing/motion'
 
 const T = {
   en: {
@@ -48,9 +49,11 @@ export default function Pricing() {
   const [lang, setLang] = useState<Lang>('en')
   const t = T[lang]
   const [yearly, setYearly] = useState(false)
+  const rootRef = useRef<HTMLElement>(null)
+  useReveal(rootRef)
 
   return (
-    <main data-theme="dark" className="min-h-screen bg-bg text-ink">
+    <main ref={rootRef} data-theme="dark" className="min-h-screen bg-bg text-ink">
       <nav className="border-b border-border">
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-5 sm:px-6">
           <Link href="/" className={`inline-flex shrink-0 items-center rounded-control ${FOCUS}`} aria-label="Noble — home">
@@ -58,7 +61,7 @@ export default function Pricing() {
             <Logo height={26} title="" className="hidden sm:block" />
           </Link>
           <div className="flex min-w-0 items-center gap-1.5 sm:gap-3">
-            <LangToggle lang={lang} onChange={setLang} />
+            <LangToggle lang={lang} onChange={setLang} animated />
             <Link href="/login" className={`${NAV_LINK} whitespace-nowrap`}>{t.login}</Link>
             <Link href="/signup" className={`${BTN_PRIMARY} h-11 px-3 text-[13px] sm:px-4 sm:text-sm`}><span className="sm:hidden">{t.ctaShort}</span><span className="hidden sm:inline">{t.cta}</span></Link>
           </div>
@@ -66,10 +69,10 @@ export default function Pricing() {
       </nav>
 
       <section className="px-6 py-16 text-center">
-        <h1 className="mb-4 text-[36px] font-semibold leading-[42px] tracking-[-0.03em] md:text-[48px] md:leading-[52px]">{t.title}</h1>
-        <p className="mb-8 text-[17px] leading-[26px] text-ink-secondary">{t.sub}</p>
+        <h1 className="mb-4 text-[36px] font-semibold leading-[42px] tracking-[-0.03em] md:text-[48px] md:leading-[52px]"><RiseWords key={lang} text={t.title} /></h1>
+        <p style={{ animationDelay: '450ms' }} className="nb-follow mb-8 text-[17px] leading-[26px] text-ink-secondary">{t.sub}</p>
         {/* SegmentedControl (design system: billing period on pricing), not a Switch. */}
-        <div role="group" aria-label={`${t.monthly} / ${t.yearly}`} className={SEG_TRACK}>
+        <div role="group" aria-label={`${t.monthly} / ${t.yearly}`} style={{ animationDelay: '560ms' }} className={`nb-follow ${SEG_TRACK}`}>
           <button type="button" aria-pressed={!yearly} onClick={() => setYearly(false)} className={seg(!yearly)}>{t.monthly}</button>
           <button type="button" aria-pressed={yearly} onClick={() => setYearly(true)} className={seg(yearly)}>
             {t.yearly} <span className="ml-1 text-xs font-semibold text-accent-ink">−17%</span>
@@ -78,25 +81,25 @@ export default function Pricing() {
       </section>
 
       <section className="mx-auto max-w-sm px-6 pb-20">
-        <div className="flex flex-col gap-4 rounded-card border-[1.5px] border-accent bg-surface p-6">
+        <div style={{ animationDelay: '650ms' }} className="nb-follow flex flex-col gap-4 rounded-card border-[1.5px] border-accent bg-surface p-6 transition-[translate] duration-200 hover:-translate-y-0.5">
           <div className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-accent-ink">{t.everythingIncluded}</div>
           <div>
             <h2 className="text-[22px] font-semibold leading-7 tracking-[-0.015em]">{t.planName}</h2>
             <p className="mt-1 text-sm text-ink-secondary">{t.planDesc}</p>
             <div className="mt-4 flex items-baseline gap-1">
-              <b className="text-[44px] font-semibold leading-[48px] tracking-[-0.03em]">${yearly ? 12 : 15}</b>
+              <CountUp onMount value={yearly ? 12 : 15} prefix="$" className="text-[44px] font-semibold leading-[48px] tracking-[-0.03em]" />
               <span className="text-sm text-ink-muted">/mo</span>
             </div>
             {yearly && <div className="mt-1 text-xs text-ink-muted">Billed $150/year</div>}
           </div>
-          <Link href="/signup" className={`${BTN_PRIMARY} ${BTN_LG} w-full`}>
+          <Link href="/signup" className={`${BTN_PRIMARY} ${BTN_LG} nb-shimmer w-full hover:-translate-y-px`}>
             {t.cta}
           </Link>
           <div className="text-[11px] font-semibold uppercase leading-4 tracking-[0.08em] text-ink-muted">{t.staffNote}</div>
           <ul className="flex flex-col gap-2 text-sm leading-5 text-ink-secondary">
-            {t.features.map(f => (
-              <li key={f} className="flex items-start gap-2">
-                <Check size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden="true" /> {f}
+            {t.features.map((f, i) => (
+              <li key={i} className="flex items-start gap-2">
+                <span className="nb-follow mt-0.5 shrink-0" style={{ animationDelay: `${800 + i * 60}ms` }}><Check size={16} strokeWidth={1.75} className="text-accent-ink" aria-hidden="true" /></span> {f}
               </li>
             ))}
           </ul>
@@ -104,10 +107,9 @@ export default function Pricing() {
         </div>
 
         <div className="mt-12 space-y-3">
-          {t.faq.map(item => (
-            <div key={item.q} className={`${CARD} p-5`}>
-              <h3 className="mb-2 text-sm font-semibold text-ink">{item.q}</h3>
-              <p className="text-sm leading-5 text-ink-secondary">{item.a}</p>
+          {t.faq.map((item, i) => (
+            <div key={item.q} data-reveal={i}>
+              <Accordion q={item.q} a={item.a} className={`${CARD} p-5 transition-colors duration-200 hover:border-border-control`} />
             </div>
           ))}
         </div>
