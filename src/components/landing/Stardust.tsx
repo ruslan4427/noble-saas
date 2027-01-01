@@ -24,7 +24,7 @@ type Star = {
   cx: number; cy: number // base position this frame (orbit + current, no push, no parallax)
 }
 
-const COUNT: Record<Variant, number> = { hero: 1600, cta: 1920 } // desktop; mobile gets 40%
+const COUNT: Record<Variant, number> = { hero: 1280, cta: 1536 } // desktop; mobile gets 40%
 const PARALLAX = 10 // px, for the nearest points
 export const RADIUS = 140 // cursor reach, px
 const CELL = RADIUS
