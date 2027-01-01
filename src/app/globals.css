@@ -318,3 +318,42 @@ body {
   outline: 2px solid var(--nb-focus-ring);
   outline-offset: 2px;
 }
+
+/* Landing scroll reveal (src/components/landing/motion.tsx). JS adds .reveal-wait only to elements that are
+   below the fold after hydration, then .reveal-in when they scroll in, then removes both. transform (not the
+   translate property), so Tailwind hover translate utilities on the same element are untouched. */
+.reveal-wait { opacity: 0; transform: translateY(16px); }
+.reveal-wait.reveal-line { opacity: 1; transform: scaleX(0); transform-origin: left center; }
+.reveal-wait.reveal-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.reveal-wait.reveal-line.reveal-in { transition-duration: 0.9s; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal-wait { opacity: 1; transform: none; }
+}
+
+/* Landing hero phone in 3D (src/components/landing/PhoneFlow.tsx). Transform only. Enter runs once on first
+   paint (the phone is visible from frame one, just further away); sway and floats loop and pause while the
+   phone is off screen (data-run="0"). Reduced motion: the global rule above ends every animation at once. */
+.nb-phone-enter { animation: nb-phone-enter 1.6s cubic-bezier(0.2, 0.75, 0.3, 1) both; }
+@keyframes nb-phone-enter {
+  from { transform: translate3d(70px, 40px, -240px) rotateY(-38deg) rotateX(12deg); }
+  to   { transform: none; }
+}
+.nb-phone-sway { animation: nb-phone-sway 14s cubic-bezier(0.45, 0, 0.55, 1) 1.6s infinite; }
+@keyframes nb-phone-sway {
+  0%, 100% { transform: none; }
+  25% { transform: translateY(-4px) rotateY(-7deg) rotateX(1.5deg); }
+  50% { transform: translateY(2px) rotateY(5deg) rotateX(-1deg); }
+  75% { transform: translateY(-3px) rotateY(-5deg) rotateX(2deg); }
+}
+.nb-float-a { animation: nb-float 5s ease-in-out infinite; }
+.nb-float-b { animation: nb-float 6s ease-in-out -2.5s infinite; }
+@keyframes nb-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+.nb-phone3d[data-run="0"] :is(.nb-phone-sway, .nb-float-a, .nb-float-b) { animation-play-state: paused; }
+/* Reduced motion (and marketing stills): the phone faces the viewer flat, so its small type stays crisp. */
+@media (prefers-reduced-motion: reduce) {
+  .nb-phone-pose { transform: none !important; }
+}

@@ -1,13 +1,16 @@
 'use client'
 import Link from 'next/link'
-import Image from 'next/image'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Bell, CalendarDays, Check, Link2, ListChecks, Mail, Users, type LucideIcon } from 'lucide-react'
 import Logo from '@/components/Logo'
 import LangToggle, { type Lang } from '@/components/LangToggle'
 import { BTN_PRIMARY, BTN_SECONDARY, FOCUS, NAV_LINK, H2 as H2_BASE } from '@/components/ui'
+import PhoneFlow from '@/components/landing/PhoneFlow'
+import { CountUp, useReveal } from '@/components/landing/motion'
 
 const H2 = `text-center ${H2_BASE}`
+/** Landing buttons lift 1px on hover (the shared button already animates translate and scale). */
+const LIFT = 'hover:-translate-y-px'
 
 const ICONS: Record<string, LucideIcon> = { calendar: CalendarDays, users: Users, list: ListChecks, mail: Mail, bell: Bell, link: Link2 }
 
@@ -22,7 +25,6 @@ const T = {
       sub: 'Booking page, staff schedule, client management — all under your own link.',
       cta: 'Create your salon →',
       pricing: 'See pricing',
-      mockAlt: 'Example booking page a barber shares in their bio',
       justBooked: 'Just booked · Sat 10:30 AM',
     },
     steps: {
@@ -69,7 +71,6 @@ const T = {
       sub: 'Página de reservas, horario del personal, gestión de clientes — todo bajo tu propio enlace.',
       cta: 'Crea tu salón →',
       pricing: 'Ver precios',
-      mockAlt: 'Ejemplo de página de reservas que un barbero comparte en su bio',
       justBooked: 'Reservado · sáb 10:30 AM',
     },
     steps: {
@@ -114,6 +115,8 @@ export default function HomeClient() {
   const [lang, setLang] = useState<Lang>('en')
   const [menuOpen, setMenuOpen] = useState(false)
   const t = T[lang]
+  const contentRef = useRef<HTMLDivElement>(null)
+  useReveal(contentRef)
 
   return (
     <main id="main" data-theme="dark" className="min-h-screen bg-bg text-ink">
@@ -163,7 +166,7 @@ export default function HomeClient() {
         )}
       </nav>
 
-      <div id="main-content">
+      <div id="main-content" ref={contentRef}>
         <section className="px-6 py-16 md:py-24">
           <div className="mx-auto grid max-w-[1200px] items-center gap-12 md:grid-cols-[1.1fr_0.9fr]">
             <div className="text-center md:text-left">
@@ -173,38 +176,30 @@ export default function HomeClient() {
               </h1>
               <p className="mx-auto mb-8 max-w-[480px] text-[17px] leading-[26px] text-ink-secondary md:mx-0">{t.hero.sub}</p>
               <div className="flex flex-col items-center gap-3 sm:flex-row sm:justify-center md:justify-start">
-                <Link href="/signup" className={`${BTN_PRIMARY} h-[52px] w-full px-6 text-[15px] sm:w-auto`}>{t.hero.cta}</Link>
-                <Link href="/pricing" className={`${BTN_SECONDARY} h-[52px] w-full px-6 text-[15px] sm:w-auto`}>{t.hero.pricing}</Link>
+                <Link href="/signup" className={`${BTN_PRIMARY} ${LIFT} h-[52px] w-full px-6 text-[15px] sm:w-auto`}>{t.hero.cta}</Link>
+                <Link href="/pricing" className={`${BTN_SECONDARY} ${LIFT} h-[52px] w-full px-6 text-[15px] sm:w-auto`}>{t.hero.pricing}</Link>
               </div>
             </div>
 
-            {/* A picture of a device, not a working control: a real screenshot of a salon booking page
-                (default Noble style) inside a neutral phone frame. The lime chip is the brand signal. */}
-            <figure className="pointer-events-none relative mx-auto select-none md:mx-0 md:justify-self-center">
-              <div className="w-[240px] rounded-[44px] border border-night-700 bg-night-850 p-[9px] shadow-dialog md:w-[290px]">
-                <div className="overflow-hidden rounded-[36px] bg-white">
-                  <div aria-hidden="true" className="relative flex h-8 items-center px-6 text-[11px] font-semibold text-night-950">
-                    <span>9:41</span>
-                    <span className="absolute left-1/2 top-[7px] h-[18px] w-[72px] -translate-x-1/2 rounded-full bg-night-950" />
-                  </div>
-                  <Image src="/marketing/salon-booking-screen.webp" width={600} height={1299} sizes="(min-width: 768px) 272px, 222px"
-                    alt={t.hero.mockAlt} className="block h-auto w-full" draggable={false} />
-                </div>
-              </div>
-              <div aria-hidden="true" className="absolute bottom-[15%] left-1/2 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full bg-signal-400 py-2 pl-2.5 pr-3.5 text-xs font-semibold text-night-950 shadow-overlay">
+            {/* A picture of a device, not a working control: the demo salon's booking page playing a short
+                client flow (service → barber → time → booked). The lime chip is the brand signal. */}
+            <PhoneFlow lang={lang} bookedChip={
+              <div className="flex items-center gap-1.5 whitespace-nowrap rounded-full bg-signal-400 py-2 pl-2.5 pr-3.5 text-xs font-semibold text-night-950 shadow-overlay">
                 <Check size={14} strokeWidth={2.5} />{t.hero.justBooked}
               </div>
-            </figure>
+            } />
           </div>
         </section>
 
         <section className="border-t border-border px-6 py-20" aria-labelledby="how-it-works">
           <div className="mx-auto max-w-5xl">
-            <h2 id="how-it-works" className={`${H2} mb-12`}>{t.steps.title}</h2>
-            <ol className="grid grid-cols-1 gap-8 md:grid-cols-3">
-              {t.steps.items.map(item => (
-                <li key={item.step} className="text-center">
-                  <div className="mb-3 text-[32px] font-semibold leading-9 tracking-[-0.02em] text-accent-ink">{item.step}</div>
+            <h2 id="how-it-works" data-reveal className={`${H2} mb-12`}>{t.steps.title}</h2>
+            <ol className="relative grid grid-cols-1 gap-8 md:grid-cols-3">
+              {/* one thin line through the three step numbers (desktop), drawn left to right as it scrolls in */}
+              <span aria-hidden="true" data-reveal="1" className="reveal-line absolute left-[16.67%] right-[16.67%] top-[18px] hidden h-px bg-border md:block" />
+              {t.steps.items.map((item, i) => (
+                <li key={item.step} data-reveal={i + 1} className="relative text-center">
+                  <div className="mb-3 text-[32px] font-semibold leading-9 tracking-[-0.02em] text-accent-ink"><span className="bg-bg px-3">{item.step}</span></div>
                   <h3 className="mb-2 text-[17px] font-semibold leading-6 text-ink">{item.title}</h3>
                   <p className="text-sm leading-5 text-ink-secondary">{item.desc}</p>
                 </li>
@@ -215,13 +210,14 @@ export default function HomeClient() {
 
         <section className="border-y border-border bg-surface px-6 py-20" aria-labelledby="features">
           <div className="mx-auto max-w-5xl">
-            <h2 id="features" className={`${H2} mb-12`}>{t.features.title}</h2>
+            <h2 id="features" data-reveal className={`${H2} mb-12`}>{t.features.title}</h2>
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {t.features.items.map(f => {
+              {t.features.items.map((f, i) => {
                 const Icon = ICONS[f.icon]
                 return (
-                  <div key={f.title} className="rounded-card border border-border bg-bg p-5">
-                    <div className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-accent-soft text-accent-ink" aria-hidden="true">
+                  <div key={f.title} data-reveal={i % 3}
+                    className="group rounded-card border border-border bg-bg p-5 transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-border-control">
+                    <div className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-accent-soft text-accent-ink transition-transform duration-200 group-hover:scale-105" aria-hidden="true">
                       <Icon size={20} strokeWidth={1.75} />
                     </div>
                     <h3 className="text-[17px] font-semibold leading-6 text-ink">{f.title}</h3>
@@ -235,30 +231,30 @@ export default function HomeClient() {
 
         <section className="border-y border-border bg-surface px-6 py-20" aria-labelledby="pricing-preview">
           <div className="mx-auto max-w-3xl text-center">
-            <h2 id="pricing-preview" className={`${H2} mb-4`}>{t.pricing.title}</h2>
-            <p className="mb-8 text-ink-secondary">{t.pricing.sub}</p>
+            <h2 id="pricing-preview" data-reveal className={`${H2} mb-4`}>{t.pricing.title}</h2>
+            <p data-reveal="1" className="mb-8 text-ink-secondary">{t.pricing.sub}</p>
             <div className="flex flex-wrap justify-center gap-4">
               {t.pricing.plans.map(p => (
-                <div key={p.plan} className="w-full max-w-[280px] rounded-card border-[1.5px] border-accent bg-bg p-6 text-left">
+                <div key={p.plan} data-reveal="2" className="w-full max-w-[280px] rounded-card border-[1.5px] border-accent bg-bg p-6 text-left transition-[translate] duration-200 hover:-translate-y-0.5">
                   <div className="text-[22px] font-semibold leading-7 tracking-[-0.015em] text-ink">{p.plan}</div>
                   <div className="my-2 flex items-baseline gap-1">
-                    <b className="text-[44px] font-semibold leading-[48px] tracking-[-0.03em] text-ink">{p.price}</b>
+                    <CountUp value={Number(p.price.replace(/\D/g, ''))} prefix="$" className="text-[44px] font-semibold leading-[48px] tracking-[-0.03em] text-ink" />
                     <span className="text-sm text-ink-muted">{t.pricing.mo}</span>
                   </div>
                   <div className="flex items-start gap-2 text-sm text-ink-secondary"><Check size={16} strokeWidth={1.75} className="mt-0.5 shrink-0 text-accent-ink" aria-hidden="true" />{p.desc}</div>
                 </div>
               ))}
             </div>
-            <Link href="/pricing" className={`${BTN_SECONDARY} mt-8 h-11 px-5 text-sm`}>
+            <Link href="/pricing" className={`${BTN_SECONDARY} ${LIFT} mt-8 h-11 px-5 text-sm`}>
               {t.pricing.cta}
             </Link>
           </div>
         </section>
 
         <section className="px-6 py-20 text-center">
-          <h2 className="mb-4 text-[36px] font-semibold leading-[42px] tracking-[-0.03em] text-ink">{t.cta.title}</h2>
-          <p className="mb-8 text-ink-secondary">{t.cta.sub}</p>
-          <Link href="/signup" className={`${BTN_PRIMARY} h-[52px] px-8 text-[15px]`}>
+          <h2 data-reveal className="mb-4 text-[36px] font-semibold leading-[42px] tracking-[-0.03em] text-ink">{t.cta.title}</h2>
+          <p data-reveal="1" className="mb-8 text-ink-secondary">{t.cta.sub}</p>
+          <Link href="/signup" data-reveal="2" className={`${BTN_PRIMARY} ${LIFT} h-[52px] px-8 text-[15px]`}>
             {t.cta.btn}
           </Link>
         </section>
