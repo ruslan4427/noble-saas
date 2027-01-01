@@ -15,7 +15,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { CalendarCheck, Check, UserPlus } from 'lucide-react'
 import type { Lang } from '@/components/LangToggle'
 import { CUES, DONE_CUE, type Cue, type Target } from './phone-flow-cues'
-import { HeroFlare, HeroGlow } from './HeroFlare'
+import { HeroGlow } from './HeroGlow'
 
 const SALON = 'Oakline Barbers'
 const BARBERS = ['Alex', 'Jordan', 'Sam']
@@ -211,9 +211,7 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
         <span className="absolute right-0 top-[26%] h-[16%] w-[10px] rounded-full" style={{ transform: 'translateX(6px) translateZ(-10px) rotateY(90deg)', background: 'linear-gradient(90deg, var(--nb-night-850), var(--nb-fog-400) 50%, var(--nb-night-850))' }} />
         <span className="absolute left-0 top-[22%] h-[9%] w-[10px] rounded-full" style={{ transform: 'translateX(-6px) translateZ(-10px) rotateY(-90deg)', background: 'linear-gradient(90deg, var(--nb-night-850), var(--nb-fog-400) 50%, var(--nb-night-850))' }} />
         <span className="absolute left-0 top-[33%] h-[9%] w-[10px] rounded-full" style={{ transform: 'translateX(-6px) translateZ(-10px) rotateY(-90deg)', background: 'linear-gradient(90deg, var(--nb-night-850), var(--nb-fog-400) 50%, var(--nb-night-850))' }} />
-      {/* rim light: a thin lime edge (~40%) with a soft glow */}
-      <div className="relative w-[288px] rounded-[48px] border border-night-700 bg-night-850 p-[10px] md:w-[348px] md:rounded-[52px]"
-        style={{ boxShadow: '0 0 0 1px color-mix(in oklab, var(--nb-signal-400) 40%, transparent), 0 0 22px color-mix(in oklab, var(--nb-signal-400) 16%, transparent)' }}>
+      <div className="relative w-[288px] rounded-[48px] border border-night-700 bg-night-850 p-[10px] md:w-[348px] md:rounded-[52px]">
         <div className="relative h-[576px] w-[266px] overflow-hidden rounded-[38px] bg-white md:h-[706px] md:w-[326px] md:rounded-[42px]">
           {/* Drawn at a real phone size (390×844) and scaled down, so type and spacing match the salon page. */}
           <div ref={rootRef} data-theme="light" className="nb-salon relative h-[844px] w-[390px] origin-top-left scale-[0.6821] bg-bg text-ink md:scale-[0.8359]">
@@ -372,15 +370,13 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
       <div className={`absolute z-[2] bottom-[13%] left-1/2 -translate-x-1/2 transition-[opacity,translate] duration-[560ms] ${EASE} ${cue.screen === 'done' ? 'translate-y-0 opacity-100 delay-[400ms]' : 'translate-y-4 opacity-0'}`}>
         {bookedChip}
       </div>
-
-      <HeroFlare booked={cue.screen === 'done'} />
     </figure>
   )
 }
 
 function FloatCard({ icon, title, sub }: { icon: ReactNode; title: string; sub: string }) {
   return (
-    <div className="flex items-center gap-3 whitespace-nowrap rounded-card border border-border bg-surface-raised py-3 pl-3 pr-[19px] shadow-overlay ring-1 ring-signal-400/15">
+    <div className="flex items-center gap-3 whitespace-nowrap rounded-card border border-border bg-surface-raised py-3 pl-3 pr-[19px] shadow-overlay">
       <span className="grid h-[38px] w-[38px] place-items-center rounded-full bg-accent-soft text-accent-ink">{icon}</span>
       <span className="flex flex-col">
         <span className="text-[15.5px] font-semibold leading-[19px] text-ink">{title}</span>
