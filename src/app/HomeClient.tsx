@@ -263,7 +263,7 @@ export default function HomeClient() {
           <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[260px] w-[1100px] -translate-x-1/2 -translate-y-1/2 -rotate-[24deg] rounded-full opacity-[0.16]"
             style={{ background: 'radial-gradient(closest-side, var(--nb-signal-400), transparent)' }} />
           <Stardust variant="cta" />
-          <div data-stardust-avoid="0.35" className="relative z-[1] mx-auto max-w-[640px]">
+          <div data-stardust-avoid="0.5" className="relative z-[1] mx-auto max-w-[640px]">
           <h2 data-reveal className="mb-4 text-[36px] font-semibold leading-[42px] tracking-[-0.03em] text-ink">{t.cta.title}</h2>
           <p data-reveal="1" className="mb-8 text-ink-secondary">{t.cta.sub}</p>
           <Link href="/signup" data-reveal="2" className={`${BTN_PRIMARY} ${LIFT} nb-shimmer h-[52px] px-8 text-[15px]`}>

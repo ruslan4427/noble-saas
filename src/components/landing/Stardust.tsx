@@ -11,8 +11,8 @@
 // One 2D canvas per section, no libraries. It starts after the window load event (LCP and CLS untouched),
 // caps DPR at 2, stops while off screen or in a hidden tab, and finds the points near the cursor through a
 // grid (spatial hash), not a scan of all of them. With prefers-reduced-motion it draws one still frame and
-// does not react. Text stays on a clean dark background: points inside [data-stardust-avoid] are rarer and
-// dimmer. [data-stardust-focus] marks the centre of the hero cloud.
+// does not react. Text stays on a clean dark background: points over [data-stardust-avoid] are rarer and
+// dimmer, easing back to full outside it. [data-stardust-focus] marks the centre of the hero cloud.
 import { useEffect, useRef } from 'react'
 
 type Variant = 'hero' | 'cta'
@@ -24,7 +24,7 @@ type Star = {
   cx: number; cy: number // base position this frame (orbit + current, no push, no parallax)
 }
 
-const COUNT: Record<Variant, number> = { hero: 2000, cta: 2400 } // desktop; mobile gets 40%
+const COUNT: Record<Variant, number> = { hero: 1600, cta: 1920 } // desktop; mobile gets 40%
 const PARALLAX = 10 // px, for the nearest points
 export const RADIUS = 140 // cursor reach, px
 const CELL = RADIUS
@@ -33,6 +33,8 @@ const DIR = { x: Math.cos(-0.42), y: Math.sin(-0.42) }
 const PERP = { x: -DIR.y, y: DIR.x }
 
 const gauss = (d2: number) => Math.exp(-d2 / 2)
+const smooth = (u: number) => { const c = Math.max(0, Math.min(1, u)); return c * c * (3 - 2 * c) }
+const EDGE = 90 // px: fade-in of density and brightness outside a [data-stardust-avoid] block
 
 export function weightFn(variant: Variant, w: number, h: number, focus: { x: number; y: number }) {
   if (variant === 'hero') {
@@ -41,7 +43,8 @@ export function weightFn(variant: Variant, w: number, h: number, focus: { x: num
       const dx = (x - focus.x) / sx, dy = (y - focus.y) / sy
       // a faint band through the phone, rising to the right
       const band = ((x - focus.x) * 0.5 + (y - focus.y) * 0.866) / Math.max(160, w * 0.1)
-      return 0.05 + gauss(dx * dx + dy * dy) + 0.35 * gauss(band * band)
+      // fairly even across the hero (no empty patches): a wide floor, a mild lift at the phone
+      return 0.8 + 0.25 * gauss(dx * dx + dy * dy) + 0.08 * gauss(band * band)
     }
   }
   // cta: a galaxy band on the diagonal (bottom-left → top-right) with a brighter core in the middle
@@ -51,7 +54,7 @@ export function weightFn(variant: Variant, w: number, h: number, focus: { x: num
   return (x: number, y: number) => {
     const d = ((x - x0) * nx + (y - y0) * ny) / sigma
     const along = ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / (len * len) - 0.5
-    return 0.04 + gauss(d * d) * (0.55 + 0.45 * gauss((along / 0.22) ** 2))
+    return 0.18 + gauss(d * d) * (0.55 + 0.45 * gauss((along / 0.22) ** 2))
   }
 }
 
@@ -104,9 +107,18 @@ export default function Stardust({ variant }: { variant: Variant }) {
       }
       const f = rel(host.querySelector('[data-stardust-focus]'))
       const focus = f ? { x: (f.l + f.r) / 2, y: (f.t + f.b) / 2 } : { x: w / 2, y: h / 2 }
-      // data-stardust-avoid="0.35" keeps 35% of the points there (default 12%); they are dimmer too
-      const avoid = [...host.querySelectorAll<HTMLElement>('[data-stardust-avoid]')].map(el => ({ ...rel(el)!, k: parseFloat(el.dataset.stardustAvoid || '') || 0.12 }))
-      const avoidK = (x: number, y: number) => avoid.find(a => x > a.l - 32 && x < a.r + 32 && y > a.t - 32 && y < a.b + 32)?.k ?? 1
+      // data-stardust-avoid="0.45" keeps 45% of the points over that text (default 0.45), and they are
+      // dimmer; both ease back to full over EDGE px outside it, so there is no visible border.
+      const avoid = [...host.querySelectorAll<HTMLElement>('[data-stardust-avoid]')].map(el => ({ ...rel(el)!, k: parseFloat(el.dataset.stardustAvoid || '') || 0.45 }))
+      const avoidT = (x: number, y: number) => {
+        let k = 1, t = 1
+        for (const a of avoid) {
+          const d = Math.hypot(Math.max(a.l - x, 0, x - a.r), Math.max(a.t - y, 0, y - a.b))
+          const e = smooth(d / EDGE)
+          if (e < t) { t = e; k = a.k + (1 - a.k) * e }
+        }
+        return { k, t }
+      }
       const weight = weightFn(variant, w, h, focus)
       let max = 0
       for (let i = 0; i < 400; i++) max = Math.max(max, weight(Math.random() * w, Math.random() * h))
@@ -114,7 +126,7 @@ export default function Stardust({ variant }: { variant: Variant }) {
       stars = []
       for (let tries = 0; stars.length < n && tries < n * 60; tries++) {
         const x = Math.random() * w, y = Math.random() * h
-        const k = avoidK(x, y)
+        const { k, t: edge } = avoidT(x, y)
         if (Math.random() * max > weight(x, y) * k) continue
         const z = 0.2 + Math.random() * 0.8 // depth: 1 = nearest
         const speed = 8 + 12 * z // px/s along the orbit
@@ -123,7 +135,7 @@ export default function Stardust({ variant }: { variant: Variant }) {
           ax: x, ay: y, rx, ry, om: (speed / ((rx + ry) / 2)) * (Math.random() < 0.5 ? 1 : -1), th: Math.random() * Math.PI * 2,
           dx: 0, dy: 0, vx: 0, vy: 0,
           z, s: (Math.random() < 0.82 ? 1 : 1.6) * (0.75 + z * 0.35),
-          a: (0.35 + Math.random() * 0.55) * (k < 1 ? 0.35 : 1),
+          a: (0.35 + Math.random() * 0.55) * (0.5 + 0.5 * edge),
           ph: Math.random() * Math.PI * 2, sp: 0.4 + Math.random() * 1.2, b: 1,
           lime: Math.random() < 0.2, cx: x, cy: y,
         })
