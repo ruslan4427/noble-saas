@@ -37,26 +37,41 @@ export function HeaderVeil({ solid }: { solid: boolean }) {
 }
 
 /** Reveals every [data-reveal] inside `root` as it scrolls in. data-reveal="2" adds a 2-step stagger.
- *  The classes are removed after the reveal, so hover transitions on the element work as usual. */
+ *  The classes are removed after the reveal, so hover transitions on the element work as usual.
+ *  Decoration only — content can never stay hidden: elements already on screen are never hidden, the
+ *  observer fires on the first visible pixel (threshold 0, no negative margin: the old -10% bottom margin
+ *  left the footer, which sits in the last 10% of the viewport at the end of the page, invisible), reaching
+ *  the end of the page shows everything, and 1.5 s after load anything still hidden is shown. Without JS
+ *  nothing is hidden at all. */
 export function useReveal(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const host = root.current
     if (!host || reduced() || !('IntersectionObserver' in window)) return
     const els = Array.from(host.querySelectorAll<HTMLElement>('[data-reveal]')).filter(belowFold)
     const timers: ReturnType<typeof setTimeout>[] = []
+    const show = (el: HTMLElement, stagger = true) => {
+      if (!el.classList.contains('reveal-wait') || el.classList.contains('reveal-in')) return
+      io.unobserve(el)
+      const delay = stagger ? (Number(el.dataset.reveal) || 0) * STEP_MS : 0
+      el.style.transitionDelay = `${delay}ms`
+      el.classList.add('reveal-in')
+      timers.push(setTimeout(() => { el.classList.remove('reveal-wait', 'reveal-in'); el.style.transitionDelay = '' }, delay + 900))
+    }
+    const showAll = () => els.forEach(el => show(el))
     const io = new IntersectionObserver(entries => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue
-        const el = e.target as HTMLElement
-        io.unobserve(el)
-        const delay = (Number(el.dataset.reveal) || 0) * STEP_MS
-        el.style.transitionDelay = `${delay}ms`
-        el.classList.add('reveal-in')
-        timers.push(setTimeout(() => { el.classList.remove('reveal-wait', 'reveal-in'); el.style.transitionDelay = '' }, delay + 900))
-      }
-    }, { rootMargin: '0px 0px -10% 0px' })
+      for (const e of entries) if (e.isIntersecting) show(e.target as HTMLElement)
+    }, { threshold: 0, rootMargin: '0px 0px 80px 0px' })
     for (const el of els) { el.classList.add('reveal-wait'); io.observe(el) }
-    return () => { io.disconnect(); timers.forEach(clearTimeout) }
+    const atEnd = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
+    const onScroll = () => { if (atEnd()) showAll() }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    const arm = () => timers.push(setTimeout(showAll, 1500))
+    if (document.readyState === 'complete') arm(); else window.addEventListener('load', arm, { once: true })
+    return () => {
+      io.disconnect(); timers.forEach(clearTimeout)
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('load', arm)
+    }
   }, [root])
 }
 
