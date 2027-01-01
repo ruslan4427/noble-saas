@@ -5,7 +5,7 @@ export default function Legal() {
   return (
     <main className="min-h-screen bg-bg text-ink">
       <nav className="flex h-16 items-center justify-between border-b border-border bg-surface px-6">
-        <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={26} title="" tone="light" /></Link>
+        <Link href="/" className="inline-flex items-center" aria-label="noblelink — home"><Logo height={26} title="" tone="light" /></Link>
       </nav>
       <div className="max-w-2xl mx-auto px-6 py-12">
         <h1 className="text-[36px] leading-[42px] font-semibold tracking-[-0.03em] mb-8">Legal</h1>

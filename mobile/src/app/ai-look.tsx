@@ -86,7 +86,7 @@ export default function AiLookScreen() {
     setError(null)
     const r = await pickPhotos(source)
     if (r.ok) setPhoto(r.uris[0])
-    else if (r.reason === 'denied') Alert.alert(source === 'camera' ? 'Camera is off for Noble' : 'Photos are off for Noble', 'Turn access on in your phone’s Settings.')
+    else if (r.reason === 'denied') Alert.alert(source === 'camera' ? 'Camera is off for noblelink' : 'Photos are off for noblelink', 'Turn access on in your phone’s Settings.')
     else if (r.reason === 'failed') setError(errText('PHOTO_INVALID'))
   }
 
@@ -111,7 +111,7 @@ export default function AiLookScreen() {
   async function addRefs() {
     const r = await pickPhotos('library', 3 - refs.length, 768, 0.8)
     if (r.ok) setRefs([...refs, ...r.uris].slice(0, 3))
-    else if (r.reason === 'denied') Alert.alert('Photos are off for Noble', 'Turn access on in your phone’s Settings.')
+    else if (r.reason === 'denied') Alert.alert('Photos are off for noblelink', 'Turn access on in your phone’s Settings.')
     else if (r.reason === 'failed') setError(errText('PHOTO_INVALID'))
   }
 
@@ -372,7 +372,7 @@ export default function AiLookScreen() {
       {current.keptAsIs && <Note text={t.keptAsIs} />}
       <Disclosure title={t.cutCard} boxed><Text style={[s.p, { color: color.inkSecondary }]}>{current.text}</Text></Disclosure>
       <View style={{ marginTop: 16 }}>
-        <BackButton title={t.save} onPress={() => void saveToPhotos(current.image).then((r) => Alert.alert(r === 'ok' ? 'Saved to Photos.' : r === 'denied' ? 'Photos are off for Noble' : 'Could not save the photo.', r === 'denied' ? 'Turn access on in your phone’s Settings.' : undefined))} />
+        <BackButton title={t.save} onPress={() => void saveToPhotos(current.image).then((r) => Alert.alert(r === 'ok' ? 'Saved to Photos.' : r === 'denied' ? 'Photos are off for noblelink' : 'Could not save the photo.', r === 'denied' ? 'Turn access on in your phone’s Settings.' : undefined))} />
       </View>
       <View style={{ marginTop: 16 }}><CheckRow label={t.share(salonName)} value={share} onChange={setShare} /></View>
       {triesLeft <= 0 && <Text style={[s.muted, { marginTop: 8 }]}>{t.outOfTries}</Text>}

@@ -43,9 +43,9 @@ export async function POST(req: NextRequest) {
 
   const resend = new Resend(process.env.RESEND_API_KEY)
   const { error: emailError } = await resend.emails.send({
-    from: 'Noble <notifications@noblelink.app>',
+    from: 'noblelink <notifications@noblelink.app>',
     to: email,
-    subject: 'Your Noble verification code',
+    subject: 'Your noblelink verification code',
     html: `
       <!DOCTYPE html>
       <html>
@@ -54,7 +54,7 @@ export async function POST(req: NextRequest) {
           <tr><td align="center">
             <table width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;">
               <tr><td align="center" style="padding-bottom:28px;">
-                <span style="font-size:22px;color:#C9A84C;font-weight:bold;">✂ Noble</span>
+                <span style="font-size:22px;color:#C9A84C;font-weight:bold;">✂ noblelink</span>
               </td></tr>
               <tr><td style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:40px 32px;text-align:center;">
                 <p style="margin:0 0 8px;color:rgba(255,255,255,0.5);font-size:14px;">Your verification code</p>
@@ -62,7 +62,7 @@ export async function POST(req: NextRequest) {
                 <p style="margin:0;color:rgba(255,255,255,0.3);font-size:13px;">Enter this code on the signup page.<br>Expires in 10 minutes.</p>
               </td></tr>
               <tr><td align="center" style="padding-top:20px;">
-                <p style="margin:0;color:rgba(255,255,255,0.2);font-size:12px;">If you didn't create a Noble account, ignore this email.</p>
+                <p style="margin:0;color:rgba(255,255,255,0.2);font-size:12px;">If you didn't create a noblelink account, ignore this email.</p>
               </td></tr>
             </table>
           </td></tr>

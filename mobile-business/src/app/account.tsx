@@ -48,7 +48,7 @@ export default function Account() {
             <Text style={[font.body, { fontWeight: '600', color: b.tone === 'danger' ? color.danger : color.ink }]}>{b.text}</Text>
             {billingLink
               ? <Button title="Manage subscription" tone="secondary" onPress={() => Linking.openURL(`${API_BASE}/billing`)} />
-              : <Text style={[font.small, { color: color.inkMuted }]}>Your subscription is managed on the Noble website.</Text>}
+              : <Text style={[font.small, { color: color.inkMuted }]}>Your subscription is managed on the noblelink website.</Text>}
           </Card>
         )
       })()}
@@ -61,7 +61,7 @@ export default function Account() {
             try {
               const r = await enablePush()
               if (r === 'on') setPush('on')
-              else setMsg(r === 'denied' ? 'Notifications are off for Noble. Turn them on in your phone’s Settings.' : 'Notifications are not available on this device.')
+              else setMsg(r === 'denied' ? 'Notifications are off for noblelink. Turn them on in your phone’s Settings.' : 'Notifications are not available on this device.')
             } catch (e) { setMsg((e as Error).message) }
           }} />
         </Card>

@@ -59,10 +59,10 @@ const T = {
     },
     cta: {
       title: 'Ready to go online?',
-      sub: 'Join barbershops already using Noble. Free trial, no credit card.',
+      sub: 'Join barbershops already using noblelink. Free trial, no credit card.',
       btn: 'Start free trial →',
     },
-    footer: { privacy: 'Privacy Policy', terms: 'Terms & Conditions', legal: 'Legal', copy: `© ${new Date().getFullYear()} Noble. All rights reserved.` },
+    footer: { privacy: 'Privacy Policy', terms: 'Terms & Conditions', legal: 'Legal', copy: `© ${new Date().getFullYear()} noblelink. All rights reserved.` },
   },
   es: {
     nav: { pricing: 'Precios', login: 'Iniciar sesión', trial: 'Prueba gratis →' },
@@ -105,10 +105,10 @@ const T = {
     },
     cta: {
       title: '¿Listo para estar en línea?',
-      sub: 'Únete a las barberías que ya usan Noble. Prueba gratis, sin tarjeta de crédito.',
+      sub: 'Únete a las barberías que ya usan noblelink. Prueba gratis, sin tarjeta de crédito.',
       btn: 'Comenzar prueba gratis →',
     },
-    footer: { privacy: 'Política de privacidad', terms: 'Términos y condiciones', legal: 'Legal', copy: `© ${new Date().getFullYear()} Noble. Todos los derechos reservados.` },
+    footer: { privacy: 'Política de privacidad', terms: 'Términos y condiciones', legal: 'Legal', copy: `© ${new Date().getFullYear()} noblelink. Todos los derechos reservados.` },
   },
 }
 
@@ -132,7 +132,7 @@ export default function HomeClient() {
       <nav aria-label="Main navigation" className={`sticky top-0 z-50 border-b ${headerCls(scrolled || menuOpen)}`}>
         <HeaderVeil solid={scrolled || menuOpen} />
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-5 sm:px-6">
-          <Link href="/" className={`inline-flex items-center rounded-control ${FOCUS}`} aria-label="Noble — home"><Logo height={26} title="" /></Link>
+          <Link href="/" className={`inline-flex items-center rounded-control ${FOCUS}`} aria-label="noblelink — home"><Logo height={26} title="" /></Link>
 
           {/* Desktop nav */}
           <div className="hidden md:flex items-center gap-1">

@@ -18,7 +18,7 @@ export default function TermsAndConditions() {
   return (
     <main className="min-h-screen bg-bg text-ink">
       <nav className="flex h-16 items-center justify-between border-b border-border bg-surface px-6">
-        <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={26} title="" tone="light" /></Link>
+        <Link href="/" className="inline-flex items-center" aria-label="noblelink — home"><Logo height={26} title="" tone="light" /></Link>
         <Link href="/legal" className="text-sm text-ink-secondary hover:text-ink transition">← Legal</Link>
       </nav>
 

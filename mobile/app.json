@@ -69,7 +69,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Noble uses the camera to scan your barbershop’s QR code and, if you try the AI look, to take a photo of you.",
+          "cameraPermission": "noblelink uses the camera to scan your barbershop’s QR code and, if you try the AI look, to take a photo of you.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -77,16 +77,16 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Noble uses a photo you choose for the AI haircut preview (sent only for the preview, not kept) and saves the preview to Photos when you ask.",
-          "cameraPermission": "Noble uses the camera to scan your barbershop’s QR code and, if you try the AI look, to take a photo of you.",
+          "photosPermission": "noblelink uses a photo you choose for the AI haircut preview (sent only for the preview, not kept) and saves the preview to Photos when you ask.",
+          "cameraPermission": "noblelink uses the camera to scan your barbershop’s QR code and, if you try the AI look, to take a photo of you.",
           "microphonePermission": false
         }
       ],
       [
         "expo-media-library",
         {
-          "savePhotosPermission": "Noble saves your AI haircut preview to Photos when you tap Save to my phone.",
-          "photosPermission": "Noble uses a photo you choose for the AI haircut preview (sent only for the preview, not kept) and saves the preview to Photos when you ask.",
+          "savePhotosPermission": "noblelink saves your AI haircut preview to Photos when you tap Save to my phone.",
+          "photosPermission": "noblelink uses a photo you choose for the AI haircut preview (sent only for the preview, not kept) and saves the preview to Photos when you ask.",
           "isAccessMediaLocationEnabled": false,
           "granularPermissions": [
             "photo"

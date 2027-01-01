@@ -35,9 +35,9 @@ export async function POST(req: NextRequest) {
 
   const resend = new Resend(process.env.RESEND_API_KEY)
   await resend.emails.send({
-    from: 'Noble <notifications@noblelink.app>',
+    from: 'noblelink <notifications@noblelink.app>',
     to: email,
-    subject: 'Reset your Noble password',
+    subject: 'Reset your noblelink password',
     html: `
       <!DOCTYPE html>
       <html>
@@ -46,7 +46,7 @@ export async function POST(req: NextRequest) {
           <tr><td align="center">
             <table width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;">
               <tr><td align="center" style="padding-bottom:28px;">
-                <span style="font-size:22px;color:#C9A84C;font-weight:bold;">✂ Noble</span>
+                <span style="font-size:22px;color:#C9A84C;font-weight:bold;">✂ noblelink</span>
               </td></tr>
               <tr><td style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:16px;padding:40px 32px;text-align:center;">
                 <p style="margin:0 0 8px;color:rgba(255,255,255,0.5);font-size:14px;">Password reset</p>

@@ -16,7 +16,7 @@ export default function Reset() {
         <Text style={[font.body, { color: color.inkSecondary }]}>We will email you a link. Set a new password there, then sign in here.</Text>
       </View>
       <Field id="email" label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" textContentType="emailAddress" />
-      {sent && <Notice tone="ok" text="If this email has a Noble account, the link is on its way." />}
+      {sent && <Notice tone="ok" text="If this email has a noblelink account, the link is on its way." />}
       <Button title="Send link" busy={busy} disabled={!EMAIL_RE.test(email.trim())} onPress={async () => { setBusy(true); await sendReset(email); setBusy(false); setSent(true) }} />
     </ScrollView>
   )

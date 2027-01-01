@@ -12,7 +12,7 @@ export function AvatarPicker({ name, url, path, onChange, size = 64 }: { name: s
     setBusy(true)
     const r = await pickAndUpload(source, path)
     if (r.ok) await onChange(r.url).catch((e: Error) => Alert.alert(e.message))
-    else if (r.reason === 'denied') Alert.alert(source === 'camera' ? 'Camera is off for Noble' : 'Photos are off for Noble', 'Turn access on in your phone’s Settings.')
+    else if (r.reason === 'denied') Alert.alert(source === 'camera' ? 'Camera is off for noblelink' : 'Photos are off for noblelink', 'Turn access on in your phone’s Settings.')
     else if (r.reason === 'failed') Alert.alert('Could not upload the photo. Please try again.')
     setBusy(false)
   }

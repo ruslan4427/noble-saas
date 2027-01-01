@@ -42,7 +42,7 @@ function header(b: Layout['brand']): string {
   // Noble wordmark as live text plus the "held slot" as an olive block: SVG/web fonts are not reliable in mail.
   return `<td style="padding:0 0 20px 0"><table role="presentation" cellpadding="0" cellspacing="0"><tr>`
     + `<td style="vertical-align:middle;font-size:0;line-height:0"><div style="width:14px;height:10px;background:${C.olive};border-radius:4px"></div></td>`
-    + `<td style="padding-left:8px;font:600 17px/24px ${FONT};color:${C.ink};letter-spacing:-0.01em">Noble</td>`
+    + `<td style="padding-left:8px;font:600 17px/24px ${FONT};color:${C.ink};letter-spacing:-0.01em">noblelink</td>`
     + `</tr></table></td>`
 }
 
@@ -54,8 +54,8 @@ function rowsHtml(rows: Row[]): string {
 
 export function render(l: Layout): { html: string; text: string } {
   const footer = l.brand.kind === 'salon'
-    ? `Powered by <a href="${SITE}" style="color:${C.ink2};text-decoration:none;font-weight:600">Noble</a>`
-    : `Noble · <a href="${SITE}" style="color:${C.ink2};text-decoration:none">noblelink.app</a>`
+    ? `Powered by <a href="${SITE}" style="color:${C.ink2};text-decoration:none;font-weight:600">noblelink</a>`
+    : `<a href="${SITE}" style="color:${C.ink2};text-decoration:none">noblelink.app</a>`
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><title>${esc(l.title)}</title></head>`
     + `<body style="margin:0;padding:0;background:${C.bg}">`
     + `<div style="display:none;max-height:0;overflow:hidden;opacity:0">${esc(l.preheader)}</div>`
@@ -70,20 +70,20 @@ export function render(l: Layout): { html: string; text: string } {
     + (l.button ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:20px 0 0 0"><tr><td style="background:${C.btn};border-radius:10px">`
       + `<a href="${esc(l.button.url)}" style="display:inline-block;padding:12px 20px;font:600 15px/20px ${FONT};color:${C.btnInk};text-decoration:none">${esc(l.button.label)}</a></td></tr></table>` : '')
     + (l.note ? `<p style="margin:20px 0 0 0;font:400 13px/19px ${FONT};color:${C.muted}">${esc(l.note)}</p>` : '')
-    + (l.app?.length ? `<p style="margin:12px 0 0 0;font:400 13px/19px ${FONT};color:${C.muted}">Get the Noble app: `
+    + (l.app?.length ? `<p style="margin:12px 0 0 0;font:400 13px/19px ${FONT};color:${C.muted}">Get the noblelink app: `
       + l.app.map((a) => `<a href="${esc(a.url)}" style="color:${C.ink2};font-weight:600">${esc(a.label)}</a>`).join(' · ') + `</p>` : '')
     + `</td></tr>`
     + `<tr><td style="padding:16px 4px 0 4px;font:400 12px/18px ${FONT};color:${C.muted};text-align:center">${footer}</td></tr>`
     + `</table></td></tr></table></body></html>`
 
   const text = [
-    l.brand.kind === 'salon' ? l.brand.name : 'Noble', '',
+    l.brand.kind === 'salon' ? l.brand.name : 'noblelink', '',
     l.title, l.intro ?? '', l.was ? `Was: ${l.was}` : '',
     ...(l.rows ?? []).map(([k, v]) => `${k}: ${v}`),
     l.button ? `\n${l.button.label}: ${l.button.url}` : '',
     l.note ? `\n${l.note}` : '',
-    l.app?.length ? `Get the Noble app: ${l.app.map((a) => `${a.label} ${a.url}`).join(' · ')}` : '',
-    '', l.brand.kind === 'salon' ? 'Powered by Noble · noblelink.app' : 'Noble · noblelink.app',
+    l.app?.length ? `Get the noblelink app: ${l.app.map((a) => `${a.label} ${a.url}`).join(' · ')}` : '',
+    '', l.brand.kind === 'salon' ? 'Powered by noblelink.app' : 'noblelink.app',
   ].filter((s, i, a) => s !== '' || a[i - 1] !== '').join('\n').trim()
   return { html, text }
 }
@@ -193,7 +193,7 @@ export function ownerCancelled(v: OwnerVisit): Email {
 }
 
 export function trialEnding(p: { ownerName: string; salonName: string; daysLeft: number }): Email {
-  return { subject: `${p.daysLeft} days left in your Noble trial`, ...render({
+  return { subject: `${p.daysLeft} days left in your noblelink trial`, ...render({
     preheader: 'Keep your booking page running.', brand: { kind: 'noble' },
     title: `${p.daysLeft} days left in your trial`,
     intro: `Hi ${p.ownerName}, the trial for ${p.salonName} ends soon. Choose a plan to keep your booking page and reminders running.`,
@@ -203,7 +203,7 @@ export function trialEnding(p: { ownerName: string; salonName: string; daysLeft:
 
 export function paymentSuccess(p: { ownerName: string; salonName: string; planName: string; amount: number }): Email {
   return { subject: `Payment confirmed: ${p.planName} plan`, ...render({
-    preheader: 'Thanks for subscribing to Noble.', brand: { kind: 'noble' },
+    preheader: 'Thanks for subscribing to noblelink.', brand: { kind: 'noble' },
     title: 'Payment confirmed', intro: `Hi ${p.ownerName}, thank you for subscribing.`,
     rows: [['Salon', p.salonName], ['Plan', p.planName], ['Amount', `$${p.amount}/mo`]],
     button: { label: 'Open dashboard', url: DASH },

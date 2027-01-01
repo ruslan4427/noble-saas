@@ -17,8 +17,8 @@ export function platformOf(ua: string, maxTouchPoints = 0): Platform {
 
 type Lang = 'en' | 'es'
 const T = {
-  en: { title: 'Book faster next time', sub: 'Get the Noble app: your barbershop, your barber and your visits in one place.', cta: 'Get the app', copied: 'Salon link copied. In the app, tap “Paste link”.' },
-  es: { title: 'Reserva más rápido la próxima vez', sub: 'Descarga la app Noble: tu barbería, tu barbero y tus citas en un solo lugar.', cta: 'Descargar la app', copied: 'Enlace del salón copiado. En la app, toca “Pegar enlace”.' },
+  en: { title: 'Book faster next time', sub: 'Get the noblelink app: your barbershop, your barber and your visits in one place.', cta: 'Get the app', copied: 'Salon link copied. In the app, tap “Paste link”.' },
+  es: { title: 'Reserva más rápido la próxima vez', sub: 'Descarga la app noblelink: tu barbería, tu barbero y tus citas en un solo lugar.', cta: 'Descargar la app', copied: 'Enlace del salón copiado. En la app, toca “Pegar enlace”.' },
 } as const
 
 export default function GetTheAppButton({ slug, link, ios, android }: { slug: string; link: string; ios: string | null; android: string | null }) {

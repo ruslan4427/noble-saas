@@ -18,7 +18,7 @@ export default function Scan() {
     return (
       <View style={{ flex: 1, padding: space(4), gap: space(4), justifyContent: 'center', backgroundColor: color.bg }}>
         <Text style={[font.h2, { color: color.ink }]}>Camera access</Text>
-        <Text style={[font.body, { color: color.inkSecondary }]}>Noble uses the camera only to read your barbershop’s QR code. Nothing is recorded.</Text>
+        <Text style={[font.body, { color: color.inkSecondary }]}>noblelink uses the camera only to read your barbershop’s QR code. Nothing is recorded.</Text>
         {perm.canAskAgain
           ? <Button title="Allow camera" onPress={() => void ask()} />
           : <Button title="Open Settings" onPress={() => void Linking.openSettings()} />}

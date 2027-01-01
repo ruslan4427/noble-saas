@@ -22,7 +22,7 @@ export default function SignUp() {
     setBusy(true); setErr('')
     try {
       const r = await startSignUp(name.trim(), email.trim().toLowerCase(), password)
-      if (r === 'already_registered') setErr('This email already has a Noble account. Please sign in.')
+      if (r === 'already_registered') setErr('This email already has a noblelink account. Please sign in.')
       else router.push('/code')
     } catch (e) { setErr((e as Error).message) } finally { setBusy(false) }
   }

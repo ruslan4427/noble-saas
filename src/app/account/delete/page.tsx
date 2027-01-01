@@ -3,8 +3,8 @@ import type { Metadata } from 'next'
 import Logo from '@/components/Logo'
 
 export const metadata: Metadata = {
-  title: 'Delete your Noble account — Noble',
-  description: 'How to delete your Noble app account or your salon account, and what we delete.',
+  title: 'Delete your noblelink account — noblelink',
+  description: 'How to delete your noblelink app account or your salon account, and what we delete.',
 }
 
 const EMAIL = 'support@noblelink.app'
@@ -15,17 +15,17 @@ export default function DeleteAccount() {
   return (
     <main className="min-h-screen bg-bg text-ink">
       <nav className="flex h-16 items-center justify-between border-b border-border bg-surface px-6">
-        <Link href="/" className="inline-flex items-center" aria-label="Noble — home"><Logo height={26} title="" tone="light" /></Link>
+        <Link href="/" className="inline-flex items-center" aria-label="noblelink — home"><Logo height={26} title="" tone="light" /></Link>
         <Link href="/legal/privacy" className="text-sm text-ink-secondary hover:text-ink transition">Privacy</Link>
       </nav>
       <div className="max-w-2xl mx-auto px-6 py-12 space-y-6 text-sm leading-relaxed text-ink-secondary">
-        <h1 className="text-[32px] leading-[38px] font-semibold tracking-[-0.03em] text-ink">Delete your Noble app account</h1>
-        <p>The first part is for clients who use the Noble app to book at salons. Salon owners: see <a className={A} href="#salon-owners">Salon owners</a> below.</p>
+        <h1 className="text-[32px] leading-[38px] font-semibold tracking-[-0.03em] text-ink">Delete your noblelink app account</h1>
+        <p>The first part is for clients who use the noblelink app to book at salons. Salon owners: see <a className={A} href="#salon-owners">Salon owners</a> below.</p>
 
         <section className="space-y-2">
           <h2 className="text-[17px] leading-6 font-semibold text-ink">In the app (fastest)</h2>
           <ol className="list-decimal pl-5 space-y-1.5">
-            <li>Open the Noble app and sign in.</li>
+            <li>Open the noblelink app and sign in.</li>
             <li>Tap <strong className="text-ink">Settings</strong>.</li>
             <li>Tap <strong className="text-ink">Delete account</strong> and confirm.</li>
           </ol>
@@ -34,7 +34,7 @@ export default function DeleteAccount() {
 
         <section className="space-y-2">
           <h2 className="text-[17px] leading-6 font-semibold text-ink">Without the app</h2>
-          <p>Write to <a className={A} href={`mailto:${EMAIL}?subject=Delete%20my%20Noble%20app%20account`}>{EMAIL}</a> from any address with the subject &quot;Delete my Noble app account&quot; and the phone number you sign in with. We check that the number is yours before deleting anything, then delete the account within 7 days and reply when it is done.</p>
+          <p>Write to <a className={A} href={`mailto:${EMAIL}?subject=Delete%20my%20noblelink%20app%20account`}>{EMAIL}</a> from any address with the subject &quot;Delete my noblelink app account&quot; and the phone number you sign in with. We check that the number is yours before deleting anything, then delete the account within 7 days and reply when it is done.</p>
         </section>
 
         <section className="space-y-2">

@@ -17,7 +17,7 @@ function message(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.code === 'NOT_FOUND' || e.code === 'INVALID_DATA') return NOT_FOUND
     if (e.code === 'TOO_MANY') return 'Too many tries. Please wait a few minutes.'
-    if (e.code === 'UNAVAILABLE') return 'The Noble app is not available yet. You can still book on your barbershop’s page.'
+    if (e.code === 'UNAVAILABLE') return 'The noblelink app is not available yet. You can still book on your barbershop’s page.'
   }
   return (e as Error).message || 'Something went wrong. Please try again.'
 }
@@ -77,7 +77,7 @@ export default function LinkSalon() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space(4), gap: space(4) }}>
         <View style={{ gap: space(2) }}>
           <Text style={[font.title, { color: color.ink }]}>{salons.length ? 'Add a barbershop' : 'Find your barbershop'}</Text>
-          <Text style={[font.body, { color: color.inkSecondary }]}>Noble opens the barbershop you book with. Use its QR code, its link or its salon code.</Text>
+          <Text style={[font.body, { color: color.inkSecondary }]}>noblelink opens the barbershop you book with. Use its QR code, its link or its salon code.</Text>
         </View>
         {!!err && <Notice tone="danger" text={err} />}
 

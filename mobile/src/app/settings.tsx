@@ -27,7 +27,7 @@ export default function Settings() {
   }
   async function signOut() { await forgetPush(); await supabase.auth.signOut() }
   function del() {
-    Alert.alert('Delete your Noble account?', 'We delete your account, favorites, saved looks and devices. Salons keep the records of your visits. This can’t be undone.', [
+    Alert.alert('Delete your noblelink account?', 'We delete your account, favorites, saved looks and devices. Salons keep the records of your visits. This can’t be undone.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete account', style: 'destructive', onPress: async () => {
         setBusy(true)
