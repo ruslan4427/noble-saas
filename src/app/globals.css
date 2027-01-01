@@ -375,14 +375,6 @@ body {
 .nb-rise-mask { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
 .nb-rise { display: inline-block; animation: nb-rise 0.6s cubic-bezier(0.2, 0.75, 0.3, 1) both; }
 @keyframes nb-rise { from { transform: translateY(70%); opacity: 0.01; } to { transform: none; opacity: 1; } }
-/* The accent line is underlined by a bar drawn left to right once the words are up. */
-.nb-underline { position: relative; }
-.nb-underline::after {
-  content: ""; position: absolute; left: 0; right: 0; bottom: -0.04em; height: 0.06em; border-radius: 999px;
-  background: currentColor; opacity: 0.35; transform-origin: left center;
-  animation: nb-draw 0.6s cubic-bezier(0.45, 0, 0.55, 1) 0.75s both;
-}
-@keyframes nb-draw { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 /* Sub line and buttons follow. */
 .nb-follow { animation: nb-follow 0.5s cubic-bezier(0.2, 0.75, 0.3, 1) both; }
 @keyframes nb-follow { from { transform: translateY(10px); opacity: 0.01; } to { transform: none; opacity: 1; } }
@@ -401,7 +393,7 @@ body {
 .nb-drop { animation: nb-drop 0.22s cubic-bezier(0.2, 0.75, 0.3, 1) both; }
 @keyframes nb-drop { from { transform: translateY(-6px); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .nb-rise, .nb-follow, .nb-drop, .nb-underline::after, .nb-shimmer::after { animation: none !important; }
+  .nb-rise, .nb-follow, .nb-drop, .nb-shimmer::after { animation: none !important; }
   .nb-shimmer::after { display: none; }
   .reveal-wait .nb-pop { transform: none; opacity: 1; }
 }

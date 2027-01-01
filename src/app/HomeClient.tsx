@@ -174,7 +174,7 @@ export default function HomeClient() {
             <div className="text-center md:text-left">
               <h1 className="mb-4 text-[40px] font-semibold leading-[44px] tracking-[-0.035em] md:text-[56px] md:leading-[60px]">
                 <RiseWords key={`a-${lang}`} text={t.hero.h1a} /><br />
-                <span className="nb-underline text-accent-ink"><RiseWords key={`b-${lang}`} text={t.hero.h1b} start={t.hero.h1a.split(' ').length * 70} /></span>
+                <span className="text-accent-ink"><RiseWords key={`b-${lang}`} text={t.hero.h1b} start={t.hero.h1a.split(' ').length * 70} /></span>
               </h1>
               <p className="nb-follow mx-auto mb-8 max-w-[480px] text-[17px] leading-[26px] text-ink-secondary md:mx-0" style={{ animationDelay: '550ms' }}>{t.hero.sub}</p>
               <div className="nb-follow flex flex-col items-center gap-3 sm:flex-row sm:justify-center md:justify-start" style={{ animationDelay: '680ms' }}>
