@@ -8,7 +8,8 @@ import { cutCardText } from '@shared/ai-looks/cut-card'
 import { bareTop, fromPublic, fullyBald, type PublicAnalysis } from '@shared/ai-looks/hair-analysis'
 import { FADE_EXPLAINERS, STYLE_EXAMPLES, addStyleText, styleById, type StyleExample } from '@shared/ai-looks/styles'
 import { AI_LOOK_TEXT } from '@shared/ai-looks/texts'
-import type { CutCard, HairAnswers, PathKind } from '@shared/ai-looks/types'
+import type { Catalog, CutCard, HairAnswers, PathKind } from '@shared/ai-looks/types'
+import { WOMEN_STYLES, womenCardsFor, womenStyleById } from '@shared/ai-looks/women'
 import { salonAccent } from '@/components/salon-home'
 import { call, ApiError } from '@core/http'
 import { aiPost, downloadAsJpeg, pickPhotos, saveToPhotos, useAiLook, webAsset } from '@/lib/ai-look'
@@ -18,8 +19,11 @@ import { color, radius } from '@/lib/theme'
 // about your hair → how to choose (reference / words / ideas) → preview → share with the salon for the booking.
 // Same endpoints, same limits, same words (shared/ai-looks/texts.ts). The app is English, as the rest of it.
 const t = AI_LOOK_TEXT.en
-type Step = 'consent' | 'photo' | 'hair' | 'how' | 'ref' | 'words' | 'confirm' | 'cards' | 'generating' | 'result'
-interface Result { draftId: string; image: string; mock: boolean; achievable: boolean; weeks: number; text: string; styleImage?: string; styleName?: string; keptAsIs?: boolean }
+type Step = 'catalog' | 'consent' | 'photo' | 'hair' | 'how' | 'ref' | 'words' | 'confirm' | 'cards' | 'generating' | 'result'
+interface Result { draftId: string; image: string; mock: boolean; achievable: boolean; weeks: number; text: string; styleImage?: string; styleName?: string; keptAsIs?: boolean
+  women?: boolean; styling?: string }
+/** addendum-women §1: the Men's / Women's switch is shown on these steps (before a try), always, in every salon. */
+const SWITCH_STEPS: Step[] = ['consent', 'photo', 'hair', 'how', 'ref', 'words', 'confirm', 'cards']
 
 const errText = (code: string) => t.err[code] ?? t.err.default
 const codeOf = (e: unknown) => (e instanceof ApiError ? e.code : 'default')
@@ -33,7 +37,10 @@ export default function AiLookScreen() {
   const tries = status?.tries ?? 3
   const unlimited = !!status?.unlimited
 
-  const [step, setStep] = useState<Step>(initial ? 'result' : 'consent')
+  const [step, setStep] = useState<Step>(initial ? 'result' : status?.catalog === 'ask' ? 'catalog' : 'consent')
+  // A choice of catalogue, not a question about the person; nothing about it is stored (as on the web).
+  const [catalog, setCatalog] = useState<Catalog>(status?.catalog === 'women' ? 'women' : 'men')
+  const women = catalog === 'women'
   const [consent, setConsent] = useState({ adult: false, own: false, processing: false })
   const [sessionId, setSessionId] = useState<string | null>(initial?.sessionId ?? null)
   const [triesLeft, setTriesLeft] = useState(tries)
@@ -69,7 +76,21 @@ export default function AiLookScreen() {
     return () => { alive = false }
   }, [step, works, slug])
 
-  const hairDone = !!(answers.texture && answers.density && answers.current_top_in && answers.styling_min)
+  const hairDone = women
+    ? !!(answers.texture && answers.density && answers.length_level !== undefined && answers.cut_tolerance && answers.styling_min)
+    : !!(answers.texture && answers.density && answers.current_top_in && answers.styling_min)
+  /** What the server gets (same as the web): women's catalogue has no beard and a landmark length instead of inches on top. */
+  const sentAnswers = (): HairAnswers => (women
+    ? { ...(answers as HairAnswers), catalog: 'women', current_top_in: 4, beard: undefined }
+    : { ...(answers as HairAnswers), catalog: undefined, length_level: undefined, cut_tolerance: undefined, bangs_now: undefined })
+  function switchCatalog(next: Catalog) {
+    if (next === catalog) return
+    setCatalog(next)
+    // Texture, thickness and styling time carry over; the length and beard/bangs scales differ, so they are asked again.
+    setAnswers((a) => ({ texture: a.texture, density: a.density, styling_min: a.styling_min, constraints: a.constraints, beard: next === 'men' ? 'keep' : undefined }))
+    setCardId(null); setCard(null); setStyleId(null); setWords(''); setError(null)
+    if (step === 'confirm' || step === 'words' || step === 'cards' || step === 'ref') setStep('hair')
+  }
   const go = (s: Step) => { setError(null); setStep(s) }
 
   async function startSession() {
@@ -101,7 +122,7 @@ export default function AiLookScreen() {
       setAnswers((cur) => ({
         ...cur,
         texture: cur.texture ?? (a.texture !== 'none' ? a.texture : undefined),
-        current_top_in: cur.current_top_in ?? (a.zones.top === 'none' ? 0.3 : undefined),
+        current_top_in: cur.current_top_in ?? (!women && a.zones.top === 'none' ? 0.3 : undefined),
         density: cur.density ?? (a.zones.top !== 'normal' && a.zones.top !== 'not_visible' || a.zones.crown === 'thin' ? 'thin' : undefined),
         constraints: (a.hairline === 'receding' || a.hairline === 'bald') && !(cur.constraints ?? []).includes('thinning') ? [...(cur.constraints ?? []), 'thinning'] : cur.constraints,
       }))
@@ -124,7 +145,7 @@ export default function AiLookScreen() {
     if (!sessionId) return
     setBusy(true); setError(null)
     try {
-      const j = await call<{ ask?: string; card: CutCard }>('/api/ai-looks/interpret', { method: 'POST', body: JSON.stringify({ session_id: sessionId, text: words, answers: hairDone ? answers : undefined }) })
+      const j = await call<{ ask?: string; card: CutCard }>('/api/ai-looks/interpret', { method: 'POST', body: JSON.stringify({ session_id: sessionId, text: words, answers: hairDone ? sentAnswers() : undefined }) })
       if (j.ask) { setError(j.ask); return }
       setCard(j.card); setStep('confirm')
     } catch (e) { setError(errText(codeOf(e))) } finally { setBusy(false) }
@@ -133,20 +154,20 @@ export default function AiLookScreen() {
   async function generate() {
     if (!sessionId || !photo || !hairDone) return
     setBusy(true); setError(null); setStep('generating')
-    const base = { session_id: sessionId, answers }
+    const base = { session_id: sessionId, answers: sentAnswers() }
     const fields = path === 'examples' ? { ...base, path, card_id: cardId, note: note || undefined }
       : path === 'words' ? { ...base, path, card } : { ...base, path, note: note || undefined }
     const files = [{ field: 'photo', uri: photo, filename: 'photo.jpg' }, ...(path === 'reference' ? refs.map((r, i) => ({ field: 'reference', uri: r, filename: `ref-${i}.jpg` })) : [])]
     try {
-      const j = await aiPost<{ draft_id: string; image: string; mock: boolean; achievable: boolean; weeks_to_grow: number; cut_card_text: string; verdict?: string; tries_left?: number; analysis?: PublicAnalysis }>('/api/ai-looks/generate', fields, files)
+      const j = await aiPost<{ draft_id: string; image: string; mock: boolean; achievable: boolean; weeks_to_grow: number; cut_card_text: string; verdict?: string; tries_left?: number; analysis?: PublicAnalysis; cut_card?: CutCard }>('/api/ai-looks/generate', fields, files)
       if (typeof j.tries_left === 'number') setTriesLeft(j.tries_left)
       if (j.analysis) setHair(j.analysis)
       const shown = path === 'examples' ? cardById(cardId ?? '') : null
-      const chosen = path === 'words' ? styleById(styleId) : null
-      const style = shown ? { styleImage: webAsset(`/ai-looks/cards/${shown.image}.webp`), styleName: shown.name }
+      const chosen = path === 'words' ? (women ? womenStyleById(styleId) : styleById(styleId)) : null
+      const style = shown ? { styleImage: webAsset(`/ai-looks/${shown.catalog === 'women' ? 'women' : 'cards'}/${shown.image}.webp`), styleName: shown.name }
         : chosen ? { styleImage: webAsset(`${chosen.image}.webp`), styleName: chosen.label.en }
         : path === 'reference' && refs[0] ? { styleImage: refs[0], styleName: t.yourRef } : {}
-      const next = [...results, { draftId: j.draft_id, image: j.image, mock: j.mock, achievable: j.achievable, weeks: j.weeks_to_grow, text: j.cut_card_text, keptAsIs: j.verdict === 'partial', ...style }]
+      const next = [...results, { draftId: j.draft_id, image: j.image, mock: j.mock, achievable: j.achievable, weeks: j.weeks_to_grow, text: j.cut_card_text, keptAsIs: j.verdict === 'partial', women, styling: j.cut_card?.styling, ...style }]
       setResults(next); setPicked(next.length - 1); setStep('result')
     } catch (e) {
       const code = codeOf(e)
@@ -177,12 +198,27 @@ export default function AiLookScreen() {
   const seg = <K extends keyof HairAnswers>(key: K, values: readonly HairAnswers[K][], labels: Record<string, string>) => (
     <Chips>{values.map((v) => <OptionChip key={String(v)} label={labels[String(v)]} on={answers[key] === v} accent={accent} onPress={() => setAnswers({ ...answers, [key]: v })} />)}</Chips>
   )
-  const titles: Record<Step, string> = { consent: t.title, photo: t.photoTitle, hair: t.hairTitle, how: t.howTitle, ref: t.refTitle, words: t.wordsTitle, confirm: t.check, cards: t.cardsTitle, generating: t.title, result: t.resultTitle }
+  const titles: Record<Step, string> = { catalog: t.title, consent: t.title, photo: t.photoTitle, hair: t.hairTitle, how: t.howTitle, ref: t.refTitle, words: t.wordsTitle, confirm: t.check, cards: t.cardsTitle, generating: t.title, result: t.resultTitle }
   const backTo: Partial<Record<Step, Step>> = { hair: 'photo', how: 'hair', ref: 'how', words: 'how', confirm: 'words', cards: 'how' }
 
   let body: ReactNode = null
   let footer: ReactNode = null
-  if (step === 'consent') {
+  if (step === 'catalog') {
+    body = <>
+      <Text style={[s.p, { fontSize: 15, fontWeight: '600' }]}>{t.catalogTitle}</Text>
+      <Text style={[s.muted, { marginTop: 4 }]}>{t.catalogSub}</Text>
+      <View style={{ flexDirection: 'row', gap: 12, marginTop: 16 }}>
+        {([['men', t.catalogMen, '/ai-looks/cards/textured-crop-mid-fade'], ['women', t.catalogWomen, '/ai-looks/women/w-lob']] as const).map(([c, label, img]) => (
+          <Pressable key={c} accessibilityRole="button" accessibilityLabel={label} onPress={() => { setCatalog(c); setAnswers(c === 'men' ? { beard: 'keep' } : {}); go('consent') }}
+            style={({ pressed }) => [s.card, { flex: 1, padding: 8 }, pressed && { borderColor: accent.accent, backgroundColor: color.surfaceHover }]}>
+            {/* Illustrations are fictional people (spec 003 P10), never real clients. */}
+            <Image source={{ uri: webAsset(`${img}.webp`) }} style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.control, backgroundColor: color.surfaceHover }} accessibilityIgnoresInvertColors />
+            <Text style={{ marginTop: 8, paddingHorizontal: 4, paddingBottom: 4, fontSize: 15, fontWeight: '600', color: color.ink }}>{label}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </>
+  } else if (step === 'consent') {
     body = <>
       <Text style={[s.p, { fontWeight: '600' }]}>{unlimited ? t.unlimited : t.triesNotice(tries)}</Text>
       <Text style={[s.p, { color: color.inkSecondary, marginTop: 8 }]}>{t.consentLead}</Text>
@@ -212,7 +248,10 @@ export default function AiLookScreen() {
       {!!hairNote && <Note text={hairNote} />}
       <Field label={t.q1}>{seg('texture', ['straight', 'wavy', 'curly', 'coily'] as const, t.tex)}</Field>
       <Field label={t.q2}>{seg('density', ['thin', 'medium', 'thick'] as const, t.den)}</Field>
-      <Field label={t.q3}>{seg('current_top_in', [0.3, 1, 2.5, 4] as const, t.len)}</Field>
+      {women ? <>
+        <Field label={t.wq3}>{seg('length_level', [0, 1, 2, 3, 4, 5, 6, 7] as const, Object.fromEntries(t.wlen.map((l, i) => [String(i), l])))}</Field>
+        <Field label={t.wq4}>{seg('cut_tolerance', ['ends', 'some', 'big'] as const, t.tol)}</Field>
+      </> : <Field label={t.q3}>{seg('current_top_in', [0.3, 1, 2.5, 4] as const, t.len)}</Field>}
       <Field label={t.q4}>{seg('styling_min', [1, 5, 10] as const, t.sty)}</Field>
       <Field label={t.q5}>
         <Chips>{(['dress_code', 'sport', 'thinning'] as const).map((c) => {
@@ -220,12 +259,16 @@ export default function AiLookScreen() {
           return <OptionChip key={c} label={t.con[c]} on={on} accent={accent} onPress={() => setAnswers({ ...answers, constraints: on ? (answers.constraints ?? []).filter((x) => x !== c) : [...(answers.constraints ?? []), c] })} />
         })}</Chips>
       </Field>
-      <Field label={t.q6}>{seg('beard', ['none', 'keep', 'trim', 'lineup'] as const, t.brd)}</Field>
+      {women
+        ? <Field label={t.wq6}>{seg('bangs_now', ['none', 'have', 'growing'] as const, t.bangsNow)}</Field>
+        : <Field label={t.q6}>{seg('beard', ['none', 'keep', 'trim', 'lineup'] as const, t.brd)}</Field>}
     </View>
     footer = <PrimaryButton title={t.next} accent={primary} disabled={!hairDone} onPress={() => go('how')} />
   } else if (step === 'how') {
     body = <View style={{ gap: 12 }}>
-      {([['reference', t.pathA, t.pathASub, 'ref'], ['words', t.pathB, t.pathBSub, 'words'], ['examples', t.pathC, t.pathCSub, 'cards']] as const).map(([p, title, sub, next]) => (
+      {(women
+        ? [['reference', t.wPathA, t.wPathASub, 'ref'], ['words', t.wPathB, t.wPathBSub, 'words'], ['examples', t.wPathC, t.wPathCSub, 'cards']] as const
+        : [['reference', t.pathA, t.pathASub, 'ref'], ['words', t.pathB, t.pathBSub, 'words'], ['examples', t.pathC, t.pathCSub, 'cards']] as const).map(([p, title, sub, next]) => (
         <Pressable key={p} accessibilityRole="button" onPress={() => { setPath(p); go(next) }}
           style={({ pressed }) => [s.card, { padding: 16 }, pressed && { borderColor: accent.accent, backgroundColor: color.surfaceHover }]}>
           <Text style={{ fontSize: 15, fontWeight: '600', color: color.ink }}>{title}</Text>
@@ -235,7 +278,7 @@ export default function AiLookScreen() {
     </View>
   } else if (step === 'ref') {
     body = <>
-      <Text style={s.muted}>{t.refHint}</Text>
+      <Text style={s.muted}>{women ? t.wRefHint : t.refHint}</Text>
       <View style={{ marginTop: 16, flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {refs.map((r, i) => (
           <View key={r} style={{ width: 96, height: 96 }}>
@@ -253,7 +296,7 @@ export default function AiLookScreen() {
           </Pressable>
         )}
       </View>
-      <View style={{ marginTop: 16 }}><CheckRow label={t.refConsent} value={refConsent} onChange={setRefConsent} /></View>
+      <View style={{ marginTop: 16 }}><CheckRow label={women ? t.wRefConsent : t.refConsent} value={refConsent} onChange={setRefConsent} /></View>
       <NoteField value={note} onChange={setNote} />
       {errorBox}
     </>
@@ -262,17 +305,19 @@ export default function AiLookScreen() {
     body = <>
       <Text style={s.label}>{t.stylesLabel}</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16, marginTop: 8 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
-        {STYLE_EXAMPLES.map((x) => <StyleTile key={x.id} s={x} width={112} on={styleId === x.id} accent={accent.accent} onPick={() => { setStyleId(x.id); setWords((w) => addStyleText(w, x.text.en)) }} />)}
+        {(women ? WOMEN_STYLES : STYLE_EXAMPLES).map((x) => <StyleTile key={x.id} s={x} width={112} on={styleId === x.id} accent={accent.accent} onPick={() => { setStyleId(x.id); setWords((w) => addStyleText(w, x.text.en)) }} />)}
       </ScrollView>
-      <TextInput value={words} onChangeText={(v) => setWords(v.slice(0, 300))} placeholder={t.wordsPh} placeholderTextColor={color.inkMuted} multiline accessibilityLabel={t.wordsTitle}
+      <TextInput value={words} onChangeText={(v) => setWords(v.slice(0, 300))} placeholder={women ? t.wWordsPh : t.wordsPh} placeholderTextColor={color.inkMuted} multiline accessibilityLabel={t.wordsTitle}
         style={[s.input, { marginTop: 16, minHeight: 88, paddingTop: 12, textAlignVertical: 'top' }]} />
       <Text style={[s.label, { marginTop: 16 }]}>{t.tweaksLabel}</Text>
-      <Chips>{t.chips.map((c) => <OptionChip key={c} label={c} on={false} accent={accent} onPress={() => setWords((w) => addStyleText(w, c.toLowerCase()))} />)}</Chips>
-      <Text style={[s.label, { marginTop: 20 }]}>{t.fadeLabel}</Text>
-      <Text style={{ fontSize: 12, color: color.inkMuted }}>{t.fadeSub}</Text>
-      <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-        {FADE_EXPLAINERS.map((x) => <StyleTile key={x.id} s={x} width={96} on={words.toLowerCase().includes(x.text.en)} accent={accent.accent} onPick={() => setWords((w) => addStyleText(w, x.text.en))} />)}
-      </View>
+      <Chips>{(women ? t.wChips : t.chips).map((c) => <OptionChip key={c} label={c} on={false} accent={accent} onPress={() => setWords((w) => addStyleText(w, c.toLowerCase()))} />)}</Chips>
+      {women ? <Text style={[s.small, { marginTop: 20 }]}>{t.wColourKept}</Text> : <>
+        <Text style={[s.label, { marginTop: 20 }]}>{t.fadeLabel}</Text>
+        <Text style={{ fontSize: 12, color: color.inkMuted }}>{t.fadeSub}</Text>
+        <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
+          {FADE_EXPLAINERS.map((x) => <StyleTile key={x.id} s={x} width={96} on={words.toLowerCase().includes(x.text.en)} accent={accent.accent} onPick={() => setWords((w) => addStyleText(w, x.text.en))} />)}
+        </View>
+      </>}
       {errorBox}
     </>
     footer = <PrimaryButton title={t.check} accent={primary} busy={busy} disabled={!words.trim()} onPress={() => void interpret()} />
@@ -280,7 +325,7 @@ export default function AiLookScreen() {
     body = <>
       <Text style={s.muted}>{t.readBack}</Text>
       <View style={[s.card, { backgroundColor: color.surfaceMuted, padding: 16, marginTop: 12 }]}>
-        <Text style={s.p}>{cutCardText({ card, answers: answers as HairAnswers, path: 'words', achievable: true, weeks_to_grow: 0 }).split('\n').slice(0, 3).join('\n')}</Text>
+        <Text style={s.p}>{cutCardText({ card, answers: sentAnswers(), path: 'words', achievable: true, weeks_to_grow: 0 }).split('\n').slice(0, 3).join('\n')}</Text>
       </View>
       <Pressable accessibilityRole="button" onPress={() => go('words')} style={{ minHeight: 44, justifyContent: 'center', alignSelf: 'flex-start', marginTop: 4 }}>
         <Text style={{ fontSize: 14, fontWeight: '500', color: color.inkMuted }}>{t.edit}</Text>
@@ -289,9 +334,11 @@ export default function AiLookScreen() {
     </>
     footer = <GenerateBar accent={primary} label={t.looksRight} disabled={busy || triesLeft <= 0} onPress={() => void generate()} />
   } else if (step === 'cards' && hairDone) {
-    const list = cardsFor(answers as HairAnswers, 10, status?.cards ?? null, full)
+    const list: (ReturnType<typeof cardsFor>[number] & { big_change?: boolean; needs_length?: boolean })[] = women
+      ? womenCardsFor(sentAnswers(), 10, full)
+      : cardsFor(answers as HairAnswers, 10, status?.cards ?? null, full)
     body = <>
-      {!!works?.length && (
+      {!women && !!works?.length && (
         <View style={{ marginBottom: 16 }}>
           <Text style={{ fontSize: 12, fontWeight: '500', color: color.inkMuted, marginBottom: 8 }}>{t.worksLabel(salonName)}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -16 }} contentContainerStyle={{ gap: 8, paddingHorizontal: 16 }}>
@@ -312,10 +359,11 @@ export default function AiLookScreen() {
             <Pressable key={c.id} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={c.name} onPress={() => setCardId(c.id)}
               style={[s.card, { width: '48.7%', padding: 8 }, on && { borderColor: accent.accent, borderWidth: 2, padding: 7 }]}>
               {/* Illustrations are fictional people (spec 003 P10), never real clients. */}
-              <Image source={{ uri: webAsset(`/ai-looks/cards/${c.image}.webp`) }} style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.control, backgroundColor: color.surfaceHover }} accessibilityIgnoresInvertColors />
+              <Image source={{ uri: webAsset(`/ai-looks/${women ? 'women' : 'cards'}/${c.image}.webp`) }} style={{ width: '100%', aspectRatio: 3 / 4, borderRadius: radius.control, backgroundColor: color.surfaceHover }} accessibilityIgnoresInvertColors />
               <Text style={{ marginTop: 8, paddingHorizontal: 4, fontSize: 14, fontWeight: '600', color: color.ink }}>{c.name}</Text>
               <Text style={{ marginTop: 4, paddingHorizontal: 4, fontSize: 12, color: color.inkMuted }}>{c.styling_min} {t.styling} · {t.visit(c.upkeep_weeks[0], c.upkeep_weeks[1])}</Text>
               {c.fits && <Text style={{ marginTop: 4, paddingHorizontal: 4, paddingBottom: 4, fontSize: 12, fontWeight: '600', color: accent.ink }}>{t.fits}</Text>}
+              {(c.needs_length || c.big_change) && <Text style={{ marginTop: 4, paddingHorizontal: 4, paddingBottom: 4, fontSize: 12, fontWeight: '500', color: color.inkMuted }}>{c.needs_length ? t.wNeedsLength : t.wBigChange}</Text>}
             </Pressable>
           )
         })}
@@ -367,10 +415,13 @@ export default function AiLookScreen() {
           <View style={{ flex: 1 }}><Text style={{ fontSize: 12, color: color.inkMuted }}>{t.styleShown}</Text><Text style={{ fontSize: 14, fontWeight: '600', color: color.ink }} numberOfLines={1}>{current.styleName}</Text></View>
         </View>
       )}
-      <Text style={[s.small, { marginTop: 12 }]}>{t.disclaimer}</Text>
-      {!current.achievable && <Note text={t.notYet(current.weeks)} tone="warning" />}
+      <Text style={[s.small, { marginTop: 12 }]}>{current.women ? t.wDisclaimer : t.disclaimer}</Text>
+      {current.women && (current.styling === 'blowout' || current.styling === 'sleek') && (
+        <Text style={s.small}>{answers.texture === 'curly' || answers.texture === 'coily' ? t.wCurlsStyled : t.wStyled}</Text>
+      )}
+      {!current.achievable && <Note text={current.women ? t.wNotYet(current.weeks) : t.notYet(current.weeks)} tone="warning" />}
       {current.keptAsIs && <Note text={t.keptAsIs} />}
-      <Disclosure title={t.cutCard} boxed><Text style={[s.p, { color: color.inkSecondary }]}>{current.text}</Text></Disclosure>
+      <Disclosure title={current.women ? t.wCutCard : t.cutCard} boxed><Text style={[s.p, { color: color.inkSecondary }]}>{current.text}</Text></Disclosure>
       <View style={{ marginTop: 16 }}>
         <BackButton title={t.save} onPress={() => void saveToPhotos(current.image).then((r) => Alert.alert(r === 'ok' ? 'Saved to Photos.' : r === 'denied' ? 'Photos are off for noblelink' : 'Could not save the photo.', r === 'denied' ? 'Turn access on in your phone’s Settings.' : undefined))} />
       </View>
@@ -399,6 +450,7 @@ export default function AiLookScreen() {
       }} />
       <KeyboardAvoidingView style={{ flex: 1, backgroundColor: color.surface }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView ref={scroll as never} contentContainerStyle={{ paddingHorizontal: 16, paddingTop: 20, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
+          {SWITCH_STEPS.includes(step) && <CatalogSwitch value={catalog} onChange={switchCatalog} />}
           {body}
           {!!back && step !== 'generating' && <View style={{ marginTop: 24 }}><BackButton onPress={() => go(back)} /></View>}
         </ScrollView>
@@ -409,6 +461,22 @@ export default function AiLookScreen() {
 }
 
 // ── Pieces on the web's tokens (AiLook.tsx classes) ─────────────────────────────────────────────────────────
+/** The web's Men's / Women's segmented switch: muted track, the chosen side a raised surface. Never uses a try. */
+function CatalogSwitch({ value, onChange }: { value: Catalog; onChange: (c: Catalog) => void }) {
+  return (
+    <View accessibilityRole="radiogroup" accessibilityLabel={t.catalogTitle} style={{ flexDirection: 'row', gap: 4, padding: 4, marginBottom: 20, borderRadius: radius.control, backgroundColor: color.surfaceMuted }}>
+      {(['men', 'women'] as const).map((c) => {
+        const on = value === c
+        return (
+          <Pressable key={c} accessibilityRole="radio" accessibilityState={{ checked: on }} onPress={() => onChange(c)}
+            style={{ flex: 1, minHeight: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? color.surface : 'transparent', borderWidth: on ? 1 : 0, borderColor: color.border }}>
+            <Text style={{ fontSize: 14, fontWeight: '600', color: on ? color.ink : color.inkMuted }}>{c === 'men' ? t.catalogMen : t.catalogWomen}</Text>
+          </Pressable>
+        )
+      })}
+    </View>
+  )
+}
 function Chips({ children }: { children: ReactNode }) { return <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>{children}</View> }
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return <View accessibilityRole="radiogroup" accessibilityLabel={label}><Text style={[s.label, { marginBottom: 8 }]}>{label}</Text>{children}</View>

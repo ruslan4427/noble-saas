@@ -54,6 +54,12 @@ describe('POST /api/ai-looks/owner · barber settings (addendum A3)', () => {
     expect(res.status).toBe(200)
     expect(db.updates[0]).toEqual({ ai_tries_per_client: 2, ai_card_ids: four })
   })
+  it('saves the salon type (catalogue opened first) and rejects unknown values', async () => {
+    const res = await POST(post({ org_id: ORG, catalog_default: 'ask' }))
+    expect(res.status).toBe(200)
+    expect(db.updates[0]).toEqual({ ai_catalog_default: 'ask' })
+    expect((await POST(post({ org_id: ORG, catalog_default: 'unisex' }))).status).toBe(400)
+  })
   it('null styles = show all', async () => {
     expect((await POST(post({ org_id: ORG, card_ids: null }))).status).toBe(200)
     expect(db.updates[0]).toEqual({ ai_card_ids: null })

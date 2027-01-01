@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react'
 import { ActionSheetIOS, Alert, Image, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native'
 import { AI_OWNER_TERMS_EN, WORKS_RIGHTS_TEXT_EN } from '@shared/ai-terms'
 import { ApiError } from '@core/http'
-import { api, type AiState, type Work } from '@/lib/api'
+import { api, type AiState, type CatalogDefault, type Work } from '@/lib/api'
 import { API_BASE } from '@/lib/config'
 import { same } from '@shared/draft'
 import { useSalon } from '@/lib/salon-context'
@@ -22,6 +22,7 @@ export default function AiSettings() {
   const [showTerms, setShowTerms] = useState(false)
   const [picked, setPicked] = useState<string[] | null>(null)
   const [tries, setTries] = useState<number | null>(null) // draft, like the styles: written by Save options
+  const [catalog, setCatalog] = useState<CatalogDefault | null>(null) // draft too
   const [works, setWorks] = useState<{ ready: boolean; works: Work[]; rights_version: string } | null>(null)
   const [caption, setCaption] = useState('')
   const [rights, setRights] = useState(false)
@@ -32,13 +33,14 @@ export default function AiSettings() {
   const load = useCallback(async () => {
     if (!orgId) return
     try {
-      const s = await api.aiState(orgId); setSt(s); setPicked(s.card_ids ?? null); setTries(null)
+      const s = await api.aiState(orgId); setSt(s); setPicked(s.card_ids ?? null); setTries(null); setCatalog(null)
       setWorks(await api.works(orgId).catch(() => null))
     } catch (e) { setSt(e instanceof ApiError && e.status === 404 ? 'off' : null); if (!(e instanceof ApiError && e.status === 404)) setErr((e as Error).message) }
   }, [orgId])
   useFocusEffect(useCallback(() => { void load() }, [load]))
-  const optsDirty = !!st && st !== 'off' && ((tries !== null && tries !== (st.tries_per_client ?? 3)) || !same(picked ?? null, st.card_ids ?? null))
-  useUnsavedGuard(optsDirty, () => { if (st && st !== 'off') { setPicked(st.card_ids ?? null); setTries(null) } })
+  const optsDirty = !!st && st !== 'off' && ((tries !== null && tries !== (st.tries_per_client ?? 3)) || !same(picked ?? null, st.card_ids ?? null)
+    || (catalog !== null && catalog !== (st.catalog_default ?? 'men')))
+  useUnsavedGuard(optsDirty, () => { if (st && st !== 'off') { setPicked(st.card_ids ?? null); setTries(null); setCatalog(null) } })
 
   if (!salon) return null
   if (st === 'off') return <View style={{ padding: space(4) }}><Notice text="The AI consultant is not available right now." /></View>
@@ -47,7 +49,7 @@ export default function AiSettings() {
 
   async function save(b: Parameters<typeof api.aiSave>[0], tag: string) {
     setBusy(tag); setErr('')
-    try { const s = await api.aiSave(b); setSt(s); setPicked(s.card_ids ?? null); setTries(null); setShowTerms(false); setAgree(false) }
+    try { const s = await api.aiSave(b); setSt(s); setPicked(s.card_ids ?? null); setTries(null); setCatalog(null); setShowTerms(false); setAgree(false) }
     catch (e) { setErr(e instanceof ApiError && e.code === 'SETTINGS_NEED_SQL' ? 'These options need a database update first. Until then clients get 3 tries and all styles.' : (e as Error).message) }
     finally { setBusy('') }
   }
@@ -121,6 +123,22 @@ export default function AiSettings() {
         </View>
         <Text style={[font.small, { color: color.inkMuted }]}>Each try makes one front preview. Up to 3.</Text>
 
+        {st.catalog_default !== undefined && <>
+          <Label>Salon type</Label>
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space(2) }}>
+            {([['men', 'Barbershop'], ['women', "Women's salon"], ['ask', 'Unisex']] as const).map(([v, label]) => {
+              const on = (catalog ?? st.catalog_default ?? 'men') === v
+              return (
+                <Pressable key={v} accessibilityRole="radio" accessibilityState={{ selected: on }} disabled={!!busy} onPress={() => setCatalog(v)}
+                  style={{ minHeight: 44, paddingHorizontal: space(4), borderRadius: radius.pill, borderWidth: 1, borderColor: on ? color.ink : color.borderControl, backgroundColor: on ? color.ink : color.surface, alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={[font.body, { fontWeight: '600', color: on ? color.onInk : color.ink }]}>{label}</Text>
+                </Pressable>
+              )
+            })}
+          </View>
+          <Text style={[font.small, { color: color.inkMuted }]}>Which styles clients see first: men’s, women’s, or they choose. They can always switch.</Text>
+        </>}
+
         {cards.length > 0 && <>
           <Label>Styles in “I don’t know what I want”</Label>
           <Text style={[font.small, font.num, { color: color.inkMuted }]}>{chosen.length} selected · at least 4</Text>
@@ -141,7 +159,7 @@ export default function AiSettings() {
         </>}
         {optsDirty && <Text style={[font.small, { color: color.inkMuted, textAlign: 'center' }]}>You have unsaved changes.</Text>}
         <Button title="Save options" busy={busy === 'opts'} disabled={!optsDirty || chosen.length < 4 || !!busy}
-          onPress={() => save({ org_id: salon.id, ...(tries !== null ? { tries_per_client: tries } : {}), card_ids: picked === null || chosen.length === cards.length ? null : chosen }, 'opts')} />
+          onPress={() => save({ org_id: salon.id, ...(tries !== null ? { tries_per_client: tries } : {}), ...(catalog !== null ? { catalog_default: catalog } : {}), card_ids: picked === null || chosen.length === cards.length ? null : chosen }, 'opts')} />
 
         {works && (
           <Card style={{ gap: space(3) }}>

@@ -29,6 +29,8 @@ const Body = z.object({
   // Barber settings (addendum A3): 1–3 tries; at least 4 known styles, or null for all.
   tries_per_client: z.number().int().min(1).max(AI_LIMITS.triesPerClient).optional(),
   card_ids: z.array(z.string().refine((id) => CARD_IDS.has(id))).min(4).max(40).nullable().optional(),
+  // addendum-women §1: barbershop → men, women's salon → women, unisex → ask.
+  catalog_default: z.enum(['men', 'women', 'ask']).optional(),
 })
 
 export async function POST(req: NextRequest) {
@@ -41,17 +43,17 @@ export async function POST(req: NextRequest) {
   if (!auth.ok) return auth.response
   const state = await ownerState(auth.orgId)
   if (!state) return unavailable()
-  const { enabled, tries_per_client, card_ids } = parsed.data
+  const { enabled, tries_per_client, card_ids, catalog_default } = parsed.data
   if (enabled !== undefined) {
     const r = await setOwnerAi(auth.orgId, enabled, parsed.data.accept_terms_version, state, AI_OWNER_TERMS_VERSION)
     if (r === 'terms') return fail(409, 'TERMS_REQUIRED', { current_terms_version: AI_OWNER_TERMS_VERSION })
     if (r === 'failed') return fail(503, 'TRY_AGAIN')
   }
-  if (tries_per_client !== undefined || card_ids !== undefined) {
-    const p = await setOrgPrefs(auth.orgId, { tries: tries_per_client, cards: card_ids === undefined ? undefined : card_ids && [...new Set(card_ids)] })
+  if (tries_per_client !== undefined || card_ids !== undefined || catalog_default !== undefined) {
+    const p = await setOrgPrefs(auth.orgId, { tries: tries_per_client, cards: card_ids === undefined ? undefined : card_ids && [...new Set(card_ids)], catalog: catalog_default })
     if (p === 'no_sql') return fail(409, 'SETTINGS_NEED_SQL')
     if (p === 'failed') return fail(503, 'TRY_AGAIN')
   }
-  logger.info({ event: 'ai_owner_settings', orgId: auth.orgId, enabled, tries: tries_per_client, cards: card_ids === undefined ? undefined : card_ids?.length ?? 'all', termsVersion: AI_OWNER_TERMS_VERSION })
+  logger.info({ event: 'ai_owner_settings', orgId: auth.orgId, enabled, tries: tries_per_client, cards: card_ids === undefined ? undefined : card_ids?.length ?? 'all', catalog: catalog_default, termsVersion: AI_OWNER_TERMS_VERSION })
   return NextResponse.json({ ...(await ownerState(auth.orgId)), current_terms_version: AI_OWNER_TERMS_VERSION })
 }
