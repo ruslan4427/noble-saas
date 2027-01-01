@@ -142,16 +142,19 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
   // ── Friends test events (addendum-women §5): steps and timings only, no photo or personal data ──
   const run = useRef({ id: '', opened: 0, stepAt: 0, wave: undefined as string | undefined, closed: false, feedback: false })
   const stepRef = useRef<Step>(step)
+  // Read through a ref: some callers (startSession) keep an older `track`, and must still log the current catalogue.
+  const catalogRef = useRef<Catalog>(catalog)
+  useEffect(() => { catalogRef.current = catalog }, [catalog])
   const track = useCallback((event: TestEvent, extra: Record<string, unknown> = {}) => {
     if (!test) return
     const now = Date.now()
-    const body = JSON.stringify({ slug, run_id: run.current.id, wave: run.current.wave, event, catalog, lang, device: deviceClass(),
+    const body = JSON.stringify({ slug, run_id: run.current.id, wave: run.current.wave, event, catalog: catalogRef.current, lang, device: deviceClass(),
       ms_in_step: Math.min(now - run.current.stepAt, 3_600_000), ms_since_open: Math.min(now - run.current.opened, 3_600_000), ...extra })
     try {
       if (navigator.sendBeacon?.('/api/ai-looks/test-event', body)) return
     } catch { /* fall through */ }
     fetch('/api/ai-looks/test-event', { method: 'POST', body, keepalive: true }).catch(() => {})
-  }, [test, slug, catalog, lang])
+  }, [test, slug, lang])
   useEffect(() => {
     if (!test) return
     Object.assign(run.current, { id: newRunId(), opened: Date.now(), stepAt: Date.now(), wave: waveFromUrl() })

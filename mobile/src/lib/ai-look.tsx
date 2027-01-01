@@ -21,14 +21,16 @@ export interface AiLookChoice {
   sideImage?: string
 }
 
-export interface AiStatus { available: boolean; tries: number; cards: string[] | null; unlimited: boolean }
+/** catalog: which styles open first (addendum-women §1: men / women / ask); test: the friends test salon. */
+export interface AiStatus { available: boolean; tries: number; cards: string[] | null; unlimited: boolean; catalog: 'men' | 'women' | 'ask'; test: boolean }
 
 /** GET /api/ai-looks/status: is the consultant offered for this salon (kill switch, owner setting, terms, plan). */
 export async function aiStatus(slug: string): Promise<AiStatus> {
   try {
-    const j = await call<{ available?: boolean; tries_per_client?: number; card_ids?: unknown; unlimited?: boolean }>(`/api/ai-looks/status?slug=${encodeURIComponent(slug)}`)
-    return { available: !!j.available, tries: Number(j.tries_per_client) || 3, cards: Array.isArray(j.card_ids) ? (j.card_ids as string[]) : null, unlimited: j.unlimited === true }
-  } catch { return { available: false, tries: 3, cards: null, unlimited: false } }
+    const j = await call<{ available?: boolean; tries_per_client?: number; card_ids?: unknown; unlimited?: boolean; catalog_default?: unknown; test?: boolean }>(`/api/ai-looks/status?slug=${encodeURIComponent(slug)}`)
+    return { available: !!j.available, tries: Number(j.tries_per_client) || 3, cards: Array.isArray(j.card_ids) ? (j.card_ids as string[]) : null, unlimited: j.unlimited === true,
+      catalog: j.catalog_default === 'women' || j.catalog_default === 'ask' ? j.catalog_default : 'men', test: j.test === true }
+  } catch { return { available: false, tries: 3, cards: null, unlimited: false, catalog: 'men', test: false } }
 }
 
 /** A JPEG on the phone to send in a multipart request. */

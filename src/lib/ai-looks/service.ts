@@ -37,8 +37,9 @@ export async function orgPrefs(orgId: string): Promise<AiPrefs> {
     cards: Array.isArray(data.ai_card_ids) && data.ai_card_ids.length ? data.ai_card_ids as string[] : null, ready: true }
 }
 
-export async function setOrgPrefs(orgId: string, p: { tries?: number; cards?: string[] | null }): Promise<'ok' | 'no_sql' | 'failed'> {
+export async function setOrgPrefs(orgId: string, p: { tries?: number; cards?: string[] | null; catalog?: CatalogDefault }): Promise<'ok' | 'no_sql' | 'failed'> {
   const patch: Record<string, unknown> = {}
+  if (p.catalog !== undefined) patch.ai_catalog_default = p.catalog
   if (p.tries !== undefined) patch.ai_tries_per_client = p.tries
   if (p.cards !== undefined) patch.ai_card_ids = p.cards
   if (!Object.keys(patch).length) return 'ok'
@@ -266,21 +267,24 @@ export interface OwnerState {
   tries_per_client: number
   card_ids: string[] | null
   settings_ready: boolean
+  /** addendum-women §1: which catalogue opens first on the salon page and in the client app. */
+  catalog_default: CatalogDefault
 }
 
 export async function ownerState(orgId: string): Promise<OwnerState | null> {
   const { data: org, error } = await db.from('organizations').select('ai_looks_enabled, ai_terms_version, ai_terms_accepted_at').eq('id', orgId).maybeSingle()
   if (error || !org) return null
-  const [usage, looks, prefs] = await Promise.all([
+  const [usage, looks, prefs, catalog] = await Promise.all([
     db.from('ai_usage').select('generations').eq('org_id', orgId).eq('month', monthStart()).maybeSingle(),
     db.from('ai_looks').select('booking_id').eq('org_id', orgId).order('created_at', { ascending: false }).limit(500),
     orgPrefs(orgId),
+    catalogDefault(orgId),
   ])
   return {
     enabled: !!org.ai_looks_enabled, terms_version: org.ai_terms_version, terms_accepted_at: org.ai_terms_accepted_at,
     usage: { generations: usage.data?.generations ?? 0, cap: AI_LIMITS.perSalonPerMonth },
     looks: (looks.data ?? []).map((l) => l.booking_id),
-    tries_per_client: prefs.tries, card_ids: prefs.cards, settings_ready: prefs.ready,
+    tries_per_client: prefs.tries, card_ids: prefs.cards, settings_ready: prefs.ready, catalog_default: catalog,
   }
 }
 
