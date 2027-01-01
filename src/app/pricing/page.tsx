@@ -18,7 +18,7 @@ const T = {
     cta: 'Start free trial →', ctaShort: 'Free trial',
     staffNote: '5 staff · Unlimited bookings',
     fine: '14-day free trial · No credit card required · Cancel anytime',
-    features: ['Online booking page', 'Up to 5 staff members', 'Calendar & reschedule', 'Email notifications', 'SMS reminders', 'Custom subdomain'],
+    features: ['Online booking page', 'Up to 5 staff members', 'Calendar & reschedule', 'Email notifications', 'Email reminders + SMS (client opt-in)', 'Custom subdomain'],
     faq: [
       { q: 'Do I need a credit card to start?', a: 'No. Your 14-day free trial starts immediately with no payment required.' },
       { q: 'What happens after the trial?', a: "You'll be charged $15/month. Your data is never deleted if you cancel." },
@@ -35,7 +35,7 @@ const T = {
     cta: 'Prueba gratis →', ctaShort: 'Prueba gratis',
     staffNote: '5 empleados · Reservas ilimitadas',
     fine: 'Prueba de 14 días · Sin tarjeta de crédito · Cancela cuando quieras',
-    features: ['Página de reservas online', 'Hasta 5 empleados', 'Calendario y reagendamiento', 'Notificaciones por email', 'Recordatorios SMS', 'Subdominio personalizado'],
+    features: ['Página de reservas online', 'Hasta 5 empleados', 'Calendario y reagendamiento', 'Notificaciones por email', 'Recordatorios por email + SMS (si el cliente acepta)', 'Subdominio personalizado'],
     faq: [
       { q: '¿Necesito tarjeta de crédito para empezar?', a: 'No. Tu prueba gratuita de 14 días comienza de inmediato sin pago.' },
       { q: '¿Qué pasa después de la prueba?', a: 'Se te cobrará $15/mes. Tus datos nunca se eliminan si cancelas.' },

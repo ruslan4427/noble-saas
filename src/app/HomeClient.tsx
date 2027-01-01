@@ -21,9 +21,10 @@ const T = {
   en: {
     nav: { pricing: 'Pricing', login: 'Log in', trial: 'Start free trial →' },
     hero: {
-      h1a: 'Your barbershop —',
-      h1b: 'online in 5 minutes',
-      sub: 'Booking page, staff schedule, client management — all under your own link.',
+      // Spec 009: the reels' own figures (noble-growth W53: $40 a cut, one cancellation a week ≈ $1,920 a year).
+      h1a: 'A no-show is',
+      h1b: 'a $40 empty chair',
+      sub: 'One a week is about $1,920 a year (example: $40 a cut). noblelink reminds clients 2 hours before and lets them reschedule in one tap.',
       cta: 'Create your salon →',
       pricing: 'See pricing',
       justBooked: 'Just booked · Sat 10:30 AM',
@@ -43,7 +44,7 @@ const T = {
         { icon: 'users', title: 'Staff management', desc: 'Add barbers with their own schedule. Clients choose who they want.' },
         { icon: 'list', title: 'Services catalog', desc: 'Set service names, prices and durations. Display them on your booking page.' },
         { icon: 'mail', title: 'Email notifications', desc: 'Instant email when someone books. Client gets a confirmation too.' },
-        { icon: 'bell', title: 'Reminders', desc: 'Automatic email reminder 2 hours before the appointment. Reduce no-shows.' },
+        { icon: 'bell', title: 'Reminders', desc: 'Email reminder 2 hours before every appointment, plus SMS when the client opts in. Fewer no-shows.' },
         { icon: 'link', title: 'Your own link', desc: 'Clean booking URL at noblelink.app/salon/your-name. Share on Instagram, WhatsApp.' },
       ],
     },
@@ -67,9 +68,9 @@ const T = {
   es: {
     nav: { pricing: 'Precios', login: 'Iniciar sesión', trial: 'Prueba gratis →' },
     hero: {
-      h1a: 'Tu barbería —',
-      h1b: 'en línea en 5 minutos',
-      sub: 'Página de reservas, horario del personal, gestión de clientes — todo bajo tu propio enlace.',
+      h1a: 'Una ausencia es',
+      h1b: 'una silla vacía de $40',
+      sub: 'Una por semana son unos $1,920 al año (ejemplo: corte de $40). noblelink recuerda a tus clientes 2 horas antes y les deja reprogramar con un toque.',
       cta: 'Crea tu salón →',
       pricing: 'Ver precios',
       justBooked: 'Reservado · sáb 10:30 AM',
@@ -89,7 +90,7 @@ const T = {
         { icon: 'users', title: 'Gestión de personal', desc: 'Agrega barberos con su propio horario. Los clientes eligen con quién quieren.' },
         { icon: 'list', title: 'Catálogo de servicios', desc: 'Establece nombres, precios y duraciones. Muéstralos en tu página de reservas.' },
         { icon: 'mail', title: 'Notificaciones por email', desc: 'Email instantáneo cuando alguien reserva. El cliente también recibe confirmación.' },
-        { icon: 'bell', title: 'Recordatorios', desc: 'Recordatorio automático 2 horas antes de la cita. Reduce las ausencias.' },
+        { icon: 'bell', title: 'Recordatorios', desc: 'Recordatorio por email 2 horas antes de cada cita, y por SMS si el cliente lo acepta. Menos ausencias.' },
         { icon: 'link', title: 'Tu propio enlace', desc: 'URL de reservas en noblelink.app/salon/tu-nombre. Comparte en Instagram, WhatsApp.' },
       ],
     },

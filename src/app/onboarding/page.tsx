@@ -1,6 +1,6 @@
 'use client'
 export const dynamic = 'force-dynamic'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase'
 import { useRouter } from 'next/navigation'
 import TimePicker from '@/components/TimePicker'
@@ -11,6 +11,7 @@ import Logo from '@/components/Logo'
 import Link from 'next/link'
 import { ownerFetch } from '@/components/aiLooksApi'
 import { AI_OWNER_TERMS_VERSION } from '@/lib/ai-looks/config'
+import { sendFunnelEvent } from '@/lib/funnel'
 
 const CATEGORIES_EN = ['Barbershop', 'Hair salon', 'Nail salon', 'Spa & wellness', 'Tattoo studio', 'Other']
 const CATEGORIES_ES = ['Barbería', 'Salón de cabello', 'Salón de uñas', 'Spa & bienestar', 'Estudio de tatuajes', 'Otro']
@@ -19,6 +20,16 @@ const TIMEZONES = [
   'America/New_York', 'America/Chicago', 'America/Denver',
   'America/Los_Angeles', 'America/Phoenix', 'America/Anchorage', 'Pacific/Honolulu',
 ]
+class SlugError extends Error {}
+
+// Spec 009: the browser's zone when it is one we list, else New York. One tap to change.
+function defaultTimezone(): string {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone
+    return TIMEZONES.includes(tz) ? tz : 'America/New_York'
+  } catch { return 'America/New_York' }
+}
+
 const TZ_LABELS: Record<string, string> = {
   'America/New_York': 'New York (ET)', 'America/Chicago': 'Chicago (CT)',
   'America/Denver': 'Denver (MT)', 'America/Los_Angeles': 'Los Angeles (PT)',
@@ -29,15 +40,14 @@ const TZ_LABELS: Record<string, string> = {
 const T = {
   en: {
     stepOf: (s: number, total: number) => `Set up your salon — step ${s} of ${total}`,
-    steps: ['Salon name', 'Category', 'Timezone', 'Your profile', 'Working hours', 'Preview'],
+    // Spec 009: 3 steps. The owner's name comes from sign-up; type and timezone are pre-filled.
+    steps: ['Your salon', 'Hours', 'Preview'],
     salonName: 'Salon name', salonPh: 'Your Barbershop',
     bookingUrl: 'Your booking URL',
     category: 'Category',
     timezone: 'Timezone',
-    profileNote: 'This is the manager account that controls the dashboard. Barbers are added separately after setup.',
-    yourName: 'Your name', namePh: 'John Smith',
     opensAt: 'Opens at', closesAt: 'Closes at',
-    hoursNote: 'You can customize per-staff schedules later in the dashboard.',
+    hoursNote: 'You can change hours and per-staff schedules later in the dashboard.',
     trialNote: 'Your 14-day free trial starts now.',
     termsLead: 'By launching your salon you agree to our', termsLink: 'Terms', termsAi: ', including the AI hairstyle consultant terms. The consultant is on for your clients; you can turn it off in Settings.',
     back: '← Back', next: 'Continue →', finish: 'Launch my salon →', finishing: 'Creating...',
@@ -47,15 +57,13 @@ const T = {
   },
   es: {
     stepOf: (s: number, total: number) => `Configura tu salón — paso ${s} de ${total}`,
-    steps: ['Nombre del salón', 'Categoría', 'Zona horaria', 'Tu perfil', 'Horario', 'Vista previa'],
+    steps: ['Tu salón', 'Horario', 'Vista previa'],
     salonName: 'Nombre del salón', salonPh: 'Mi Barbería',
     bookingUrl: 'Tu URL de reservas',
     category: 'Categoría',
     timezone: 'Zona horaria',
-    profileNote: 'Esta es la cuenta de manager que controla el panel. Los barberos se agregan después.',
-    yourName: 'Tu nombre', namePh: 'Juan García',
     opensAt: 'Abre a las', closesAt: 'Cierra a las',
-    hoursNote: 'Puedes personalizar los horarios por empleado más tarde en el panel.',
+    hoursNote: 'Puedes cambiar el horario y el de cada empleado más tarde en el panel.',
     trialNote: 'Tu prueba gratuita de 14 días comienza ahora.',
     termsLead: 'Al lanzar tu salón aceptas nuestros', termsLink: 'Términos', termsAi: ', incluidos los términos del asesor de peinado con IA. El asesor está activo para tus clientes; puedes desactivarlo en Ajustes.',
     back: '← Atrás', next: 'Continuar →', finish: 'Lanzar mi salón →', finishing: 'Creando...',
@@ -74,13 +82,27 @@ export default function Onboarding() {
   const router = useRouter()
   const supabase = createClient()
 
-  const [data, setData] = useState({
+  // The timezone is first shown on step 2, so the browser's value never differs from the server render on screen.
+  const [data, setData] = useState(() => ({
     name: '', slug: '', category: '',
-    timezone: 'America/New_York',
+    timezone: typeof window === 'undefined' ? 'America/New_York' : defaultTimezone(),
     ownerName: '', open: '09:00', close: '19:00',
-  })
+  }))
 
   const categories = lang === 'es' ? CATEGORIES_ES : CATEGORIES_EN
+  // Spec 009: type defaults to the first one (Barbershop) until the owner picks another.
+  const category = data.category || categories[0]
+
+  useEffect(() => {
+    // Spec 009: the name typed at sign-up is the owner's name; it is not asked again.
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      const full = typeof user?.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : ''
+      if (full) setData(d => ({ ...d, ownerName: full }))
+    }).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  useEffect(() => { sendFunnelEvent(`onboarding_step_${step + 1}` as 'onboarding_step_1') }, [step])
 
   function update(field: string, value: string) {
     setData(d => ({ ...d, [field]: value }))
@@ -100,15 +122,15 @@ export default function Onboarding() {
       const { data: existing } = await supabase
         .from('organizations').select('id').eq('owner_id', user.id).maybeSingle()
       if (existing) { router.push('/dashboard'); return }
-      if (isReservedSlug(data.slug)) throw new Error('This link is not available. Please choose another one.')
+      if (isReservedSlug(data.slug)) throw new SlugError('This link is not available. Please choose another one.')
 
       const { error: orgError } = await supabase.from('organizations').insert({
         slug: data.slug, name: data.name, owner_id: user.id,
-        timezone: data.timezone, business_category: data.category,
+        timezone: data.timezone, business_category: category,
         owner_name: data.ownerName.trim() || null,
         work_start: data.open, work_end: data.close,
       })
-      if (orgError) throw orgError
+      if (orgError) throw orgError.code === '23505' ? new SlugError('This link is already taken. Please choose another one.') : orgError
       const { data: org } = await supabase.from('organizations').select('id').eq('slug', data.slug).single()
       if (org) {
         // Spec 003 A2: the AI consultant is on for new salons; the owner accepted its terms with the
@@ -123,19 +145,18 @@ export default function Onboarding() {
       }
       router.push('/dashboard')
     } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Something went wrong')
+      sendFunnelEvent('signup_error', e instanceof SlugError ? 'slug_taken' : 'onboarding_failed') // spec 009
+      setError(e instanceof Error || (e && typeof e === 'object' && 'message' in e) ? String((e as { message: unknown }).message) : 'Something went wrong')
       setLoading(false)
     }
   }
 
   const canNext = () => {
-    if (step === 0) return data.name.length >= 2 && data.slug.length >= 2
-    if (step === 1) return data.category !== ''
-    if (step === 3) return data.ownerName.length >= 2
+    if (step === 0) return data.name.trim().length >= 2 && data.slug.length >= 2
     return true
   }
 
-  const pv = t.preview(data.name, data.category, data.timezone, data.open, data.close)
+  const pv = t.preview(data.name, category, data.timezone, data.open, data.close)
 
   return (
     <main className="min-h-screen bg-bg flex items-center justify-center px-4">
@@ -173,57 +194,21 @@ export default function Onboarding() {
                     placeholder="my-salon" />
                 </div>
               </div>
-            </div>
-          )}
-
-          {step === 1 && (
-            <div className="grid grid-cols-2 gap-2 mt-4">
-              {categories.map(cat => (
-                <button key={cat} onClick={() => update('category', cat)}
-                  className={`px-3 py-3 rounded-control text-sm border transition ${data.category === cat ? 'border-accent-ink bg-accent-soft text-accent-ink' : 'border-border-control text-ink-secondary hover:border-ink-muted'}`}>
-                  {cat}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {step === 2 && (
-            <div className="space-y-2 mt-4">
-              {TIMEZONES.map(tz => (
-                <button key={tz} onClick={() => update('timezone', tz)}
-                  className={`w-full text-left px-3 py-3 rounded-control text-sm border transition ${data.timezone === tz ? 'border-accent-ink bg-accent-soft text-accent-ink' : 'border-border-control text-ink-secondary hover:border-ink-muted'}`}>
-                  {TZ_LABELS[tz] ?? tz}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {step === 3 && (
-            <div className="mt-4">
-              <p className="text-ink-muted text-sm mb-4">{t.profileNote}</p>
-              <div className="space-y-4">
-                <div>
-                  <label className="text-sm text-ink-secondary mb-1 block">{t.yourName}</label>
-                  <input value={data.ownerName} onChange={e => update('ownerName', e.target.value)}
-                    className="w-full bg-surface border border-border-control rounded-control px-3 py-2 min-h-[44px] text-ink text-[15px] hover:border-ink-secondary focus:border-focus-ring focus:outline-2 focus:outline-offset-1 focus:outline-focus-ring"
-                    placeholder={t.namePh} autoComplete="name" />
-                </div>
-                <div className="flex items-center gap-3 bg-accent-soft border border-border rounded-control px-4 py-3">
-                  <div className="w-9 h-9 rounded-full bg-accent flex items-center justify-center flex-none">
-                    <span className="text-on-accent text-sm font-bold">
-                      {data.ownerName.trim() ? data.ownerName.trim().split(' ').map(n => n[0]).join('').slice(0,2).toUpperCase() : '?'}
-                    </span>
-                  </div>
-                  <div>
-                    <p className="text-ink text-sm font-medium">{data.ownerName.trim() || t.yourName}</p>
-                    <p className="text-accent-ink text-xs">Manager</p>
-                  </div>
+              <div>
+                <span className="text-sm text-ink-secondary mb-1 block" id="ob-category">{t.category}</span>
+                <div className="flex flex-wrap gap-2" role="group" aria-labelledby="ob-category">
+                  {categories.map(cat => (
+                    <button key={cat} type="button" onClick={() => update('category', cat)} aria-pressed={category === cat}
+                      className={`px-3 min-h-[40px] rounded-full text-sm border transition ${category === cat ? 'border-accent-ink bg-accent-soft text-accent-ink' : 'border-border-control text-ink-secondary hover:border-ink-muted'}`}>
+                      {cat}
+                    </button>
+                  ))}
                 </div>
               </div>
             </div>
           )}
 
-          {step === 4 && (
+          {step === 1 && (
             <div className="space-y-4 mt-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -235,11 +220,18 @@ export default function Onboarding() {
                   <TimePicker value={data.close} onChange={v => update('close', v)} />
                 </div>
               </div>
+              <div>
+                <label htmlFor="ob-timezone" className="text-sm text-ink-secondary mb-1 block">{t.timezone}</label>
+                <select id="ob-timezone" value={data.timezone} onChange={e => update('timezone', e.target.value)}
+                  className="w-full bg-surface border border-border-control rounded-control px-3 py-2 min-h-[44px] text-ink text-[16px] hover:border-ink-secondary focus:border-focus-ring focus:outline-2 focus:outline-offset-1 focus:outline-focus-ring">
+                  {TIMEZONES.map(tz => <option key={tz} value={tz}>{TZ_LABELS[tz] ?? tz}</option>)}
+                </select>
+              </div>
               <p className="text-ink-muted text-xs">{t.hoursNote}</p>
             </div>
           )}
 
-          {step === 5 && (
+          {step === 2 && (
             <div className="text-center py-4 space-y-3 mt-2">
               <div className="mx-auto mb-2 grid h-12 w-12 place-items-center rounded-full bg-accent-soft text-accent-ink" aria-hidden="true"><Store size={20} strokeWidth={1.75} /></div>
               <div className="text-ink font-semibold text-lg">{pv.name}</div>

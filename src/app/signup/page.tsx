@@ -7,6 +7,8 @@ import { useRouter } from 'next/navigation'
 import LangToggle, { type Lang } from '@/components/LangToggle'
 import Logo from '@/components/Logo'
 import { readAttribution } from '@/lib/attribution'
+import { sendFunnelEvent } from '@/lib/funnel'
+import { codeErrorType, signupErrorType } from '@/lib/marketing-events-client'
 
 const T = {
   en: {
@@ -23,6 +25,7 @@ const T = {
     back: '← Back',
     strength: ['', 'Weak', 'Fair', 'Good', 'Strong'],
     showPw: 'Show password', hidePw: 'Hide password',
+    network: 'No connection. Check your internet and try again.',
   },
   es: {
     sub: 'Comienza tu prueba gratuita de 14 días', noCc: 'Sin tarjeta de crédito',
@@ -38,6 +41,7 @@ const T = {
     back: '← Atrás',
     strength: ['', 'Débil', 'Regular', 'Buena', 'Fuerte'],
     showPw: 'Mostrar contraseña', hidePw: 'Ocultar contraseña',
+    network: 'Sin conexión. Revisa tu internet e inténtalo de nuevo.',
   },
 }
 
@@ -115,28 +119,40 @@ export default function Signup() {
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true); setError('')
+    sendFunnelEvent('signup_submit') // spec 009
+    try {
+      // Use server-side signup to avoid Supabase sending its own confirmation emails.
+      const signupRes = await fetch('/api/auth/signup', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, name, attribution: readAttribution() }),
+      })
+      const signupJson = await signupRes.json()
+      if (signupRes.status === 409) { router.push('/login?notice=already_registered'); return }
+      if (!signupRes.ok) {
+        sendFunnelEvent('signup_error', signupErrorType(signupRes.status, signupJson.error))
+        setError(signupJson.error || 'Signup failed. Try again.'); setLoading(false); return
+      }
 
-    // Use server-side signup to avoid Supabase sending its own confirmation emails.
-    const signupRes = await fetch('/api/auth/signup', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password, name, attribution: readAttribution() }),
-    })
-    const signupJson = await signupRes.json()
-    if (signupRes.status === 409) { router.push('/login?notice=already_registered'); return }
-    if (!signupRes.ok) { setError(signupJson.error || 'Signup failed. Try again.'); setLoading(false); return }
+      const uid: string = signupJson.userId
 
-    const uid: string = signupJson.userId
-
-    // Send our custom OTP.
-    setUserId(uid)
-    const otpRes = await fetch('/api/auth/send-otp', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, userId: uid }),
-    })
-    const otpJson = await otpRes.json()
-    if (otpRes.status === 409) { router.push('/login?notice=already_registered'); return }
-    if (!otpRes.ok) { setError(otpJson.error || 'Failed to send code'); setLoading(false); return }
-    setLoading(false); setStep('verify'); setCooldown(60)
+      // Send our custom OTP.
+      setUserId(uid)
+      const otpRes = await fetch('/api/auth/send-otp', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, userId: uid }),
+      })
+      const otpJson = await otpRes.json()
+      if (otpRes.status === 409) { router.push('/login?notice=already_registered'); return }
+      if (!otpRes.ok) {
+        sendFunnelEvent('signup_error', otpRes.status === 429 ? 'rate_limited' : 'code_send_failed')
+        setError(otpJson.error || 'Failed to send code'); setLoading(false); return
+      }
+      sendFunnelEvent('code_sent')
+      setLoading(false); setStep('verify'); setCooldown(60)
+    } catch {
+      sendFunnelEvent('signup_error', 'network')
+      setError(t.network); setLoading(false)
+    }
   }
 
   async function handleVerify(code: string) {
@@ -146,9 +162,13 @@ export default function Signup() {
       body: JSON.stringify({ email, code, userId }),
     })
     const json = await res.json()
-    if (!res.ok) { setError(json.error || 'Invalid code'); setVerifying(false); return }
+    if (!res.ok) {
+      sendFunnelEvent('signup_error', res.status === 429 ? 'rate_limited' : codeErrorType(json.error))
+      setError(json.error || 'Invalid code'); setVerifying(false); return
+    }
     const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })
-    if (signInError) { setError(signInError.message); setVerifying(false); return }
+    if (signInError) { sendFunnelEvent('signup_error', 'signin_failed'); setError(signInError.message); setVerifying(false); return }
+    sendFunnelEvent('code_verified')
     router.push('/onboarding')
   }
 
@@ -159,7 +179,8 @@ export default function Signup() {
       body: JSON.stringify({ email, userId }),
     })
     const json = await res.json()
-    if (!res.ok) { setError(json.error || 'Failed to send code'); return }
+    if (!res.ok) { sendFunnelEvent('signup_error', 'code_send_failed'); setError(json.error || 'Failed to send code'); return }
+    sendFunnelEvent('code_sent')
     setCooldown(60)
   }
 
