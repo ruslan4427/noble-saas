@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { weightFn } from './Stardust'
+import { RADIUS, push, springStep, weightFn } from './Stardust'
 
 describe('stardust density', () => {
   it('hero: densest around the phone, thin far away', () => {
@@ -12,5 +12,22 @@ describe('stardust density', () => {
     expect(w(720, 200)).toBeGreaterThan(0.9)
     expect(w(100, 40)).toBeLessThan(0.1)
     expect(w(1340, 360)).toBeLessThan(0.1)
+  })
+})
+
+describe('stardust cursor reaction', () => {
+  it('pushes only within the radius, strongest at the cursor', () => {
+    expect(push(RADIUS)).toBe(0)
+    expect(push(RADIUS + 50)).toBe(0)
+    expect(push(10)).toBeGreaterThan(push(80))
+  })
+  it('a pushed point springs back to its place after the cursor leaves', () => {
+    const s = { dx: 0, dy: 0, vx: 0, vy: 0 }
+    for (let i = 0; i < 20; i++) springStep(s, push(30), 0, 1 / 60)
+    expect(s.dx).toBeGreaterThan(5)
+    let overshoot = false
+    for (let i = 0; i < 240; i++) { springStep(s, 0, 0, 1 / 60); if (s.dx < 0) overshoot = true }
+    expect(overshoot).toBe(true)
+    expect(Math.abs(s.dx)).toBeLessThan(0.05)
   })
 })
