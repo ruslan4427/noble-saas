@@ -20,11 +20,21 @@ export function useScrolled(threshold = 16) {
   return scrolled
 }
 
-/** Classes for the marketing header: at the top a 0.3 background with a faint line and a very light blur (1.5px: menu text stays crisp, the 1–2px stars survive), so the
- *  glow and the star dust show through; after ~16px of scroll the usual solid header. 250 ms, colours only
+/** Classes for the marketing header: at the top no line, no blur (even 1.5px wipes out the 1–2px stars) and
+ *  no flat fill, only <HeaderVeil> (~0.3 on average, fading to nothing at the bottom edge, so the header
+ *  does not read as a separate band over the glow); the text is light on dark and stays readable; after ~16px of scroll the usual solid header. 250 ms, colours only
  *  (no size change, no layout shift); reduced motion drops the transition through the global rule. */
 export const headerCls = (solid: boolean) =>
-  `transition-[background-color,border-color] duration-[250ms] ease-out ${solid ? 'border-border bg-bg/95 backdrop-blur' : 'border-border/30 bg-bg/30 backdrop-blur-[1.5px]'}`
+  `transition-[background-color,border-color] duration-[250ms] ease-out ${solid ? 'border-border bg-bg/95 backdrop-blur' : 'border-transparent bg-transparent'}`
+
+/** The see-through header's shade: 0.45 at the top -> 0.3 -> 0 at the bottom edge. Put it first inside the
+ *  (positioned) header; it fades out when the header turns solid. */
+export function HeaderVeil({ solid }: { solid: boolean }) {
+  return (
+    <span aria-hidden="true"
+      className={`pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-bg/45 via-bg/30 to-transparent transition-opacity duration-[250ms] ease-out ${solid ? 'opacity-0' : 'opacity-100'}`} />
+  )
+}
 
 /** Reveals every [data-reveal] inside `root` as it scrolls in. data-reveal="2" adds a 2-step stagger.
  *  The classes are removed after the reveal, so hover transitions on the element work as usual. */

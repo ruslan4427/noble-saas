@@ -7,7 +7,7 @@ import LangToggle, { type Lang } from '@/components/LangToggle'
 import { BTN_PRIMARY, BTN_SECONDARY, FOCUS, NAV_LINK, H2 as H2_BASE } from '@/components/ui'
 import PhoneFlow from '@/components/landing/PhoneFlow'
 import Stardust from '@/components/landing/Stardust'
-import { CountUp, RiseWords, headerCls, useReveal, useScrolled } from '@/components/landing/motion'
+import { CountUp, HeaderVeil, RiseWords, headerCls, useReveal, useScrolled } from '@/components/landing/motion'
 
 const H2 = `text-center ${H2_BASE}`
 /** Landing buttons lift 1px on hover (the shared button already animates translate and scale). */
@@ -130,6 +130,7 @@ export default function HomeClient() {
       </a>
 
       <nav aria-label="Main navigation" className={`sticky top-0 z-50 border-b ${headerCls(scrolled || menuOpen)}`}>
+        <HeaderVeil solid={scrolled || menuOpen} />
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-5 sm:px-6">
           <Link href="/" className={`inline-flex items-center rounded-control ${FOCUS}`} aria-label="Noble — home"><Logo height={26} title="" /></Link>
 
@@ -175,7 +176,7 @@ export default function HomeClient() {
         {/* The hero starts under the sticky header (-65px = its height + line; the padding adds it back, so the
             content sits where it did) and the glow and star dust show through the see-through header. */}
         <section className="relative -mt-[65px] overflow-x-clip px-6 pb-16 pt-[129px] md:pb-12 md:pt-[113px]">
-          <Stardust variant="hero" />
+          <Stardust variant="hero" avoidTop={65} />
           <div className="relative z-[1] mx-auto grid max-w-[1200px] items-center gap-16 md:gap-12 md:grid-cols-[1.1fr_0.9fr]">
             <div data-stardust-avoid className="text-center md:text-left">
               <h1 className="mb-4 text-[40px] font-semibold leading-[44px] tracking-[-0.035em] md:text-[56px] md:leading-[60px]">
