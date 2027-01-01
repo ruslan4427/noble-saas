@@ -1,6 +1,7 @@
 // Spec 003 · the barber's cut card as text. Pure: the web (prompts.ts re-exports it) and the client app show the
 // same card. Moved out of src/lib/ai-looks/prompts.ts (spec 006).
 import type { Guard, PathKind, StoredCutCard } from './types'
+import { womenCutCardText } from './women'
 
 export const GUARD_MM: Record<Guard, string> = {
   '#0': 'no guard', '#1': '3 mm', '#2': '6 mm', '#3': '10 mm', '#4': '13 mm',
@@ -10,6 +11,7 @@ export const GUARD_MM: Record<Guard, string> = {
 const round1 = (n: number) => Math.round(n * 10) / 10
 
 export function cutCardText(stored: StoredCutCard): string {
+  if (stored.card.catalog === 'women') return womenCutCardText(stored, PATH_LABEL[stored.path])
   const { card, answers } = stored
   const s = card.sides
   const g = (x?: Guard | 'skin' | null) => (!x ? '' : x === 'skin' ? 'skin' : `${x} (${GUARD_MM[x]})`)

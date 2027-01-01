@@ -20,6 +20,7 @@ forbidden_claims:
   - "It can show hair that the client does not have (it refuses on purpose)."
   - "Naming the AI vendor or model."
   - "Asking viewers to book at the demo salon chop-chop (it is a test salon)."
+  - "Women's styles, a Men's/Women's switch or hair colour previews (women's catalogue is in a closed friends test from 2027-01-01; marketing stays barbershop; colour is not built)."
 screenshots:
   - specs/006-client-app/ux-audit/ai-look/1-web-entry.jpg
   - specs/006-client-app/ux-audit/ai-look/4-web-hair.jpg
@@ -32,3 +33,5 @@ says "coming soon". Spec 003 and its addendum (PRs #30–#43, 2026-12-25). Live 
 available:true on 2026-12-30. Do not use specs/006-client-app/ux-audit/ai-look/8-web-result.jpg: it shows the
 "Demo preview (AI is not connected yet)" mock. Verified in: shared/ai-looks/texts.ts, src/lib/ai-looks/config.ts,
 src/components/AiLooksSettings.tsx, specs/003-ai-hairstyle/addendum-2026-12-26.md.
+2026-12-31 (addendum-women, PR spec/003-women): a Men's/Women's styles switch and a women's catalogue exist in code and go to a
+closed friends test on noble-demo (AI_TEST_SLUGS until 2027-01-10, 5 tries per device). Not for posts until Ruslan decides.

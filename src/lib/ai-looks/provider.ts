@@ -1,6 +1,6 @@
 // Spec 003 · image provider interface. The app talks only to this; the vendor is one file.
 import type { CutCard, HairAnswers } from './types'
-import type { HairAnalysis, HairCompare } from './hair-analysis'
+import type { HairAnalysis, HairCompare, LengthColour } from './hair-analysis'
 import { MockProvider } from './providers/mock'
 import { GeminiProvider } from './providers/gemini'
 
@@ -19,7 +19,7 @@ export interface InterpretInput {
   text: string
   references: Buffer[]
   /** The client's hair now (from the hair step), so relative and longer-than-now wishes are clear. */
-  hair?: Pick<HairAnswers, 'texture' | 'density' | 'current_top_in'>
+  hair?: Pick<HairAnswers, 'texture' | 'density' | 'current_top_in' | 'catalog' | 'length_level'>
 }
 
 export interface ImageProvider {
@@ -31,6 +31,8 @@ export interface ImageProvider {
   analyzeHair(photo: Buffer, timeoutMs?: number): Promise<HairAnalysis>
   /** Post-check: did the edit add hair coverage compared with the original? Memory only. */
   compareHair(original: Buffer, result: Buffer, timeoutMs?: number): Promise<HairCompare>
+  /** Post-check (addendum-women §3): is the hair longer, or a different colour? Separate call. Memory only. */
+  compareLengthColour?(original: Buffer, result: Buffer, timeoutMs?: number): Promise<LengthColour>
 }
 
 export class ProviderError extends Error {

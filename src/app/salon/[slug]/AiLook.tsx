@@ -11,6 +11,11 @@ import { toJpeg } from '@/lib/ai-looks/to-jpeg'
 import type { CutCard, HairAnswers, PathKind } from '@/lib/ai-looks/types'
 import { bareTop, fromPublic, fullyBald, type PublicAnalysis } from '@/lib/ai-looks/hair-analysis'
 import { AI_LOOK_TEXT as T, type AiLookDict as Dict } from '@shared/ai-looks/texts'
+import { WOMEN_STYLES, womenCardsFor, womenStyleById } from '@shared/ai-looks/women'
+import type { TestEvent } from '@/lib/ai-looks/test-events'
+
+type Catalog = 'men' | 'women'
+type CatalogDefault = Catalog | 'ask'
 
 type Lang = 'en' | 'es'
 
@@ -38,7 +43,14 @@ const OPTION = (on: boolean) => `rounded-control border px-3 min-h-[44px] text-s
 // Texts (EN/ES) incl. the consent wording live in shared/ai-looks/texts.ts: the client app shows the same words.
 
 
-interface Result { draftId: string; image: string; mock: boolean; achievable: boolean; weeks: number; text: string; styleImage?: string; styleName?: string; keptAsIs?: boolean }
+interface Result { draftId: string; image: string; mock: boolean; achievable: boolean; weeks: number; text: string; styleImage?: string; styleName?: string; keptAsIs?: boolean
+  women?: boolean; styling?: string; cardId?: string }
+
+/** Friends test (addendum-women §5): one random id per opening of the sheet, kept in memory only. */
+const newRunId = () => (typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : '00000000-0000-4000-8000-000000000000')
+const deviceClass = () => (typeof window === 'undefined' ? undefined : window.innerWidth < 768 ? 'phone' : window.innerWidth < 1024 ? 'tablet' : 'desktop')
+/** Wave label from the link (?t=friends); only short lowercase words pass. */
+const waveFromUrl = () => { try { const v = new URLSearchParams(window.location.search).get('t') ?? ''; return /^[a-z0-9-]{1,20}$/.test(v) ? v : undefined } catch { return undefined } }
 
 const blobToDataUrl = (b: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.onerror = rej; r.readAsDataURL(b) })
 
@@ -66,11 +78,18 @@ export function AiLookEntry({ slug, salonName, lang, value, onChange }: {
 }) {
   const t = T[lang] ?? T.en
   const [available, setAvailable] = useState(false)
-  const [prefs, setPrefs] = useState<{ tries: number; cards: string[] | null; unlimited: boolean }>({ tries: 3, cards: null, unlimited: false })
+  const [prefs, setPrefs] = useState<{ tries: number; cards: string[] | null; unlimited: boolean; catalog: CatalogDefault; test: boolean }>({ tries: 3, cards: null, unlimited: false, catalog: 'men', test: false })
   const [open, setOpen] = useState(false)
   useEffect(() => {
     let alive = true
-    fetch(`/api/ai-looks/status?slug=${encodeURIComponent(slug)}`).then((r) => r.json()).then((j) => { if (!alive) return; setAvailable(!!j.available); setPrefs({ tries: Number(j.tries_per_client) || 3, cards: Array.isArray(j.card_ids) ? j.card_ids : null, unlimited: j.unlimited === true }) }).catch(() => {})
+    fetch(`/api/ai-looks/status?slug=${encodeURIComponent(slug)}`).then((r) => r.json()).then((j) => {
+      if (!alive) return
+      setAvailable(!!j.available)
+      setPrefs({ tries: Number(j.tries_per_client) || 3, cards: Array.isArray(j.card_ids) ? j.card_ids : null, unlimited: j.unlimited === true,
+        catalog: j.catalog_default === 'women' || j.catalog_default === 'ask' ? j.catalog_default : 'men', test: j.test === true })
+      // A link with ?ai=1 (the friends test link) opens the helper straight away.
+      if (j.available && new URLSearchParams(window.location.search).get('ai') === '1') setOpen(true)
+    }).catch(() => {})
     return () => { alive = false }
   }, [slug])
   if (!available && !value) return null
@@ -99,19 +118,54 @@ export function AiLookEntry({ slug, salonName, lang, value, onChange }: {
         </button>
       )}
       {open && <AiLookSheet t={t} slug={slug} salonName={salonName} lang={lang} initial={value} tries={prefs.tries} allowedCards={prefs.cards} unlimited={prefs.unlimited}
+        catalogDefault={prefs.catalog} test={prefs.test}
         onClose={() => setOpen(false)} onDone={(v) => { onChange(v); setOpen(false) }} />}
     </>
   )
 }
 
 // ── The sheet ────────────────────────────────────────────────────────────────────────
-type Step = 'consent' | 'photo' | 'hair' | 'how' | 'ref' | 'words' | 'confirm' | 'cards' | 'generating' | 'result'
+type Step = 'test' | 'catalog' | 'consent' | 'photo' | 'hair' | 'how' | 'ref' | 'words' | 'confirm' | 'cards' | 'generating' | 'result' | 'thanks'
+/** Steps where the Men's / Women's switch is shown (before a try is made). */
+const SWITCH_STEPS: Step[] = ['consent', 'photo', 'hair', 'how', 'ref', 'words', 'confirm', 'cards']
 
-function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, unlimited, onClose, onDone }: {
+function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, unlimited, catalogDefault, test, onClose: close, onDone }: {
   t: Dict; slug: string; salonName: string; lang: Lang; initial: AiLookChoice | null; tries: number; allowedCards: string[] | null; unlimited: boolean
+  catalogDefault: CatalogDefault; test: boolean
   onClose: () => void; onDone: (v: AiLookChoice | null) => void
 }) {
-  const [step, setStep] = useState<Step>(initial ? 'result' : 'consent')
+  const [step, setStep] = useState<Step>(initial ? 'result' : test ? 'test' : catalogDefault === 'ask' ? 'catalog' : 'consent')
+  // addendum-women §1: a choice of catalogue, not a question about the person. Nothing about it is stored.
+  const [catalog, setCatalog] = useState<Catalog>(catalogDefault === 'women' ? 'women' : 'men')
+  const women = catalog === 'women'
+
+  // ── Friends test events (addendum-women §5): steps and timings only, no photo or personal data ──
+  const run = useRef({ id: '', opened: 0, stepAt: 0, wave: undefined as string | undefined, closed: false, feedback: false })
+  const stepRef = useRef<Step>(step)
+  const track = useCallback((event: TestEvent, extra: Record<string, unknown> = {}) => {
+    if (!test) return
+    const now = Date.now()
+    const body = JSON.stringify({ slug, run_id: run.current.id, wave: run.current.wave, event, catalog, lang, device: deviceClass(),
+      ms_in_step: Math.min(now - run.current.stepAt, 3_600_000), ms_since_open: Math.min(now - run.current.opened, 3_600_000), ...extra })
+    try {
+      if (navigator.sendBeacon?.('/api/ai-looks/test-event', body)) return
+    } catch { /* fall through */ }
+    fetch('/api/ai-looks/test-event', { method: 'POST', body, keepalive: true }).catch(() => {})
+  }, [test, slug, catalog, lang])
+  useEffect(() => {
+    if (!test) return
+    Object.assign(run.current, { id: newRunId(), opened: Date.now(), stepAt: Date.now(), wave: waveFromUrl() })
+    track('open')
+    const onHide = () => { if (!run.current.closed) { run.current.closed = true; track('close', { at_step: stepRef.current }) } }
+    window.addEventListener('pagehide', onHide)
+    return () => window.removeEventListener('pagehide', onHide)
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [test])
+  useEffect(() => { stepRef.current = step; run.current.stepAt = Date.now() }, [step])
+  const onClose = useCallback(() => {
+    if (test && !run.current.closed) { run.current.closed = true; track('close', { at_step: stepRef.current }) }
+    close()
+  }, [test, track, close])
   const [consent, setConsent] = useState({ adult: false, own: false, processing: false })
   const [sessionId, setSessionId] = useState<string | null>(initial?.sessionId ?? null)
   const [triesLeft, setTriesLeft] = useState(tries)
@@ -165,7 +219,22 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
   useEffect(() => () => { if (photoUrl) URL.revokeObjectURL(photoUrl) }, [photoUrl])
 
   const errText = (code: string) => t.err[code] ?? t.err.default
-  const hairDone = !!(answers.texture && answers.density && answers.current_top_in && answers.styling_min)
+  const hairDone = women
+    ? !!(answers.texture && answers.density && answers.length_level !== undefined && answers.cut_tolerance && answers.styling_min)
+    : !!(answers.texture && answers.density && answers.current_top_in && answers.styling_min)
+  /** What the server gets: the women's catalogue has no beard and a landmark length instead of inches on top. */
+  const sentAnswers = (): HairAnswers => (women
+    ? { ...(answers as HairAnswers), catalog: 'women', current_top_in: 4, beard: undefined, constraints: answers.constraints }
+    : { ...(answers as HairAnswers), catalog: undefined, length_level: undefined, cut_tolerance: undefined, bangs_now: undefined })
+  function switchCatalog(next: Catalog) {
+    if (next === catalog) return
+    setCatalog(next)
+    // Texture, thickness and styling time carry over; the length and beard/bangs scales differ, so they are asked again.
+    setAnswers((a) => ({ texture: a.texture, density: a.density, styling_min: a.styling_min, constraints: a.constraints, beard: next === 'men' ? 'keep' : undefined }))
+    setCardId(null); setCard(null); setStyleId(null); setWords(''); setError(null)
+    if (step === 'confirm' || step === 'words' || step === 'cards' || step === 'ref') setStep('hair')
+    track('catalog_pick', { catalog: next })
+  }
 
   const startSession = useCallback(async () => {
     setBusy(true); setError(null)
@@ -174,7 +243,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
         body: JSON.stringify({ slug, lang, consent: { adult: true, own_photo: true, processing: true } }) })
       const j = await r.json()
       if (!r.ok) throw new Error(j.code ?? 'default')
-      setSessionId(j.session_id); setTriesLeft(j.tries_left)
+      setSessionId(j.session_id); setTriesLeft(j.tries_left); track('consent_ok')
       setStep(j.tries_left > 0 ? 'photo' : 'consent')
       if (j.tries_left <= 0) setError(errText('DAILY_LIMIT'))
     } catch (e) { setError(errText((e as Error).message)) } finally { setBusy(false) }
@@ -193,7 +262,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
   }
 
   async function analyzePhoto() {
-    setStep('hair')
+    setStep('hair'); track('photo_ok')
     if (!sessionId || !photo) return
     setHair(null)
     const fd = new FormData()
@@ -208,7 +277,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
       setAnswers((cur) => ({
         ...cur,
         texture: cur.texture ?? (a.texture !== 'none' ? a.texture : undefined),
-        current_top_in: cur.current_top_in ?? (a.zones.top === 'none' ? 0.3 : undefined),
+        current_top_in: cur.current_top_in ?? (!women && a.zones.top === 'none' ? 0.3 : undefined),
         density: cur.density ?? (a.zones.top !== 'normal' && a.zones.top !== 'not_visible' || a.zones.crown === 'thin' ? 'thin' : undefined),
         constraints: (a.hairline === 'receding' || a.hairline === 'bald') && !(cur.constraints ?? []).includes('thinning') ? [...(cur.constraints ?? []), 'thinning'] : cur.constraints,
       }))
@@ -228,7 +297,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
     if (!sessionId) return
     setBusy(true); setError(null)
     try {
-      const r = await fetch('/api/ai-looks/interpret', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: sessionId, text: words, answers: hairDone ? answers : undefined }) })
+      const r = await fetch('/api/ai-looks/interpret', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ session_id: sessionId, text: words, answers: hairDone ? sentAnswers() : undefined }) })
       const j = await r.json()
       if (!r.ok) throw new Error(j.code ?? 'default')
       if (j.ask) { setError(j.ask); return }
@@ -239,8 +308,9 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
   async function generate() {
     if (!sessionId || !photo || !hairDone) return
     setBusy(true); setError(null); setStep('generating')
+    track('generate_start', { path, card_id: path === 'examples' ? cardId ?? undefined : styleId ?? undefined })
     const fd = new FormData()
-    const base = { session_id: sessionId, answers }
+    const base = { session_id: sessionId, answers: sentAnswers() }
     const fields = path === 'examples' ? { ...base, path, card_id: cardId, note: note || undefined }
       : path === 'words' ? { ...base, path, card } : { ...base, path, note: note || undefined }
     fd.set('fields', JSON.stringify(fields))
@@ -252,16 +322,19 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
       if (typeof j.tries_left === 'number') setTriesLeft(j.tries_left)
       if (j.analysis) setHair(j.analysis)
       if (!r.ok) throw new Error(j.code ?? 'default')
+      track('generate_done', { path, outcome: 'shown' })
       const shown = path === 'examples' ? cardById(cardId ?? '') : null
-      const chosen = path === 'words' ? styleById(styleId) : null
-      const style = shown ? { styleImage: `/ai-looks/cards/${shown.image}.webp`, styleName: shown.name }
+      const chosen = path === 'words' ? (women ? womenStyleById(styleId) : styleById(styleId)) : null
+      const style = shown ? { styleImage: `/ai-looks/${shown.catalog === 'women' ? 'women' : 'cards'}/${shown.image}.webp`, styleName: shown.name }
         : chosen ? { styleImage: `${chosen.image}.webp`, styleName: chosen.label[lang] }
         : path === 'reference' && refs[0] ? { styleImage: await blobToDataUrl(refs[0]).catch(() => undefined), styleName: t.yourRef }
         : {}
-      const next = [...results, { draftId: j.draft_id, image: j.image, mock: j.mock, achievable: j.achievable, weeks: j.weeks_to_grow, text: j.cut_card_text, keptAsIs: j.verdict === 'partial', ...style }]
+      const next = [...results, { draftId: j.draft_id, image: j.image, mock: j.mock, achievable: j.achievable, weeks: j.weeks_to_grow, text: j.cut_card_text, keptAsIs: j.verdict === 'partial', women, styling: j.cut_card?.styling, cardId: path === 'examples' ? cardId ?? undefined : undefined, ...style }]
       setResults(next); setPicked(next.length - 1); setStep('result')
     } catch (e) {
       const code = (e as Error).message
+      track('generate_done', { path, outcome: code === 'NOT_FEASIBLE' ? 'not_feasible' : code === 'LOOK_ADDED_HAIR' || code === 'LOOK_CHANGED' ? 'rejected'
+        : code === 'DAILY_LIMIT' || code === 'TRIES_USED' || code === 'UNAVAILABLE' ? 'limit' : 'error' })
       setError(errText(code))
       setStep(code === 'NOT_FEASIBLE' ? (hairDone ? 'cards' : 'hair') : results.length ? 'result' : code === 'SESSION_EXPIRED' ? 'consent' : path === 'reference' ? 'ref' : path === 'words' ? 'confirm' : 'cards')
     } finally { setBusy(false) }
@@ -277,12 +350,13 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
       const r = await fetch('/api/ai-looks/side', { method: 'POST', body: fd })
       const j = await r.json()
       if (!r.ok) throw new Error(j.code ?? 'default')
-      setSide({ draftId: current.draftId, image: j.image })
+      setSide({ draftId: current.draftId, image: j.image }); track('side_view')
     } catch (e) { setError(errText((e as Error).message)) } finally { setSideBusy(false) }
   }
 
   const current = results[picked]
   const header = (title: string, backTo?: Step) => (
+    <>
     <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3">
       <div className="flex min-w-0 items-center gap-1">
         {backTo && <button type="button" onClick={() => { setError(null); setStep(backTo) }} className={`-ml-2 flex min-h-[48px] min-w-[48px] flex-none items-center justify-center rounded-control text-xl text-ink-secondary hover:bg-surface-hover hover:text-ink sm:-ml-1 sm:min-h-[44px] sm:min-w-[44px] sm:text-base ${FOCUS}`} aria-label={t.back}>←</button>}
@@ -293,6 +367,20 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
         <button type="button" onClick={onClose} className={`${LINK} text-ink`} aria-label={t.close}>✕</button>
       </div>
     </div>
+    {SWITCH_STEPS.includes(step) && (
+      // addendum-women §1: always shown (barbershops too). Switching never uses a try.
+      <div className="border-b border-border px-4 py-2">
+        <div role="radiogroup" aria-label={t.catalogTitle} className="grid grid-cols-2 gap-1 rounded-control bg-surface-muted p-1">
+          {(['men', 'women'] as const).map((c) => (
+            <button key={c} type="button" role="radio" aria-checked={catalog === c} onClick={() => switchCatalog(c)}
+              className={`min-h-[40px] rounded-control text-sm font-semibold transition-colors ${FOCUS} ${catalog === c ? 'bg-surface text-ink shadow-sm' : 'text-ink-muted hover:text-ink'}`}>
+              {c === 'men' ? t.catalogMen : t.catalogWomen}
+            </button>
+          ))}
+        </div>
+      </div>
+    )}
+    </>
   )
   const seg = <K extends keyof HairAnswers>(key: K, values: readonly HairAnswers[K][], labels: Record<string, string>) => (
     <div className="flex flex-wrap gap-2">
@@ -312,7 +400,36 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
     : <p role="alert" className="mt-3 rounded-control bg-danger-soft px-3 py-2 text-sm text-danger">{error}</p>)
 
   let body: React.ReactNode = null
-  if (step === 'consent') body = (
+  if (step === 'test') body = (
+    <>
+      {header(t.testTitle)}
+      <div className="flex-1 overflow-y-auto px-4 py-5 text-[15px] text-ink"><p>{t.testLine}</p></div>
+      <div className="border-t border-border p-4">
+        <button type="button" onClick={() => { track('test_ok'); setStep(catalogDefault === 'ask' ? 'catalog' : 'consent') }} className={`${BTN_PRIMARY} w-full`}>{t.testOk}</button>
+      </div>
+    </>
+  )
+  else if (step === 'catalog') body = (
+    <>
+      {header(t.title)}
+      <div className="flex-1 overflow-y-auto px-4 py-5">
+        <p className="text-[15px] font-semibold text-ink">{t.catalogTitle}</p>
+        <p className="mt-1 text-sm text-ink-muted">{t.catalogSub}</p>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          {([['men', t.catalogMen, '/ai-looks/cards/textured-crop-mid-fade'], ['women', t.catalogWomen, '/ai-looks/women/w-lob']] as const).map(([c, label, img]) => (
+            <button key={c} type="button" onClick={() => { setCatalog(c); setAnswers(c === 'men' ? { beard: 'keep' } : {}); track('catalog_pick', { catalog: c }); setStep('consent') }}
+              className={`flex flex-col rounded-card border border-border p-2 text-left hover:border-salon-accent hover:bg-surface-hover transition-colors ${FOCUS}`}>
+              {/* Illustrations are fictional people (spec 003 P10), never real clients. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={`${img}.webp`} alt="" width={480} height={640} className="aspect-[3/4] w-full rounded-control bg-surface-hover object-cover" />
+              <span className="mt-2 px-1 pb-1 text-[15px] font-semibold text-ink">{label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
+  )
+  else if (step === 'consent') body = (
     <>
       {header(t.title)}
       <div className="flex-1 overflow-y-auto px-4 py-5 text-sm text-ink">
@@ -370,7 +487,10 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
         {hairNote && <p role="status" className="rounded-control bg-surface-muted px-3 py-2 text-sm text-ink">{hairNote}</p>}
         <fieldset><legend className="mb-2 text-sm font-medium text-ink">{t.q1}</legend>{seg('texture', ['straight', 'wavy', 'curly', 'coily'] as const, t.tex)}</fieldset>
         <fieldset><legend className="mb-2 text-sm font-medium text-ink">{t.q2}</legend>{seg('density', ['thin', 'medium', 'thick'] as const, t.den)}</fieldset>
-        <fieldset><legend className="mb-2 text-sm font-medium text-ink">{t.q3}</legend>{seg('current_top_in', [0.3, 1, 2.5, 4] as const, t.len)}</fieldset>
+        {women ? <>
+          <fieldset><legend className="mb-2 text-sm font-medium text-ink">{t.wq3}</legend>{seg('length_level', [0, 1, 2, 3, 4, 5, 6, 7] as const, Object.fromEntries(t.wlen.map((l, i) => [String(i), l])))}</fieldset>
+          <fieldset><legend className="mb-2 text-sm font-medium text-ink">{t.wq4}</legend>{seg('cut_tolerance', ['ends', 'some', 'big'] as const, t.tol)}</fieldset>
+        </> : <fieldset><legend className="mb-2 text-sm font-medium text-ink">{t.q3}</legend>{seg('current_top_in', [0.3, 1, 2.5, 4] as const, t.len)}</fieldset>}
         <fieldset><legend className="mb-2 text-sm font-medium text-ink">{t.q4}</legend>{seg('styling_min', [1, 5, 10] as const, t.sty)}</fieldset>
         <fieldset>
           <legend className="mb-2 text-sm font-medium text-ink">{t.q5}</legend>
@@ -382,10 +502,12 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
             })}
           </div>
         </fieldset>
-        <fieldset><legend className="mb-2 text-sm font-medium text-ink">{t.q6}</legend>{seg('beard', ['none', 'keep', 'trim', 'lineup'] as const, t.brd)}</fieldset>
+        {women
+          ? <fieldset><legend className="mb-2 text-sm font-medium text-ink">{t.wq6}</legend>{seg('bangs_now', ['none', 'have', 'growing'] as const, t.bangsNow)}</fieldset>
+          : <fieldset><legend className="mb-2 text-sm font-medium text-ink">{t.q6}</legend>{seg('beard', ['none', 'keep', 'trim', 'lineup'] as const, t.brd)}</fieldset>}
       </div>
       <div className="border-t border-border p-4">
-        <button type="button" disabled={!hairDone} onClick={() => setStep('how')} className={`${BTN_PRIMARY} w-full`}>{t.next}</button>
+        <button type="button" disabled={!hairDone} onClick={() => { track('hair_done'); setStep('how') }} className={`${BTN_PRIMARY} w-full`}>{t.next}</button>
       </div>
     </>
   )
@@ -393,8 +515,10 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
     <>
       {header(t.howTitle, 'hair')}
       <div className="flex-1 space-y-3 overflow-y-auto px-4 py-5">
-        {([['reference', t.pathA, t.pathASub, 'ref'], ['words', t.pathB, t.pathBSub, 'words'], ['examples', t.pathC, t.pathCSub, 'cards']] as const).map(([p, title, sub, next]) => (
-          <button key={p} type="button" onClick={() => { setPath(p); setError(null); setStep(next) }}
+        {(women
+          ? [['reference', t.wPathA, t.wPathASub, 'ref'], ['words', t.wPathB, t.wPathBSub, 'words'], ['examples', t.wPathC, t.wPathCSub, 'cards']] as const
+          : [['reference', t.pathA, t.pathASub, 'ref'], ['words', t.pathB, t.pathBSub, 'words'], ['examples', t.pathC, t.pathCSub, 'cards']] as const).map(([p, title, sub, next]) => (
+          <button key={p} type="button" onClick={() => { setPath(p); setError(null); track('path_pick', { path: p }); setStep(next) }}
             className={`w-full rounded-card border border-border bg-surface p-4 text-left hover:border-salon-accent hover:bg-surface-hover transition-colors ${FOCUS}`}>
             <span className="block text-[15px] font-semibold text-ink">{title}</span>
             <span className="mt-0.5 block text-sm text-ink-muted">{sub}</span>
@@ -407,7 +531,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
     <>
       {header(t.refTitle, 'how')}
       <div className="flex-1 overflow-y-auto px-4 py-5">
-        <p className="text-sm text-ink-muted">{t.refHint}</p>
+        <p className="text-sm text-ink-muted">{women ? t.wRefHint : t.refHint}</p>
         <div className="mt-4 flex flex-wrap gap-2">
           {refs.map((r, i) => <RefThumb key={i} blob={r} onRemove={() => setRefs(refs.filter((_, j) => j !== i))} label={t.remove} />)}
           {refs.length < 3 && (
@@ -417,7 +541,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
           )}
         </div>
         <label className="mt-4 flex min-h-[44px] items-center gap-3 text-sm text-ink">
-          <input type="checkbox" checked={refConsent} onChange={(e) => setRefConsent(e.target.checked)} className="h-5 w-5" />{t.refConsent}
+          <input type="checkbox" checked={refConsent} onChange={(e) => setRefConsent(e.target.checked)} className="h-5 w-5" />{women ? t.wRefConsent : t.refConsent}
         </label>
         <NoteField t={t} value={note} onChange={setNote} />
         {errorBox}
@@ -431,17 +555,18 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
       <div className="flex-1 overflow-y-auto px-4 py-5">
         <p className="text-sm font-semibold text-ink">{t.stylesLabel}</p>
         <div className="-mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1">
-          {STYLE_EXAMPLES.map((s) => (
+          {(women ? WOMEN_STYLES : STYLE_EXAMPLES).map((s) => (
             <StyleTile key={s.id} s={s} lang={lang} size="md" on={styleId === s.id}
-              onPick={() => { setStyleId(s.id); setWords((w) => addStyleText(w, s.text[lang])) }} />
+              onPick={() => { setStyleId(s.id); track('style_pick', { path: 'words', card_id: s.id }); setWords((w) => addStyleText(w, s.text[lang])) }} />
           ))}
         </div>
-        <textarea value={words} onChange={(e) => setWords(e.target.value.slice(0, 300))} placeholder={t.wordsPh} rows={3}
+        <textarea value={words} onChange={(e) => setWords(e.target.value.slice(0, 300))} placeholder={women ? t.wWordsPh : t.wordsPh} rows={3}
           className="mt-4 w-full rounded-control border border-border-control bg-surface px-4 py-3 text-[15px] text-ink placeholder:text-ink-muted outline-none focus:border-salon-accent-ink" />
         <p className="mt-4 text-sm font-semibold text-ink">{t.tweaksLabel}</p>
         <div className="mt-2 flex flex-wrap gap-2">
-          {t.chips.map((c) => <button key={c} type="button" className={OPTION(false)} onClick={() => setWords((w) => addStyleText(w, c.toLowerCase()))}>{c}</button>)}
+          {(women ? t.wChips : t.chips).map((c) => <button key={c} type="button" className={OPTION(false)} onClick={() => setWords((w) => addStyleText(w, c.toLowerCase()))}>{c}</button>)}
         </div>
+        {women ? <p className="mt-5 text-xs text-ink-muted">{t.wColourKept}</p> : <>
         <p className="mt-5 text-sm font-semibold text-ink">{t.fadeLabel}</p>
         <p className="text-xs text-ink-muted">{t.fadeSub}</p>
         <div className="mt-2 flex gap-2">
@@ -450,6 +575,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
               onPick={() => setWords((w) => addStyleText(w, s.text[lang]))} />
           ))}
         </div>
+        </>}
         {errorBox}
       </div>
       <div className="border-t border-border p-4">
@@ -463,7 +589,7 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
       <div className="flex-1 overflow-y-auto px-4 py-5">
         <p className="text-sm text-ink-muted">{t.readBack}</p>
         <pre className="mt-3 whitespace-pre-wrap rounded-card border border-border bg-surface-muted p-4 font-sans text-sm text-ink">
-          {cutCardText({ card, answers: answers as HairAnswers, path: 'words', achievable: true, weeks_to_grow: 0 }).split('\n').slice(0, 3).join('\n')}
+          {cutCardText({ card, answers: sentAnswers(), path: 'words', achievable: true, weeks_to_grow: 0 }).split('\n').slice(0, 3).join('\n')}
         </pre>
         <button type="button" onClick={() => setStep('words')} className={`mt-2 ${LINK}`}>{t.edit}</button>
         {errorBox}
@@ -472,12 +598,14 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
     </>
   )
   else if (step === 'cards' && hairDone) {
-    const list = cardsFor(answers as HairAnswers, 10, allowedCards, full)
+    const list: (ReturnType<typeof cardsFor>[number] & { big_change?: boolean; needs_length?: boolean })[] = women
+      ? womenCardsFor(sentAnswers(), 10, full)
+      : cardsFor(answers as HairAnswers, 10, allowedCards, full)
     body = (
       <>
         {header(t.cardsTitle, 'how')}
         <div className="flex-1 overflow-y-auto px-4 py-5">
-          {!!works?.length && (
+          {!women && !!works?.length && (
             <div className="mb-4">
               <p className="mb-2 text-xs font-medium text-ink-muted">{t.worksLabel(salonName)}</p>
               <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
@@ -495,15 +623,17 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
           {!list.length && <p className="rounded-control bg-surface-muted px-3 py-2 text-sm text-ink">{t.noCards}</p>}
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-3">
             {list.map((c) => (
-              <button key={c.id} type="button" aria-pressed={cardId === c.id} onClick={() => setCardId(c.id)}
+              <button key={c.id} type="button" aria-pressed={cardId === c.id} onClick={() => { setCardId(c.id); track('style_pick', { path: 'examples', card_id: c.id }) }}
                 className={`flex flex-col rounded-card border p-2 text-left transition-colors ${FOCUS} ${cardId === c.id ? 'border-salon-accent ring-1 ring-salon-accent' : 'border-border hover:bg-surface-hover'}`}>
                 {/* Illustrations are fictional people (spec 003 P10), never real clients. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/ai-looks/cards/${c.image}.webp`} alt="" width={480} height={640} loading="lazy" decoding="async"
+                <img src={`/ai-looks/${women ? 'women' : 'cards'}/${c.image}.webp`} alt="" width={480} height={640} loading="lazy" decoding="async"
                   className="aspect-[3/4] w-full rounded-control bg-surface-hover object-cover" />
                 <span className="mt-2 px-1 text-sm font-semibold text-ink">{c.name}</span>
                 <span className="mt-1 px-1 text-xs text-ink-muted">{c.styling_min} {t.styling} · {t.visit(c.upkeep_weeks[0], c.upkeep_weeks[1])}</span>
                 {c.fits && <span className="mt-1 px-1 pb-1 text-xs font-semibold text-salon-accent-ink">{t.fits}</span>}
+                {c.needs_length && <span className="mt-1 px-1 pb-1 text-xs font-medium text-ink-muted">{t.wNeedsLength}</span>}
+                {!c.needs_length && c.big_change && <span className="mt-1 px-1 pb-1 text-xs font-medium text-ink-muted">{t.wBigChange}</span>}
               </button>
             ))}
           </div>
@@ -571,32 +701,46 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
             <div className="min-w-0 text-sm"><p className="text-xs text-ink-muted">{t.styleShown}</p><p className="truncate font-semibold text-ink">{current.styleName}</p></div>
           </div>
         )}
-        <p className="mt-3 text-xs text-ink-muted">{t.disclaimer}</p>
-        {!current.achievable && <p className="mt-2 rounded-control bg-warning-soft px-3 py-2 text-sm text-ink">{t.notYet(current.weeks)}</p>}
+        <p className="mt-3 text-xs text-ink-muted">{current.women ? t.wDisclaimer : t.disclaimer}</p>
+        {current.women && (current.styling === 'blowout' || current.styling === 'sleek') && (
+          <p className="mt-1 text-xs text-ink-muted">{answers.texture === 'curly' || answers.texture === 'coily' ? t.wCurlsStyled : t.wStyled}</p>
+        )}
+        {!current.achievable && <p className="mt-2 rounded-control bg-warning-soft px-3 py-2 text-sm text-ink">{current.women ? t.wNotYet(current.weeks) : t.notYet(current.weeks)}</p>}
+        {test && (
+          <div className="mt-3 flex gap-2">
+            {(['like', 'dislike'] as const).map((k) => (
+              <button key={k} type="button" className={OPTION(false)} onClick={() => track(k, { card_id: current.cardId })}>{k === 'like' ? t.like : t.dislike}</button>
+            ))}
+          </div>
+        )}
         {current.keptAsIs && <p className="mt-2 rounded-control bg-surface-muted px-3 py-2 text-sm text-ink">{t.keptAsIs}</p>}
         <details className="mt-3 rounded-card border border-border p-3 text-sm">
-          <summary className="cursor-pointer font-medium text-ink">{t.cutCard}</summary>
+          <summary className="cursor-pointer font-medium text-ink">{current.women ? t.wCutCard : t.cutCard}</summary>
           <pre className="mt-2 whitespace-pre-wrap font-sans text-ink-secondary">{current.text}</pre>
         </details>
-        <a href={current.image} download="noble-ai-look.jpg" className={`${BTN_SECONDARY} mt-4 w-full`}>{t.save}</a>
+        <a href={current.image} download="noble-ai-look.jpg" onClick={() => track('save')} className={`${BTN_SECONDARY} mt-4 w-full`}>{t.save}</a>
         <label className="mt-4 flex min-h-[44px] items-center gap-3 text-sm text-ink">
           <input type="checkbox" checked={share} onChange={(e) => setShare(e.target.checked)} className="h-5 w-5" />{t.share(salonName)}
         </label>
         {triesLeft <= 0 && <p className="mt-2 text-sm text-ink-muted">{t.outOfTries}</p>}
+        {test && <p className="mt-2 text-xs text-ink-muted">{t.testNoBooking}</p>}
         {errorBox}
       </div>
       <div className="flex flex-col gap-2 border-t border-border p-4">
-        <button type="button" disabled={!share || !sessionId} onClick={() => onDone({ sessionId: sessionId!, draftId: current.draftId, image: current.image, cutCardText: current.text, attach: true, original: photo ?? undefined, sideImage: side?.draftId === current.draftId ? side.image : undefined })} className={`${BTN_PRIMARY} w-full`}>{t.attach}</button>
+        <button type="button" disabled={!share || !sessionId} onClick={() => test ? (track('attach', { card_id: current.cardId }), setStep('thanks')) : onDone({ sessionId: sessionId!, draftId: current.draftId, image: current.image, cutCardText: current.text, attach: true, original: photo ?? undefined, sideImage: side?.draftId === current.draftId ? side.image : undefined })} className={`${BTN_PRIMARY} w-full`}>{t.attach}</button>
         <div className="flex items-center justify-between">
           {triesLeft > 0 && photo
-            ? <button type="button" onClick={() => setStep(path === 'reference' ? 'ref' : path === 'words' ? 'words' : 'cards')} className={LINK}>{t.another} ({unlimited ? t.unlimited : t.triesLeft(triesLeft)})</button>
+            ? <button type="button" onClick={() => { track('try_again'); setStep(path === 'reference' ? 'ref' : path === 'words' ? 'words' : 'cards') }} className={LINK}>{t.another} ({unlimited ? t.unlimited : t.triesLeft(triesLeft)})</button>
             : <span />}
-          <button type="button" onClick={() => onDone(sessionId ? { sessionId, draftId: current.draftId, image: current.image, cutCardText: current.text, attach: false, sideImage: side?.draftId === current.draftId ? side.image : undefined } : null)} className={LINK}>{t.done}</button>
+          <button type="button" onClick={() => test ? setStep('thanks') : onDone(sessionId ? { sessionId, draftId: current.draftId, image: current.image, cutCardText: current.text, attach: false, sideImage: side?.draftId === current.draftId ? side.image : undefined } : null)} className={LINK}>{t.done}</button>
         </div>
         {triesLeft > 0 && photo && <button type="button" onClick={() => setStep('how')} className={`${LINK} self-start`}>{t.changeWay}</button>}
       </div>
     </>
   )
+
+  else if (step === 'thanks') body = <ThanksStep t={t} header={header(t.finishTest)} onClose={onClose}
+    onSend={(rating, unclear) => { run.current.feedback = true; track('feedback', { rating, unclear: unclear || undefined }) }} />
 
   return (
     <div className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/40 lg:items-center lg:p-6" role="dialog" aria-modal="true" aria-label={t.title}
@@ -605,6 +749,42 @@ function AiLookSheet({ t, slug, salonName, lang, initial, tries, allowedCards, u
         {body}
       </div>
     </div>
+  )
+}
+
+/** Friends test (addendum-women §5): 1–5 rating + "what was confusing", then a thank-you. */
+function ThanksStep({ t, header, onSend, onClose }: { t: Dict; header: React.ReactNode; onSend: (rating: number, unclear: string) => void; onClose: () => void }) {
+  const [rating, setRating] = useState(0)
+  const [unclear, setUnclear] = useState('')
+  const [sent, setSent] = useState(false)
+  return (
+    <>
+      {header}
+      <div className="flex-1 overflow-y-auto px-4 py-5">
+        {sent ? (
+          <div role="status"><p className="text-[17px] font-semibold text-ink">{t.thanksTitle}</p><p className="mt-2 text-sm text-ink-secondary">{t.thanksBody}</p></div>
+        ) : <>
+          <p className="text-[15px] font-semibold text-ink">{t.rateTitle}</p>
+          <div role="radiogroup" aria-label={t.rateTitle} className="mt-3 flex gap-2">
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} type="button" role="radio" aria-checked={rating === n} aria-label={t.rateStar(n)} onClick={() => setRating(n)}
+                className={`flex h-12 w-12 items-center justify-center rounded-control border text-xl ${FOCUS} ${n <= rating ? 'border-salon-accent bg-salon-accent-soft text-salon-accent-ink' : 'border-border-control text-ink-muted hover:bg-surface-hover'}`}>★</button>
+            ))}
+          </div>
+          <label className="mt-5 block">
+            <span className="mb-1 block text-sm font-medium text-ink">{t.unclearLabel}</span>
+            <span className="mb-2 block text-xs text-ink-muted">{t.unclearHint}</span>
+            <textarea value={unclear} onChange={(e) => setUnclear(e.target.value.slice(0, 300))} rows={3} maxLength={300}
+              className="w-full rounded-control border border-border-control bg-surface px-4 py-3 text-[15px] text-ink outline-none focus:border-salon-accent-ink" />
+          </label>
+        </>}
+      </div>
+      <div className="border-t border-border p-4">
+        {sent
+          ? <button type="button" onClick={onClose} className={`${BTN_PRIMARY} w-full`}>{t.close}</button>
+          : <button type="button" disabled={!rating} onClick={() => { onSend(rating, unclear.trim()); setSent(true) }} className={`${BTN_PRIMARY} w-full`}>{t.sendFeedback}</button>}
+      </div>
+    </>
   )
 }
 

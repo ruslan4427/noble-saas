@@ -2,7 +2,7 @@ import { aiFeatureOn } from '@/lib/ai-looks/config'
 import { NextRequest, NextResponse } from 'next/server'
 import { SessionRequest } from '@/lib/ai-looks/schema'
 import { availability, createSession, triesToday } from '@/lib/ai-looks/service'
-import { AI_LIMITS, UNLIMITED_TRIES } from '@/lib/ai-looks/config'
+import { AI_LIMITS, AI_TEST_LIMITS, UNLIMITED_TRIES } from '@/lib/ai-looks/config'
 import { allow, clientIp, tooMany } from '@/lib/rate-limit'
 import { deviceId, fail, setDeviceCookie, unavailable } from '@/lib/ai-looks/http'
 import { logger } from '@/lib/logger'
@@ -29,9 +29,10 @@ export async function POST(req: NextRequest) {
   if (!session) { logger.error({ event: 'ai_session_failed', orgId: a.org.id }); return fail(503, 'UNAVAILABLE') }
   const unlimited = !!a.org.unlimited
   const today = unlimited ? null : await triesToday(session)
-  const triesLeft = today ? Math.max(0, Math.min(a.org.tries, AI_LIMITS.triesPerDevicePerDay - today.device)) : UNLIMITED_TRIES
+  const perDevice = a.org.test ? AI_TEST_LIMITS.triesPerDevice : AI_LIMITS.triesPerDevicePerDay
+  const triesLeft = today ? Math.max(0, Math.min(a.org.tries, perDevice - today.device)) : UNLIMITED_TRIES
 
   logger.info({ event: 'ai_session_created', orgId: a.org.id })
-  const res = NextResponse.json({ session_id: session.id, tries_left: triesLeft, tries_per_client: a.org.tries, unlimited })
+  const res = NextResponse.json({ session_id: session.id, tries_left: triesLeft, tries_per_client: a.org.tries, unlimited, test: !!a.org.test })
   return device.isNew ? setDeviceCookie(res, device.id) : res
 }

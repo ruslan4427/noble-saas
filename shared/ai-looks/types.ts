@@ -7,6 +7,11 @@ export type BeardWish = 'none' | 'keep' | 'trim' | 'lineup'
 export type Constraint = 'dress_code' | 'sport' | 'thinning'
 /** How the client chose: A reference photo · B words/vibe · C example cards. */
 export type PathKind = 'reference' | 'words' | 'examples'
+/** Which style catalogue the client browses (addendum-women §1). A choice of catalogue, never a guess about the person. */
+export type Catalog = 'men' | 'women'
+/** Women's catalogue: how much length the client is OK to lose (W4). */
+export type CutTolerance = 'ends' | 'some' | 'big'
+export type BangsNow = 'none' | 'have' | 'growing'
 
 /** Self-described answers (prompt.md §a). The photo is checked separately for where hair grows (hair-analysis.ts). */
 export interface HairAnswers {
@@ -18,6 +23,12 @@ export interface HairAnswers {
   styling_min: number
   constraints?: Constraint[]
   beard?: BeardWish
+  /** Women's catalogue (addendum-women §2.3). Absent = men's catalogue, as before. */
+  catalog?: Catalog
+  /** Women's catalogue: length now on the landmark scale 0–7 (LENGTH_LEVELS in women.ts). */
+  length_level?: number
+  cut_tolerance?: CutTolerance
+  bangs_now?: BangsNow
 }
 
 export type SidesType = 'taper' | 'fade' | 'scissor' | 'clipper'
@@ -40,6 +51,18 @@ export interface CutCard {
   notes?: string
   /** Interpreter confidence 0..1 (paths A/B); < 0.5 means "ask back". */
   confidence?: number
+  // Women's catalogue (addendum-women §2.7). For these cards top_in / min_top_in hold the overall length in inches.
+  catalog?: Catalog
+  /** Target length on the landmark scale 0–7; with keep_length the client's own length is used. */
+  length_level?: number
+  /** Shortest length level at which the cut still works. */
+  min_length_level?: number
+  /** "Fresh ends": keep the client's length, take off about an inch. */
+  keep_length?: boolean
+  layers?: 'none' | 'long' | 'face-framing' | 'heavy' | 'shag'
+  bangs?: 'none' | 'curtain' | 'blunt' | 'side' | 'wispy'
+  shape?: 'blunt' | 'rounded' | 'a-line' | 'graduated'
+  styling?: 'natural' | 'blowout' | 'soft-waves' | 'sleek' | 'defined-curls'
 }
 
 /** A gallery example card (path C): config, shown as an illustration of a person who doesn't exist. */
@@ -55,6 +78,8 @@ export interface ExampleCard extends CutCard {
   needs_beard?: boolean
   /** Styles for a bare or thinning top; shown only when the photo analysis finds one. */
   bald_friendly?: boolean
+  /** Salon services this card maps to (addendum-women §2.8). */
+  services?: ('cut' | 'bangs' | 'styling')[]
 }
 
 /** What the barber sees with an attached look (stored in ai_looks.cut_card). */

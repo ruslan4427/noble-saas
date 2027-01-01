@@ -15,10 +15,10 @@ const svc = vi.hoisted(() => ({
 vi.mock('@/lib/ai-looks/service', () => svc)
 vi.mock('@/lib/rate-limit', () => ({ allow: async () => true, clientIp: () => '203.0.113.5', tooMany: () => Response.json({}, { status: 429 }) }))
 const gen = vi.hoisted(() => vi.fn())
-const ai = vi.hoisted(() => ({ analyze: vi.fn(), compare: vi.fn(), interpret: vi.fn() }))
+const ai = vi.hoisted(() => ({ analyze: vi.fn(), compare: vi.fn(), interpret: vi.fn(), lc: vi.fn() }))
 vi.mock('@/lib/ai-looks/provider', async (orig) => {
   const real = await orig<typeof import('@/lib/ai-looks/provider')>()
-  return { ...real, getProvider: () => ({ name: 'mock', generate: gen, interpret: ai.interpret, analyzeHair: ai.analyze, compareHair: ai.compare }) }
+  return { ...real, getProvider: () => ({ name: 'mock', generate: gen, interpret: ai.interpret, analyzeHair: ai.analyze, compareHair: ai.compare, compareLengthColour: ai.lc }) }
 })
 import { mockAnalysis } from '@/lib/ai-looks/providers/mock'
 const NOT_ADDED = { added_hair: false, zones: [], hairline_lowered: false, beard_added: false }
@@ -40,7 +40,7 @@ function req(fields: unknown, photo: Blob | null = new Blob([new Uint8Array(10)]
 beforeEach(() => {
   process.env.AI_LOOKS_ENABLED = 'true'; vi.clearAllMocks()
   gen.mockResolvedValue({ image: Buffer.from('img'), mime: 'image/jpeg', ms: 5, mock: true })
-  ai.analyze.mockResolvedValue(mockAnalysis('normal')); ai.compare.mockResolvedValue(NOT_ADDED)
+  ai.analyze.mockResolvedValue(mockAnalysis('normal')); ai.compare.mockResolvedValue(NOT_ADDED); ai.lc.mockResolvedValue({ longer: false, colour_changed: false })
 })
 
 describe('POST /api/ai-looks/generate', () => {
@@ -58,7 +58,7 @@ describe('POST /api/ai-looks/generate', () => {
     svc.availability.mockResolvedValueOnce({ ok: true, org: { id: 'org1', name: 'S', tries: 1, cards: null } } as never)
     const res = await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }))
     expect((await res.json()).tries_left).toBe(0)
-    expect(svc.reserveTry).toHaveBeenLastCalledWith(expect.anything(), 1, false)
+    expect(svc.reserveTry).toHaveBeenLastCalledWith(expect.anything(), 1, false, 3)
     svc.availability.mockResolvedValueOnce({ ok: true, org: { id: 'org1', name: 'S', tries: 3, cards: ['waves-taper', 'afro-taper', 'twists-taper', 'caesar-crop'] } } as never)
     const hidden = await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }))
     expect(hidden.status).toBe(400)
@@ -176,6 +176,55 @@ describe('POST /api/ai-looks/generate', () => {
     const j = await r.json()
     expect(j.unlimited).toBe(true)
     expect(j.tries_left).toBe(99)
-    expect(svc.reserveTry).toHaveBeenLastCalledWith(expect.anything(), 3, true)
+    expect(svc.reserveTry).toHaveBeenLastCalledWith(expect.anything(), 3, true, 3)
+  })
+
+  // addendum-women
+  const resetLimits = () => { svc.triesToday.mockReset(); svc.triesToday.mockResolvedValue({ device: 0, ip: 0 }); svc.reserveTry.mockResolvedValue(1)
+    svc.availability.mockResolvedValue({ ok: true, org: { id: 'org1', name: 'S', tries: 3, cards: null } }) }
+  const wAnswers = { texture: 'wavy', density: 'medium', current_top_in: 4, styling_min: 5, catalog: 'women', length_level: 5, cut_tolerance: 'some' }
+  it('women: a card from the women catalogue with a landmark length prompt and colour kept', async () => {
+    resetLimits()
+    const res = await POST(req({ path: 'examples', session_id: SID, answers: wAnswers, card_id: 'w-lob' }))
+    expect(res.status).toBe(200)
+    const prompt = gen.mock.calls[0][0].prompt as string
+    expect(prompt).toContain('collarbone length')
+    expect(prompt).toContain('must not be longer than in the photo')
+    expect(prompt).toContain('keep exactly the same hair colour')
+    expect(prompt).not.toMatch(/Beard:|Sides and back/)
+    expect((await res.json()).cut_card_text).toContain('Long bob')
+  })
+  it('women: a card of the other catalogue is rejected and refunded', async () => {
+    const res = await POST(req({ path: 'examples', session_id: SID, answers: wAnswers, card_id: 'buzz-lineup' }))
+    expect(res.status).toBe(400)
+    expect(svc.refundTry).toHaveBeenCalled()
+  })
+  it('women: tied-up hair is refunded with HAIR_TIED', async () => {
+    ai.analyze.mockResolvedValueOnce({ ...mockAnalysis('normal'), tied_up: true })
+    const res = await POST(req({ path: 'examples', session_id: SID, answers: wAnswers, card_id: 'w-lob' }))
+    expect(res.status).toBe(422)
+    expect((await res.json()).code).toBe('HAIR_TIED')
+    expect(gen).not.toHaveBeenCalled()
+  })
+  it('longer hair or a new colour is never shown: LOOK_CHANGED, try refunded', async () => {
+    resetLimits()
+    ai.lc.mockResolvedValue({ longer: true, colour_changed: false })
+    const res = await POST(req({ path: 'examples', session_id: SID, answers: wAnswers, card_id: 'w-lob' }))
+    expect(res.status).toBe(422)
+    expect((await res.json()).code).toBe('LOOK_CHANGED')
+    expect(svc.refundTry).toHaveBeenCalled()
+    ai.lc.mockResolvedValue({ longer: false, colour_changed: true })
+    const res2 = await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }))
+    expect((await res2.json()).code).toBe('LOOK_CHANGED')
+  })
+  it('friends test salon: 5 tries per device instead of 3', async () => {
+    svc.availability.mockResolvedValueOnce({ ok: true, org: { id: 'org1', name: 'S', tries: 5, cards: null, test: true } } as never)
+    svc.triesToday.mockResolvedValueOnce({ device: 4, ip: 4 })
+    const res = await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }))
+    expect(res.status).toBe(200)
+    expect(svc.reserveTry).toHaveBeenLastCalledWith(expect.anything(), 5, false, 5)
+    svc.availability.mockResolvedValueOnce({ ok: true, org: { id: 'org1', name: 'S', tries: 5, cards: null, test: true } } as never)
+    svc.triesToday.mockResolvedValueOnce({ device: 5, ip: 5 })
+    expect((await POST(req({ path: 'examples', session_id: SID, answers, card_id: 'buzz-lineup' }))).status).toBe(429)
   })
 })

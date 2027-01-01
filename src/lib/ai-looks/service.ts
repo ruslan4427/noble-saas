@@ -4,8 +4,10 @@
 import { randomUUID } from 'crypto'
 import { supabaseAdmin as db } from '@/lib/supabase-server'
 import { limitKey } from '@/lib/rate-limit'
-import { AI_CONSENT_VERSION, AI_LIMITS, aiFeatureOn, globalBudgetUsd, orgAiOn, subscriptionAllows, unlimitedSalon } from './config'
+import { AI_CONSENT_VERSION, AI_LIMITS, AI_TEST_LIMITS, aiFeatureOn, globalBudgetUsd, orgAiOn, subscriptionAllows, testSalon, unlimitedSalon } from './config'
 import type { StoredCutCard } from './types'
+
+export type CatalogDefault = 'men' | 'women' | 'ask'
 import { readComment, stripJpegMetadata, withComment } from './jpeg'
 
 export const DEVICE_COOKIE = 'nb_ai_dev'
@@ -14,7 +16,16 @@ const LOOKS = 'ai-looks'
 
 export type Unavailable = 'feature_off' | 'not_found' | 'salon_off' | 'plan' | 'salon_cap' | 'budget'
 
-export interface AiOrg { id: string; name: string; tries: number; cards: string[] | null; /** test salon (AI_UNLIMITED_SLUGS) */ unlimited?: boolean }
+export interface AiOrg { id: string; name: string; tries: number; cards: string[] | null; /** test salon (AI_UNLIMITED_SLUGS) */ unlimited?: boolean
+  /** Friends test salon (AI_TEST_SLUGS until AI_TEST_UNTIL, addendum-women §5). */ test?: boolean
+  /** Which catalogue opens first (addendum-women §1). */ catalog?: CatalogDefault }
+
+/** organizations.ai_catalog_default (women_test_mode.sql). Before the SQL runs: men, or ask for the test salon. */
+export async function catalogDefault(orgId: string, test = false): Promise<CatalogDefault> {
+  const { data, error } = await db.from('organizations').select('ai_catalog_default').eq('id', orgId).maybeSingle()
+  const v = !error && data ? (data as { ai_catalog_default?: string }).ai_catalog_default : null
+  return v === 'men' || v === 'women' || v === 'ask' ? v : test ? 'ask' : 'men'
+}
 
 /** Barber settings (addendum A3). Columns come from ai_looks_settings.sql; before it runs → defaults. */
 export interface AiPrefs { tries: number; cards: string[] | null; ready: boolean }
@@ -51,24 +62,29 @@ export async function availability(by: { slug: string } | { id: string }, env = 
   if (!orgAiOn(org)) return { ok: false, reason: 'salon_off' }
   if (!subscriptionAllows(org)) return { ok: false, reason: 'plan' }
   const unlimited = unlimitedSalon(org.slug, env)
-  const caps = await capsLeft(org.id, env, unlimited)
+  const test = !unlimited && testSalon(org.slug, env)
+  const caps = await capsLeft(org.id, env, unlimited, test)
   if (!caps.ok) return { ok: false, reason: caps.reason }
-  const prefs = await orgPrefs(org.id)
-  return { ok: true, org: { id: org.id, name: org.name, tries: prefs.tries, cards: prefs.cards, unlimited } }
+  const [prefs, catalog] = await Promise.all([orgPrefs(org.id), catalogDefault(org.id, test)])
+  return { ok: true, org: { id: org.id, name: org.name, tries: test ? AI_TEST_LIMITS.triesPerDevice : prefs.tries, cards: prefs.cards, unlimited, test, catalog } }
 }
 
 /** Salon monthly cap and the global Noble budget (P2). */
-export async function capsLeft(orgId: string, env = process.env, unlimited = false): Promise<{ ok: true } | { ok: false; reason: 'salon_cap' | 'budget' }> {
+export async function capsLeft(orgId: string, env = process.env, unlimited = false, test = false): Promise<{ ok: true } | { ok: false; reason: 'salon_cap' | 'budget' }> {
   const month = monthStart()
   const { data, error } = await db.from('ai_usage').select('org_id, generations, cost_cents').eq('month', month)
   if (error) return { ok: false, reason: 'budget' }
   const rows = (data ?? []) as { org_id: string; generations: number; cost_cents: number }[]
   const mine = rows.find((r) => r.org_id === orgId)
   if (!unlimited && (mine?.generations ?? 0) >= AI_LIMITS.perSalonPerMonth) return { ok: false, reason: 'salon_cap' }
+  // Friends test: all images (front, retries, side views) counted by cost, capped at AI_TEST_LIMITS.images.
+  if (test && testImagesUsed(Number(mine?.cost_cents ?? 0)) >= AI_TEST_LIMITS.images) return { ok: false, reason: 'salon_cap' }
   const spentUsd = rows.reduce((s, r) => s + Number(r.cost_cents || 0), 0) / 100
   if (spentUsd + AI_LIMITS.estCostPerImageUsd > globalBudgetUsd(env)) return { ok: false, reason: 'budget' }
   return { ok: true }
 }
+
+export const testImagesUsed = (costCents: number) => Math.floor(costCents / (AI_LIMITS.estCostPerImageUsd * 100) + 1e-9)
 
 export async function createSession(org: AiOrg, device: string, ip: string): Promise<AiSession | null> {
   const row = { org_id: org.id, device_hash: deviceHash(device), ip_hash: ipHash(ip), consent_version: AI_CONSENT_VERSION,
@@ -102,9 +118,9 @@ export async function triesToday(session: AiSession): Promise<{ device: number; 
 export const IP_TRIES_PER_DAY = AI_LIMITS.triesPerDevicePerDay * 3
 
 /** Reserve one try (optimistic: only if nobody else took it). Returns the new count or null. */
-export async function reserveTry(session: AiSession, limit: number = AI_LIMITS.triesPerClient, unlimited = false): Promise<number | null> {
+export async function reserveTry(session: AiSession, limit: number = AI_LIMITS.triesPerClient, unlimited = false, max: number = AI_LIMITS.triesPerClient): Promise<number | null> {
   const next = session.tries_used + 1
-  if (!unlimited && next > Math.min(limit, AI_LIMITS.triesPerClient)) return null
+  if (!unlimited && next > Math.min(limit, max)) return null
   const { data } = await db.from('ai_sessions').update({ tries_used: next }).eq('id', session.id).eq('tries_used', session.tries_used).select('tries_used')
   return data && data.length ? next : null
 }

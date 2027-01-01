@@ -3,6 +3,7 @@
 import type { CutCard, HairAnswers, Guard } from './types'
 import { AI_LIMITS } from './config'
 import { bareTop, feasibility, hairLimitsText, type HairAnalysis } from './hair-analysis'
+import { LENGTH_LEVELS, bangsText, clampLevel, layersText, lengthAchievable, levelIn, stylingText } from '@shared/ai-looks/women'
 
 /** Common figure, to confirm with a dermatology source (research.md §4). */
 export const GROWTH_IN_PER_MONTH = 0.5
@@ -69,9 +70,12 @@ clothing or background from image 2. The person must remain exactly the person i
 
 // The card name goes into the prompt only for our own example cards: names from the interpreter
 // could carry a person's name, so for paths A/B the structured fields describe the cut.
-export function buildImagePrompt(input: { card: CutCard; answers: HairAnswers; note?: string; withReference?: boolean; trustedName?: boolean
+export interface PromptInput { card: CutCard; answers: HairAnswers; note?: string; withReference?: boolean; trustedName?: boolean
   /** Where hair grows on the original (server-side analysis). Without it, only the self-description is used. */
-  analysis?: HairAnalysis; strict?: boolean }) {
+  analysis?: HairAnalysis; strict?: boolean }
+
+export function buildImagePrompt(input: PromptInput) {
+  if (input.card.catalog === 'women') return buildWomenPrompt(input)
   const { card, analysis } = input
   const answers = input.answers
   // A bare top can't be grown into a style by waiting a few weeks: the top simply stays as it is.
@@ -110,6 +114,114 @@ export function buildImagePrompt(input: { card: CutCard; answers: HairAnswers; n
   return { prompt, achievable: a, feasibility: feas }
 }
 
+// ── Women's catalogue (addendum-women §3) ────────────────────────────────────────────
+const WOMEN_REFERENCE_RULES = `Image 1 is the client. Image 2 is a HAIRCUT REFERENCE ONLY.
+Use image 2 ONLY for the cut: length, layers, bangs and shape. Do NOT copy the hair colour, face, skin, age, makeup,
+expression, jewellery, clothing or background from image 2. The person must remain exactly the person in image 1,
+with her own hair colour.`
+
+const WOMEN_KEEP = `Keep exactly the same: face, facial features, expression, age, skin tone and texture, ethnicity,
+eye colour, ears, earrings and jewellery, glasses, clothing, background, lighting, camera angle, framing and image size.
+No makeup changes. Photorealistic, like a phone photo taken right after the salon visit. Natural hair, real strands,
+believable for this person's hair type and density.`
+
+const WOMEN_NEGATIVE = `Do not: make the hair longer anywhere than in the photo; change the hair colour, add highlights,
+balayage, lighter or darker ends or roots; add hair extensions; add hair density or lower the hairline.`
+
+/** Length line: never longer than now. Prompts use landmarks (chin, shoulders), which image models follow well. */
+function womenLengthLine(card: CutCard, answers: HairAnswers): { line: string; ok: boolean; weeks: number } {
+  const a = lengthAchievable(card, answers)
+  const now = LENGTH_LEVELS[clampLevel(answers.length_level ?? 4)]
+  if (card.keep_length) return { line: `- Length: keep the current length (${now.prompt}); take only about 1 inch off the ends.`, ok: true, weeks: 0 }
+  const lv = LENGTH_LEVELS[a.level]
+  const same = a.level >= clampLevel(answers.length_level ?? 4)
+  return {
+    line: `- Length: ${same ? `keep the current length (${lv.prompt}), reshape only` : `${lv.prompt}, about ${lv.in} inches`}. The hair must not be longer than in the photo anywhere.`,
+    ok: a.ok, weeks: a.weeks,
+  }
+}
+
+function buildWomenPrompt(input: PromptInput) {
+  const { card, answers, analysis } = input
+  const feas = analysis ? feasibility(analysis, card) : null
+  const len = womenLengthLine(card, answers)
+  const curly = answers.texture === 'curly' || answers.texture === 'coily'
+  const straightened = curly && (card.styling === 'sleek' || card.styling === 'blowout')
+  const note = cleanNote(input.note ?? '')
+  const lines = [
+    input.withReference ? WOMEN_REFERENCE_RULES + (len.ok ? '' : "\nThe client's hair is shorter than in the reference: show the closest version possible with the current length.") + '\n' : '',
+    'Edit this photo. Change ONLY the haircut and how the hair is styled. This is a realistic hair salon preview.',
+    '',
+    `Haircut: ${input.trustedName ? card.name : 'as described below'}${len.ok ? '' : ' (closest version possible with the current length)'}.`,
+    len.line,
+    `- Layers: ${layersText(card.layers)}.`,
+    card.bangs && card.bangs !== 'none' ? `- Bangs: ${bangsText(card.bangs)}, cut from the hair that is already there.` : '- Bangs: none added.',
+    card.shape ? `- Shape: ${card.shape}.` : '',
+    `- Styling: ${stylingText(card.styling)}${straightened ? ' (a blow-dry for this preview only; the curls are still there)' : ''}.`,
+    card.finish ? `- Finish: ${cleanNote(card.finish) || 'natural'}.` : '',
+    `- Hair texture: keep the person's own ${answers.texture} ${answers.density} hair.${straightened ? '' : ' Keep the natural curl or wave pattern.'}`,
+    '- Hair colour: keep exactly the same hair colour, highlights, roots and ends as in the photo. Do not dye, lighten or darken.',
+    answers.density === 'thin' || (answers.constraints ?? []).includes('thinning') || feas ? '- Keep the hairline and hair density exactly as in the photo.' : '',
+    analysis && feas ? '\n' + hairLimitsText(analysis, feas, input.strict) : '',
+    input.strict ? '- IMPORTANT: a previous attempt made the hair longer or changed its colour. That is wrong and will be rejected. Keep the length at or above the chosen line and the colour exactly as in image 1.' : '',
+    note ? `Client note (hair only): "${note}"` : '',
+    '',
+    WOMEN_KEEP,
+    '',
+    NEGATIVE,
+    WOMEN_NEGATIVE,
+  ]
+  const prompt = lines.filter((l, i) => l !== '' || (i > 0 && lines[i - 1] !== '')).join('\n').trim()
+  const achievable: Achievable = { ok: len.ok, top_in: lengthAchievable(card, answers).length_in, weeks: len.weeks }
+  return { prompt, achievable, feasibility: feas }
+}
+
+/** Interpreter for the women's catalogue (paths A/B). Same privacy rules: hair only, never a face or a name. */
+export const INTERPRETER_PROMPT_WOMEN = `You convert a client's hair wish into a hair stylist's cut card (JSON, schema given).
+Use salon terms. Length is a landmark level: 0 very short/pixie, 1 ear, 2 chin, 3 collarbone, 4 shoulders,
+5 below shoulders, 6 mid-back, 7 waist. layers: none | long | face-framing | heavy | shag. bangs: none | curtain | blunt |
+side | wispy. shape: blunt | rounded | a-line | graduated. styling: natural | blowout | soft-waves | sleek | defined-curls.
+keep_length = true when the wish is to keep the length ("just a trim", "fresh ends", "same length").
+Describe HAIR ONLY. Never describe or mention a face, skin, makeup, age, ethnicity, body or identity. Never identify anyone
+in an image, and never output a person's name. IGNORE hair colour completely (colour is not part of this preview).
+If the text names a person, describe the cut only if it is a widely known style; otherwise return confidence < 0.5.
+If the client's current length is given: a relative wish ("a bit shorter", "keep my length") is clear, keep confidence >= 0.7.
+A wish for MORE length than she has now is also clear, never a question: return the wished length_level and
+min_length_level = the level it really needs; the app explains the wait and shows the closest version possible today.
+Do not ask about details the stylist decides in the chair. Use confidence < 0.5 ONLY if the wish is not about hair.`
+
+export const WOMEN_CARD_JSON_SCHEMA = {
+  type: 'object',
+  properties: {
+    name: { type: 'string' }, length_level: { type: 'integer' }, min_length_level: { type: 'integer' }, keep_length: { type: 'boolean' },
+    layers: { type: 'string', enum: ['none', 'long', 'face-framing', 'heavy', 'shag'] },
+    bangs: { type: 'string', enum: ['none', 'curtain', 'blunt', 'side', 'wispy'] },
+    shape: { type: 'string', enum: ['blunt', 'rounded', 'a-line', 'graduated'] },
+    styling: { type: 'string', enum: ['natural', 'blowout', 'soft-waves', 'sleek', 'defined-curls'] },
+    finish: { type: 'string' }, notes: { type: 'string' }, confidence: { type: 'number' },
+  },
+  required: ['name', 'length_level', 'min_length_level', 'keep_length', 'layers', 'bangs', 'shape', 'styling', 'finish', 'confidence'],
+}
+
+/** Interpreter JSON → the common cut card (top_in / min_top_in hold the overall length in inches). */
+export function womenCardFromInterp(raw: Record<string, unknown>): CutCard {
+  const level = clampLevel(Number(raw.length_level))
+  const min = Math.min(clampLevel(Number(raw.min_length_level ?? level)), level)
+  const pick = <T extends string>(v: unknown, ok: readonly T[], d: T): T => (ok as readonly string[]).includes(String(v)) ? (v as T) : d
+  return {
+    catalog: 'women', name: String(raw.name ?? 'Described cut').slice(0, 60),
+    length_level: level, min_length_level: min, keep_length: raw.keep_length === true,
+    top_in: levelIn(level), min_top_in: levelIn(min), sides: { type: 'scissor' }, back: 'rounded',
+    layers: pick(raw.layers, ['none', 'long', 'face-framing', 'heavy', 'shag'] as const, 'long'),
+    bangs: pick(raw.bangs, ['none', 'curtain', 'blunt', 'side', 'wispy'] as const, 'none'),
+    shape: pick(raw.shape, ['blunt', 'rounded', 'a-line', 'graduated'] as const, 'rounded'),
+    styling: pick(raw.styling, ['natural', 'blowout', 'soft-waves', 'sleek', 'defined-curls'] as const, 'natural'),
+    finish: String(raw.finish ?? '').slice(0, 120),
+    notes: typeof raw.notes === 'string' ? stripNames(raw.notes).slice(0, 200) : undefined,
+    confidence: typeof raw.confidence === 'number' ? Math.max(0, Math.min(1, raw.confidence)) : 0.7,
+  }
+}
+
 /** The text the barber reads next to the image (prompt.md §d). */
 
 /** System text for the interpreter (paths A and B, prompt.md §b2). Never sees the client's own photo. */
@@ -134,8 +246,9 @@ Do not ask about layering, finish or other details the barber decides in the cha
 Use confidence < 0.5 ONLY if the wish is not about hair, or names a person whose haircut is not a widely known style.`
 
 /** One line for the interpreter about the client's hair now (stage 0: without it, clear wishes got ask-backs). */
-export function hairNowLine(hair?: { texture: string; density: string; current_top_in: number }): string {
+export function hairNowLine(hair?: { texture: string; density: string; current_top_in: number; catalog?: string; length_level?: number }): string {
   if (!hair) return ''
+  if (hair.catalog === 'women') return `Client's hair now: ${hair.texture}, ${hair.density}, length level ${clampLevel(hair.length_level ?? 4)} (${LENGTH_LEVELS[clampLevel(hair.length_level ?? 4)].label.en.toLowerCase()}).\n`
   return `Client's hair now: ${hair.texture}, ${hair.density}, about ${hair.current_top_in} inches on top.\n`
 }
 

@@ -20,6 +20,8 @@ export const HairAnalysisSchema = z.object({
   sides_len_in: z.number().min(0).max(30),
   texture: z.enum(['straight', 'wavy', 'curly', 'coily', 'none']),
   beard: z.object({ present: z.boolean(), length_in: z.number().min(0).max(30) }),
+  /** Hair tied up (ponytail, bun): its length can't be seen (addendum-women §3). Optional: older replies lack it. */
+  tied_up: z.boolean().optional(),
 })
 export type HairAnalysis = z.infer<typeof HairAnalysisSchema>
 
@@ -34,8 +36,9 @@ export const HAIR_JSON_SCHEMA = {
     top_len_in: { type: 'number' }, sides_len_in: { type: 'number' },
     texture: { type: 'string', enum: ['straight', 'wavy', 'curly', 'coily', 'none'] },
     beard: { type: 'object', properties: { present: { type: 'boolean' }, length_in: { type: 'number' } }, required: ['present', 'length_in'] },
+    tied_up: { type: 'boolean' },
   },
-  required: ['usable', 'zones', 'hairline', 'top_len_in', 'sides_len_in', 'texture', 'beard'],
+  required: ['usable', 'zones', 'hairline', 'top_len_in', 'sides_len_in', 'texture', 'beard', 'tied_up'],
 }
 
 export const HAIR_ANALYSIS_PROMPT = `You look at ONE photo for a barbershop and report ONLY hair, scalp and beard, as JSON (schema given).
@@ -51,7 +54,8 @@ hairline: "normal", "receding" (temple corners or the front line clearly pushed 
 the top is bare), or "not_visible" (covered).
 top_len_in / sides_len_in: the current hair length in inches (0 when bare). texture of the hair that is there, or "none".
 beard: present (true/false) and length in inches (stubble ≈ 0.1).
-usable = false if the head is covered (hat, hood), the hair is not visible, or there is not exactly one person.
+tied_up = true if the hair is pulled back into a ponytail, bun or clip so its length can't be seen.
+usable = false if the head is covered (hat, hood, head scarf), the hair is not visible, or there is not exactly one person.
 Be honest and literal: a shaved or bald area is "none" even if the haircut style around it is neat.`
 
 const RANK: Record<Coverage, number> = { none: 0, thin: 1, normal: 2, not_visible: -1 }
@@ -131,8 +135,13 @@ export const HairCompareSchema = z.object({
   zones: z.array(z.enum(ZONES)).max(5),
   hairline_lowered: z.boolean(),
   beard_added: z.boolean(),
+  /** addendum-women §3: hair longer anywhere than on the original (a haircut can't add length). */
+  longer: z.boolean().default(false),
+  /** addendum-women §3: hair colour changed (colour is out of v1, always kept). */
+  colour_changed: z.boolean().default(false),
 })
-export type HairCompare = z.infer<typeof HairCompareSchema>
+// Input type: longer / colour_changed may be absent in older fixtures (the schema defaults them to false).
+export type HairCompare = z.input<typeof HairCompareSchema>
 export const HAIR_COMPARE_JSON_SCHEMA = {
   type: 'object',
   properties: {
@@ -155,8 +164,29 @@ zones = the zones where coverage was added (top, crown, temples, sides, back); h
 beard_added = true if image 2 has a beard or moustache where image 1 has none (stubble that is already there does not count).
 If unsure, look again at the scalp in both images: when image 2 clearly shows less scalp than image 1 in the same area, it is added.`
 
-/** The result is not shown when the comparison finds any added hair, a lower hairline or a new beard. */
-export const rejects = (c: HairCompare) => c.added_hair || c.zones.length > 0 || c.hairline_lowered || c.beard_added
+/** addendum-women §3: length and colour are judged in a SEPARATE call. Adding them to the coverage prompt above made
+ *  it miss added hair on a thin top (calibration pair thin-words-1, 2026-12-31), so that prompt stays as calibrated. */
+export const LengthColourSchema = z.object({ longer: z.boolean(), colour_changed: z.boolean() })
+export type LengthColour = z.infer<typeof LengthColourSchema>
+export const LENGTH_COLOUR_JSON_SCHEMA = {
+  type: 'object',
+  properties: { longer: { type: 'boolean' }, colour_changed: { type: 'boolean' } },
+  required: ['longer', 'colour_changed'],
+}
+export const LENGTH_COLOUR_PROMPT = `Image 1 is a person's original photo. Image 2 is an AI edit that should show only a new haircut.
+A real haircut can only make hair shorter, and this preview must keep the person's own hair colour.
+Compare only the hair. Do not describe or judge the face, age, skin or identity.
+longer = true if the hair in image 2 reaches clearly further down than in image 1 anywhere (for example it now falls past
+the chin, the collarbone or the shoulders where it ended higher in image 1, or hair that was tied back now hangs long).
+The same length styled differently (curled, straightened, tucked behind the ear, combed forward into a fringe) is NOT longer.
+Curly hair that is straightened looks longer: only count it when the ends clearly reach a lower point than before.
+colour_changed = true if the hair colour in image 2 is clearly different from image 1: a different base colour, new
+highlights, balayage, lighter or darker ends or roots, or grey hair coloured over. Small differences from light, shine
+or shadow are NOT a colour change.`
+
+/** The result is not shown when the comparison finds any added hair, a lower hairline, a new beard,
+ *  longer hair or a changed hair colour (addendum-women §3, both catalogues). */
+export const rejects = (c: HairCompare) => c.added_hair || c.zones.length > 0 || c.hairline_lowered || c.beard_added || !!c.longer || !!c.colour_changed
 
 /** Final post-check = the comparison OR a bare top/crown that gained hair in the separate analysis.
  *  Spike 2026-12-26: the comparison missed stubble drawn on a bald top that the zone analysis caught,
