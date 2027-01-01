@@ -15,6 +15,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { CalendarCheck, Check, UserPlus } from 'lucide-react'
 import type { Lang } from '@/components/LangToggle'
 import { CUES, DONE_CUE, type Cue, type Target } from './phone-flow-cues'
+import { HeroGlow } from './HeroGlow'
 
 const SALON = 'Oakline Barbers'
 const BARBERS = ['Alex', 'Jordan', 'Sam']
@@ -186,16 +187,7 @@ export default function PhoneFlow({ lang, bookedChip }: { lang: Lang; bookedChip
 
   return (
     <figure ref={figRef} aria-hidden="true" className="nb-phone3d pointer-events-none relative mx-auto select-none [perspective:1800px] md:mx-0 md:justify-self-center">
-      {/* Lime glow behind the phone: radial gradients (no blur filter), moved only by transform and opacity.
-          Outer layer: weaker on mobile; middle: a touch brighter on Booked (peak 0.18 vs 0.15). */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-0 opacity-[0.67] md:opacity-100">
-        <div className={`absolute inset-0 transition-opacity duration-[1120ms] ${EASE} ${cue.screen === 'done' ? 'opacity-100' : 'opacity-[0.833]'}`}>
-          <div className="nb-glow-a absolute left-1/2 top-1/2 -ml-[210px] -mt-[340px] h-[680px] w-[420px] rounded-full md:-ml-[290px] md:-mt-[460px] md:h-[920px] md:w-[580px]"
-            style={{ background: 'radial-gradient(closest-side, var(--nb-signal-400), transparent)' }} />
-          <div className="nb-glow-b absolute left-1/2 top-1/2 -ml-[60px] -mt-[120px] h-[300px] w-[300px] rounded-full md:-ml-[40px] md:-mt-[80px] md:h-[420px] md:w-[420px]"
-            style={{ background: 'radial-gradient(closest-side, var(--nb-signal-400), transparent)' }} />
-        </div>
-      </div>
+      <HeroGlow booked={cue.screen === 'done'} />
 
       {/* tilt (cursor) → enter (first paint) → sway (loop) → face (turns to viewer on Booked) → body */}
       <div ref={tiltRef} className="relative z-[1] [transform-style:preserve-3d]">

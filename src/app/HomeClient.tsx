@@ -169,7 +169,9 @@ export default function HomeClient() {
       </nav>
 
       <div id="main-content" ref={contentRef}>
-        <section className="px-6 py-16 md:py-12">
+        {/* overflow-x-clip: the glow platform reaches past the viewport sides without a scrollbar;
+            the bottom padding leaves room for the platform under the phone. */}
+        <section className="overflow-x-clip px-6 pb-20 pt-16 md:pb-28 md:pt-12">
           <div className="mx-auto grid max-w-[1200px] items-center gap-16 md:gap-12 md:grid-cols-[1.1fr_0.9fr]">
             <div className="text-center md:text-left">
               <h1 className="mb-4 text-[40px] font-semibold leading-[44px] tracking-[-0.035em] md:text-[56px] md:leading-[60px]">
