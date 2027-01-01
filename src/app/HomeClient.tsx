@@ -7,7 +7,7 @@ import LangToggle, { type Lang } from '@/components/LangToggle'
 import { BTN_PRIMARY, BTN_SECONDARY, FOCUS, NAV_LINK, H2 as H2_BASE } from '@/components/ui'
 import PhoneFlow from '@/components/landing/PhoneFlow'
 import Stardust from '@/components/landing/Stardust'
-import { CountUp, HeaderVeil, RiseWords, headerCls, useReveal, useScrolled } from '@/components/landing/motion'
+import { CountUp, RiseWords, headerCls, useReveal, useScrolled } from '@/components/landing/motion'
 
 const H2 = `text-center ${H2_BASE}`
 /** Landing buttons lift 1px on hover (the shared button already animates translate and scale). */
@@ -130,7 +130,6 @@ export default function HomeClient() {
       </a>
 
       <nav aria-label="Main navigation" className={`sticky top-0 z-50 border-b ${headerCls(scrolled || menuOpen)}`}>
-        <HeaderVeil solid={scrolled || menuOpen} />
         <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-5 sm:px-6">
           <Link href="/" className={`inline-flex items-center rounded-control ${FOCUS}`} aria-label="Noble — home"><Logo height={26} title="" /></Link>
 
@@ -176,9 +175,9 @@ export default function HomeClient() {
         {/* The hero starts under the sticky header (-65px = its height + line; the padding adds it back, so the
             content sits where it did) and the glow and star dust show through the see-through header. */}
         <section className="relative -mt-[65px] overflow-x-clip px-6 pb-16 pt-[129px] md:pb-12 md:pt-[113px]">
-          <Stardust variant="hero" avoidTop={65} />
+          <Stardust variant="hero" />
           <div className="relative z-[1] mx-auto grid max-w-[1200px] items-center gap-16 md:gap-12 md:grid-cols-[1.1fr_0.9fr]">
-            <div data-stardust-avoid className="text-center md:text-left">
+            <div className="text-center md:text-left">
               <h1 className="mb-4 text-[40px] font-semibold leading-[44px] tracking-[-0.035em] md:text-[56px] md:leading-[60px]">
                 <RiseWords key={`a-${lang}`} text={t.hero.h1a} /><br />
                 <span className="text-accent-ink"><RiseWords key={`b-${lang}`} text={t.hero.h1b} start={t.hero.h1a.split(' ').length * 70} /></span>
@@ -267,10 +266,10 @@ export default function HomeClient() {
           <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 z-0 h-[260px] w-[1100px] -translate-x-1/2 -translate-y-1/2 -rotate-[24deg] rounded-full opacity-[0.16]"
             style={{ background: 'radial-gradient(closest-side, var(--nb-signal-400), transparent)' }} />
           <Stardust variant="cta" />
-          <div data-stardust-avoid="0.5" className="relative z-[1] mx-auto max-w-[640px]">
+          <div className="relative z-[1] mx-auto max-w-[640px]">
           <h2 data-reveal className="mb-4 text-[36px] font-semibold leading-[42px] tracking-[-0.03em] text-ink">{t.cta.title}</h2>
           <p data-reveal="1" className="mb-8 text-ink-secondary">{t.cta.sub}</p>
-          <Link href="/signup" data-reveal="2" className={`${BTN_PRIMARY} ${LIFT} nb-shimmer h-[52px] px-8 text-[15px]`}>
+          <Link href="/signup" data-reveal="2" data-stardust-focus className={`${BTN_PRIMARY} ${LIFT} nb-shimmer h-[52px] px-8 text-[15px]`}>
             {t.cta.btn}
           </Link>
           </div>

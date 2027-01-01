@@ -1,7 +1,7 @@
 'use client'
-// "Star dust" behind a landing section: thousands of 1–2px points, white with ~20% lime, gathered into
-// a cloud (hero: around the phone; cta: a diagonal band from bottom-left to top-right) and thinning out
-// to the sides. Decoration only.
+// "Star dust" behind a landing section: 1600 points of 1–2px (mobile 40%), white with ~20% lime. They
+// spread out radially from [data-stardust-focus] (hero: the phone; cta: the button): densest there, thinning
+// smoothly to ~5% at the section edges, and a little dimmer toward the edges too. Decoration only.
 //
 // Motion: every point circles its own anchor on a loop stretched along the diagonal (8–20 px/s, nearer
 // points faster), and a travelling wave runs along the diagonal like a current. Points twinkle 0.3 <-> 1.
@@ -11,8 +11,7 @@
 // One 2D canvas per section, no libraries. It starts after the window load event (LCP and CLS untouched),
 // caps DPR at 2, stops while off screen or in a hidden tab, and finds the points near the cursor through a
 // grid (spatial hash), not a scan of all of them. With prefers-reduced-motion it draws one still frame and
-// does not react. Text stays on a clean dark background: points over [data-stardust-avoid] are rarer and
-// dimmer, easing back to full outside it. [data-stardust-focus] marks the centre of the hero cloud.
+// does not react.
 import { useEffect, useRef } from 'react'
 
 type Variant = 'hero' | 'cta'
@@ -24,7 +23,7 @@ type Star = {
   cx: number; cy: number // base position this frame (orbit + current, no push, no parallax)
 }
 
-const COUNT: Record<Variant, number> = { hero: 512, cta: 768 } // desktop; mobile gets 40%
+const COUNT: Record<Variant, number> = { hero: 1600, cta: 1600 } // desktop; mobile gets 40%
 const PARALLAX = 10 // px, for the nearest points
 export const RADIUS = 140 // cursor reach, px
 const CELL = RADIUS
@@ -32,30 +31,38 @@ const CELL = RADIUS
 const DIR = { x: Math.cos(-0.42), y: Math.sin(-0.42) }
 const PERP = { x: -DIR.y, y: DIR.x }
 
-const gauss = (d2: number) => Math.exp(-d2 / 2)
 const smooth = (u: number) => { const c = Math.max(0, Math.min(1, u)); return c * c * (3 - 2 * c) }
-const EDGE = 90 // px: fade-in of density and brightness outside a [data-stardust-avoid] block
 
-export function weightFn(variant: Variant, w: number, h: number, focus: { x: number; y: number }) {
-  if (variant === 'hero') {
-    const sx = Math.max(240, w * 0.22), sy = Math.max(300, h * 0.42)
-    return (x: number, y: number) => {
-      const dx = (x - focus.x) / sx, dy = (y - focus.y) / sy
-      // a faint band through the phone, rising to the right
-      const band = ((x - focus.x) * 0.5 + (y - focus.y) * 0.866) / Math.max(160, w * 0.1)
-      // fairly even across the hero (no empty patches): a wide floor, a mild lift at the phone
-      return 0.8 + 0.25 * gauss(dx * dx + dy * dy) + 0.08 * gauss(band * band)
-    }
+/** 0 at the centre … 1 at the section edge, measured along the ray from the centre, so the falloff
+ *  reaches the edge in every direction (the phone sits off centre in the hero). */
+export function edgeDistance(x: number, y: number, w: number, h: number, cx: number, cy: number) {
+  const dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy)
+  if (d < 1e-6) return 0
+  const ux = dx / d, uy = dy / d
+  const tx = ux > 0 ? (w - cx) / ux : ux < 0 ? -cx / ux : Infinity
+  const ty = uy > 0 ? (h - cy) / uy : uy < 0 ? -cy / uy : Infinity
+  return Math.min(1, d / Math.max(1, Math.min(tx, ty)))
+}
+
+/** Density at edge distance u: 1 at the centre, a smooth fall to 0.05 at the edge (no rings, no borders). */
+export const density = (u: number) => 0.05 + 0.95 * (1 - smooth(u)) ** 1.6
+
+/** n points, densest at (cx, cy) and thinning out radially to ~5% at the edges. Candidates come from a
+ *  jittered grid (no clumps, no holes); n of them are drawn by weight (Efraimidis–Spirakis), so the count
+ *  is exact. Each point carries its edge distance u for the brightness falloff. */
+export function radialSpread(w: number, h: number, n: number, cx: number, cy: number, rnd: () => number = Math.random) {
+  const m = n * 6
+  const cell = Math.sqrt((w * h) / m)
+  const cols = Math.max(1, Math.round(w / cell)), rows = Math.max(1, Math.ceil(m / cols))
+  const cw = w / cols, ch = h / rows
+  const cand: { x: number; y: number; u: number; key: number }[] = []
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const x = (c + 0.05 + rnd() * 0.9) * cw, y = (r + 0.05 + rnd() * 0.9) * ch
+    const u = edgeDistance(x, y, w, h, cx, cy)
+    cand.push({ x, y, u, key: Math.log(Math.max(1e-12, rnd())) / density(u) })
   }
-  // cta: a galaxy band on the diagonal (bottom-left → top-right) with a brighter core in the middle
-  const x0 = w * 0.1, y0 = h, x1 = w * 0.9, y1 = 0
-  const len = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / len, ny = (x1 - x0) / len
-  const sigma = Math.max(70, h * 0.2)
-  return (x: number, y: number) => {
-    const d = ((x - x0) * nx + (y - y0) * ny) / sigma
-    const along = ((x - x0) * (x1 - x0) + (y - y0) * (y1 - y0)) / (len * len) - 0.5
-    return 0.18 + gauss(d * d) * (0.55 + 0.45 * gauss((along / 0.22) ** 2))
-  }
+  cand.sort((a, b) => b.key - a.key)
+  return cand.slice(0, n)
 }
 
 /** Push away from the cursor within RADIUS, in px/s². */
@@ -74,8 +81,7 @@ export function springStep(s: { dx: number; dy: number; vx: number; vy: number }
   s.dy += s.vy * dt
 }
 
-/** avoidTop: px at the top of the section that sit under the sticky header (thinned like text). */
-export default function Stardust({ variant, avoidTop = 0 }: { variant: Variant; avoidTop?: number }) {
+export default function Stardust({ variant }: { variant: Variant }) {
   const ref = useRef<HTMLCanvasElement>(null)
 
   useEffect(() => {
@@ -101,36 +107,10 @@ export default function Stardust({ variant, avoidTop = 0 }: { variant: Variant; 
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr)
       const mobile = !fine || w < 768
       const n = Math.round(COUNT[variant] * (mobile ? 0.4 : 1))
-      const rel = (el: Element | null) => {
-        if (!el) return null
-        const b = el.getBoundingClientRect()
-        return { l: b.left - r.left, t: b.top - r.top, r: b.right - r.left, b: b.bottom - r.top }
-      }
-      const f = rel(host.querySelector('[data-stardust-focus]'))
-      const focus = f ? { x: (f.l + f.r) / 2, y: (f.t + f.b) / 2 } : { x: w / 2, y: h / 2 }
-      // data-stardust-avoid="0.5" keeps 50% of the points over that text (default 0.25), and they are
-      // dimmer; both ease back to full over EDGE px outside it, so there is no visible border.
-      const avoid = [...host.querySelectorAll<HTMLElement>('[data-stardust-avoid]')].map(el => ({ ...rel(el)!, k: parseFloat(el.dataset.stardustAvoid || '') || 0.25 }))
-      // a band at the top that sits under the see-through header (logo, menu, button)
-      if (avoidTop) avoid.push({ l: -1e4, t: -1e4, r: 1e4, b: avoidTop, k: 0.25 })
-      const avoidT = (x: number, y: number) => {
-        let k = 1, t = 1
-        for (const a of avoid) {
-          const d = Math.hypot(Math.max(a.l - x, 0, x - a.r), Math.max(a.t - y, 0, y - a.b))
-          const e = smooth(d / EDGE)
-          if (e < t) { t = e; k = a.k + (1 - a.k) * e }
-        }
-        return { k, t }
-      }
-      const weight = weightFn(variant, w, h, focus)
-      let max = 0
-      for (let i = 0; i < 400; i++) max = Math.max(max, weight(Math.random() * w, Math.random() * h))
-      max = Math.max(max, weight(focus.x, focus.y), 1)
+      const fr = host.querySelector('[data-stardust-focus]')?.getBoundingClientRect()
+      const cx = fr ? (fr.left + fr.right) / 2 - r.left : w / 2, cy = fr ? (fr.top + fr.bottom) / 2 - r.top : h / 2
       stars = []
-      for (let tries = 0; stars.length < n && tries < n * 60; tries++) {
-        const x = Math.random() * w, y = Math.random() * h
-        const { k, t: edge } = avoidT(x, y)
-        if (Math.random() * max > weight(x, y) * k) continue
+      for (const { x, y, u } of radialSpread(w, h, n, cx, cy)) {
         const z = 0.2 + Math.random() * 0.8 // depth: 1 = nearest
         const speed = 8 + 12 * z // px/s along the orbit
         const rx = 14 + 36 * z, ry = rx * (0.3 + Math.random() * 0.3)
@@ -138,7 +118,7 @@ export default function Stardust({ variant, avoidTop = 0 }: { variant: Variant; 
           ax: x, ay: y, rx, ry, om: (speed / ((rx + ry) / 2)) * (Math.random() < 0.5 ? 1 : -1), th: Math.random() * Math.PI * 2,
           dx: 0, dy: 0, vx: 0, vy: 0,
           z, s: (Math.random() < 0.82 ? 1 : 1.6) * (0.75 + z * 0.35),
-          a: (0.35 + Math.random() * 0.55) * (0.5 + 0.5 * edge),
+          a: (0.35 + Math.random() * 0.55) * (0.55 + 0.45 * (1 - smooth(u))), // dimmer toward the edges
           ph: Math.random() * Math.PI * 2, sp: 0.4 + Math.random() * 1.2, b: 1,
           lime: Math.random() < 0.2, cx: x, cy: y,
         })
@@ -276,7 +256,7 @@ export default function Stardust({ variant, avoidTop = 0 }: { variant: Variant; 
       window.removeEventListener('load', onLoad)
       document.removeEventListener('visibilitychange', sync)
     }
-  }, [variant, avoidTop])
+  }, [variant])
 
   return (
     <canvas ref={ref} aria-hidden="true"
