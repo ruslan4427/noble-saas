@@ -41,8 +41,9 @@ export function HeaderVeil({ solid }: { solid: boolean }) {
  *  Decoration only — content can never stay hidden: elements already on screen are never hidden, the
  *  observer fires on the first visible pixel (threshold 0, no negative margin: the old -10% bottom margin
  *  left the footer, which sits in the last 10% of the viewport at the end of the page, invisible), reaching
- *  the end of the page shows everything, and 1.5 s after load anything still hidden is shown. Without JS
- *  nothing is hidden at all. */
+ *  the end of the page shows everything, and after load or an anchor jump anything already on screen is
+ *  shown at once. Content further down still rises in as it is scrolled to. Without JS or with reduced
+ *  motion nothing is hidden at all. */
 export function useReveal(root: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const host = root.current
@@ -65,12 +66,16 @@ export function useReveal(root: RefObject<HTMLElement | null>) {
     const atEnd = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4
     const onScroll = () => { if (atEnd()) showAll() }
     window.addEventListener('scroll', onScroll, { passive: true })
-    const arm = () => timers.push(setTimeout(showAll, 1500))
+    // safety net for what is already on screen (after load, or after jumping to an #anchor)
+    const showVisible = () => { for (const el of els) { const b = el.getBoundingClientRect(); if (b.top < window.innerHeight && b.bottom > 0) show(el) } }
+    const arm = () => requestAnimationFrame(showVisible)
     if (document.readyState === 'complete') arm(); else window.addEventListener('load', arm, { once: true })
+    window.addEventListener('hashchange', arm)
     return () => {
       io.disconnect(); timers.forEach(clearTimeout)
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('load', arm)
+      window.removeEventListener('hashchange', arm)
     }
   }, [root])
 }
