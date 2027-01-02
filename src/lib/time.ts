@@ -16,3 +16,18 @@ export function salonNow(tz?: string | null, at: Date = new Date()): { ymd: stri
   } catch { return salonNow(undefined, at) } // unknown timezone → the browser's
   return { ymd: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour) * 60 + Number(p.minute) }
 }
+
+/** YYYY-MM-DD plus n calendar days (pure date arithmetic, no time zone involved). */
+export function addDaysYmd(ymd: string, n: number): string {
+  const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+/** "Today" / "Tomorrow" / "Yesterday" / "Jan 7" for a booking date, judged by the salon's calendar day. */
+export function dayLabel(dateStr: string, tz?: string | null, at: Date = new Date()): string {
+  const today = salonNow(tz, at).ymd
+  if (dateStr === today) return 'Today'
+  if (dateStr === addDaysYmd(today, 1)) return 'Tomorrow'
+  if (dateStr === addDaysYmd(today, -1)) return 'Yesterday'
+  return new Date(dateStr + 'T12:00:00Z').toLocaleDateString('en-US', { day: 'numeric', month: 'short', timeZone: 'UTC' })
+}
