@@ -33,6 +33,15 @@ describe('moveBooking (shared by owner and client)', () => {
     expect(db.updates[0]).toMatchObject({ time_slot: '11:00', reminder_sent: false })
     expect(db.filters).toContain('status')
   })
+  it('moved to less than 2 h away: no reminder right after the reschedule message', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2027-01-05T15:00:00Z')) // 9:00 AM in Chicago
+    try {
+      await moveBooking({ bookingId: 'b1', newDate: '2027-01-05', newTime: '10:00', asClient: true })
+      expect(db.updates[0]).toMatchObject({ reminder_at: '2027-01-05T14:00:00.000Z', reminder_sent: true })
+      await moveBooking({ bookingId: 'b1', newDate: '2027-01-05', newTime: '12:00', asClient: true })
+      expect(db.updates[1]).toMatchObject({ reminder_at: '2027-01-05T16:00:00.000Z', reminder_sent: false })
+    } finally { vi.useRealTimers() }
+  })
   it('slot taken (validation) → 409 SLOT_OCCUPIED', async () => {
     validate.mockResolvedValue({ code: 'booking_overlap', message: 'taken', status: 409 })
     expect(await moveBooking({ bookingId: 'b1', newDate: future(), newTime: '11:00', asClient: true })).toMatchObject({ ok: false, status: 409, code: 'SLOT_OCCUPIED' })

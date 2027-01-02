@@ -68,6 +68,16 @@ describe('POST /api/bookings', () => {
     expect(notify).toHaveBeenCalledWith(row.id, false)
   })
 
+  it('schedules the reminder 2 h before; a visit less than 2 h away gets none (confirmation only)', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] }); vi.setSystemTime(new Date('2027-01-05T14:00:00Z')) // 9:00 AM in New York
+    try {
+      await call({ ...body, date: '2027-01-05', time: '13:00' })
+      expect(db.inserted[0]).toMatchObject({ reminder_at: '2027-01-05T16:00:00.000Z', reminder_sent: false })
+      await call({ ...body, date: '2027-01-05', time: '10:30' })
+      expect(db.inserted[1]).toMatchObject({ reminder_at: '2027-01-05T13:30:00.000Z', reminder_sent: true })
+    } finally { vi.useRealTimers() }
+  })
+
   it('rejects a master or service from another salon (lookup finds nothing)', async () => {
     db.rows.services = null
     const res = await call({ ...body, date: futureDate() })

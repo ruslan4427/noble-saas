@@ -77,7 +77,8 @@ export async function POST(req: NextRequest) {
     end_time:      slotEndUtc,
     duration_min:  duration,
     reminder_at:   new Date(times.reminderMs).toISOString(),
-    reminder_sent: false,
+    // A visit less than 2 h away gets the confirmation only, not a reminder right after it (same as owner.ts).
+    reminder_sent: times.reminderMs <= Date.now(),
     client_name:   d.client_name,
     client_phone:  d.client_phone,
     client_email:  d.client_email || null,
