@@ -95,7 +95,7 @@ export function smsConfirmation(p: BookingParams): string {
 
 export function smsReminder(p: BookingParams): string {
   const when = formatDateInTZ(p.date, p.time, p.timezone)
-  return `${p.salonName}: Reminder! Your appointment is in 2 hours.\nWith: ${p.masterName}\nService: ${p.serviceName}\nWhen: ${when}\n${manageLine(p)}Reply STOP to unsubscribe.`
+  return `${p.salonName}: Reminder of your appointment today.\nWith: ${p.masterName}\nService: ${p.serviceName}\nWhen: ${when}\n${manageLine(p)}Reply STOP to unsubscribe.`
 }
 
 export function smsCancellation(p: BookingParams): string {

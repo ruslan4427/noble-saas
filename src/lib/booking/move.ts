@@ -63,7 +63,8 @@ export async function moveBooking(p: MoveInput): Promise<MoveResult> {
   let q = supabaseAdmin.from('bookings').update({
     date: p.newDate, time_slot: p.newTime, master_id: masterId,
     start_time: slotStartUtc, end_time: slotEndUtc,
-    reminder_at: new Date(startUtcMs - 2 * 60 * 60 * 1000).toISOString(), reminder_sent: false,
+    // Moved to less than 2 h away: the reschedule message is enough, no reminder right after it.
+    reminder_at: new Date(startUtcMs - 2 * 60 * 60 * 1000).toISOString(), reminder_sent: startUtcMs - 2 * 60 * 60 * 1000 <= Date.now(),
   }).eq('id', p.bookingId)
   if (p.asClient) q = q.in('status', ['confirmed', 'pending'])
   const { data: updated, error } = await q.select('id')
