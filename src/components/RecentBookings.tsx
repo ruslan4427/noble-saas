@@ -2,7 +2,7 @@
 import { useEffect, useState, useCallback } from 'react'
 import { setBookingStatus } from '@/lib/owner-bookings-client'
 import { createClient } from '@/lib/supabase'
-import { toAmPm } from '@/lib/time'
+import { toAmPm, salonNow, dayLabel } from '@/lib/time'
 import { useQueryState } from '@/lib/url-state'
 import { STATUS_STYLE, ACTION_STYLE, STAFF_COLORS } from '@/components/status'
 import { SEG_TRACK, seg, CHIP } from '@/components/ui'
@@ -33,6 +33,8 @@ interface Props {
   refreshKey?: number
   /** Bookings that just arrived live: highlighted for a few seconds. */
   highlightIds?: ReadonlySet<string>
+  /** Salon time zone: "today" is the salon's calendar day, not UTC and not the browser's. */
+  timezone?: string | null
 }
 
 // ── Status config ──────────────────────────────────────────────────────────
@@ -60,17 +62,6 @@ const STATUS_ACTIONS: Record<string, { action: string; label: string; style: str
   no_show:   [],
 }
 
-function formatDate(dateStr: string): string {
-  const d = new Date(dateStr + 'T00:00:00')
-  const today = new Date()
-  const tomorrow = new Date(today); tomorrow.setDate(today.getDate() + 1)
-  const yesterday = new Date(today); yesterday.setDate(today.getDate() - 1)
-  if (d.toDateString() === today.toDateString()) return 'Today'
-  if (d.toDateString() === tomorrow.toDateString()) return 'Tomorrow'
-  if (d.toDateString() === yesterday.toDateString()) return 'Yesterday'
-  return d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' })
-}
-
 function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean)
   return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?'
@@ -93,7 +84,8 @@ const LookMark = () => (
   </svg>
 )
 
-function BookingRow({ booking, staffMap, staffIndex, onStatusChange, hasLook = false, isNew = false }: {
+function BookingRow({ booking, staffMap, staffIndex, onStatusChange, hasLook = false, isNew = false, tz }: {
+  tz?: string | null
   hasLook?: boolean
   isNew?: boolean
   booking: Booking
@@ -137,7 +129,7 @@ function BookingRow({ booking, staffMap, staffIndex, onStatusChange, hasLook = f
         {/* Date badge */}
         <div className="flex-none w-16 sm:w-[76px]">
           <p className="text-ink text-sm font-semibold leading-5 tabular-nums whitespace-nowrap">{toAmPm(booking.time_slot)}</p>
-          <p className="text-ink-muted text-xs leading-4 whitespace-nowrap">{formatDate(booking.date)}</p>
+          <p className="text-ink-muted text-xs leading-4 whitespace-nowrap">{dayLabel(booking.date, tz)}</p>
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-ink font-medium text-sm truncate">{booking.client_name}{hasLook && <> <LookMark /></>}</p>
@@ -157,7 +149,7 @@ function BookingRow({ booking, staffMap, staffIndex, onStatusChange, hasLook = f
         <span className={`hidden ${TABLE_COLS} lg:items-center lg:w-full text-sm`}>
           <span className="whitespace-nowrap">
             <span className="block text-ink font-semibold tabular-nums leading-5">{toAmPm(booking.time_slot)}</span>
-            <span className="block text-ink-muted text-xs leading-4">{formatDate(booking.date)}</span>
+            <span className="block text-ink-muted text-xs leading-4">{dayLabel(booking.date, tz)}</span>
           </span>
           <span className="flex items-center gap-3 min-w-0">
             <span aria-hidden="true" className="grid place-items-center flex-none w-8 h-8 rounded-full bg-accent-soft text-accent-ink text-xs font-semibold">{initials(booking.client_name)}</span>
@@ -232,7 +224,7 @@ function BookingRow({ booking, staffMap, staffIndex, onStatusChange, hasLook = f
 }
 
 // ── Main Component ─────────────────────────────────────────────────────────
-export default function RecentBookings({ orgId, staff, refreshKey = 0, highlightIds }: Props) {
+export default function RecentBookings({ orgId, staff, refreshKey = 0, highlightIds, timezone }: Props) {
   const [bookings, setBookings] = useState<Booking[]>([])
   const [loading, setLoading] = useState(true)
   const [filter, setFilter] = useQueryState<'upcoming' | 'recent'>('list', 'upcoming', ['upcoming', 'recent'])
@@ -245,7 +237,7 @@ export default function RecentBookings({ orgId, staff, refreshKey = 0, highlight
 
   const load = useCallback(async (quiet = false) => {
     if (!quiet) setLoading(true)
-    const today = new Date().toISOString().split('T')[0]
+    const today = salonNow(timezone).ymd
     let query = supabase
       .from('bookings').select('*').eq('org_id', orgId)
       .order('date', { ascending: filter === 'upcoming' })
@@ -261,7 +253,7 @@ export default function RecentBookings({ orgId, staff, refreshKey = 0, highlight
     const { data } = await query
     setBookings(data || [])
     setLoading(false)
-  }, [orgId, filter])
+  }, [orgId, filter, timezone]) // eslint-disable-line react-hooks/exhaustive-deps -- supabase client is recreated each render (as before)
 
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { load() }, [load])
@@ -284,7 +276,7 @@ export default function RecentBookings({ orgId, staff, refreshKey = 0, highlight
     }
   }
 
-  const todayStr = new Date().toISOString().split('T')[0]
+  const todayStr = salonNow(timezone).ymd
   const todayBookings = bookings.filter(b => b.date === todayStr)
   const otherBookings = bookings.filter(b => b.date !== todayStr)
 
@@ -334,7 +326,7 @@ export default function RecentBookings({ orgId, staff, refreshKey = 0, highlight
                 <p className="text-ink-muted text-xs font-semibold uppercase tracking-[0.08em]">Today</p>
               </div>
               {todayBookings.map(b => (
-                <BookingRow key={b.id} booking={b} staffMap={staffMap} staffIndex={staffIndex} onStatusChange={handleStatusChange} hasLook={lookIds.has(b.id)} isNew={highlightIds?.has(b.id) ?? false} />
+                <BookingRow key={b.id} booking={b} staffMap={staffMap} staffIndex={staffIndex} onStatusChange={handleStatusChange} hasLook={lookIds.has(b.id)} isNew={highlightIds?.has(b.id) ?? false} tz={timezone} />
               ))}
             </>
           )}
@@ -346,7 +338,7 @@ export default function RecentBookings({ orgId, staff, refreshKey = 0, highlight
                 </div>
               )}
               {otherBookings.map(b => (
-                <BookingRow key={b.id} booking={b} staffMap={staffMap} staffIndex={staffIndex} onStatusChange={handleStatusChange} hasLook={lookIds.has(b.id)} isNew={highlightIds?.has(b.id) ?? false} />
+                <BookingRow key={b.id} booking={b} staffMap={staffMap} staffIndex={staffIndex} onStatusChange={handleStatusChange} hasLook={lookIds.has(b.id)} isNew={highlightIds?.has(b.id) ?? false} tz={timezone} />
               ))}
             </>
           )}

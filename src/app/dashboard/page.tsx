@@ -566,7 +566,7 @@ export default function Dashboard() {
                 </div>
               ))}
             </div>
-            {org && <RecentBookings orgId={org.id} staff={staff} refreshKey={bookingsVersion} highlightIds={freshIds} />}
+            {org && <RecentBookings orgId={org.id} staff={staff} refreshKey={bookingsVersion} highlightIds={freshIds} timezone={org.timezone} />}
             {org && ['pro', 'business'].includes(org.plan_id) ? (
               <CapacityWidget orgId={org.id} refreshKey={bookingsVersion} />
             ) : (
