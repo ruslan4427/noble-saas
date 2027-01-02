@@ -31,7 +31,7 @@ const T = {
     loading: 'Loading...',
     footer: 'Payments secured by Stripe. Cancel anytime.',
     planDesc: 'Up to 5 staff',
-    features: ['Online booking', 'Up to 5 staff', 'Calendar & reschedule', 'Email notifications', 'SMS reminders'],
+    features: ['Online booking', 'Up to 5 staff', 'Calendar & reschedule', 'Email notifications', 'Email reminders + SMS (client opt-in)'],
   },
   es: {
     back: '← Volver al panel',
@@ -50,7 +50,7 @@ const T = {
     loading: 'Cargando...',
     footer: 'Pagos protegidos por Stripe. Cancela cuando quieras.',
     planDesc: 'Hasta 5 empleados',
-    features: ['Reservas online', 'Hasta 5 empleados', 'Calendario y reagendamiento', 'Notificaciones por email', 'Recordatorios SMS'],
+    features: ['Reservas online', 'Hasta 5 empleados', 'Calendario y reagendamiento', 'Notificaciones por email', 'Recordatorios por email + SMS (si el cliente acepta)'],
   },
 }
 
