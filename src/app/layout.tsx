@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://www.noblelink.app'),
   title: "noblelink — Stop losing $40 chairs to no-shows",
-  description: "Online booking for barbershops: reminders 2 hours before, one-tap reschedule, a booking page open 24/7. 14-day free trial, no card.",
+  description: "Online booking for barbershops: client reminders with a reschedule link, a booking page open 24/7. 14-day free trial, no card.",
   other: {
     "facebook-domain-verification": "c2dp8pqlos6i783pehtash768fk5wo",
   },
